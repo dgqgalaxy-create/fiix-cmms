@@ -2,7 +2,7 @@ import { X, Info, Rocket, Server, Shield, CheckCircle2, BookOpen } from 'lucide-
 import { Link } from 'react-router-dom';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 
-export const APP_VERSION = "1.123.1";
+export const APP_VERSION = "1.123.2";
 
 interface VersionModalProps {
   isOpen: boolean;
@@ -38,6 +38,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: los respaldos automáticos conservan solo los últimos 7 días (antes 14); los más antiguos se borran solos para no llenar el disco. La limpieza ahora usa la fecha del nombre del archivo, así los respaldos copiados o restaurados también se eliminan a tiempo.",
     "Corrección: al importar desde Google Sheets con «Fotos desde Google Drive», las fotos de refacciones (inventario) ahora se emparejan también por la ruta exacta del CSV (columna Image), igual que las órdenes. Antes dependían solo del código en el nombre del archivo y, si Drive las nombraba distinto, quedaban sin foto. La descarga de Drive además ya no se atasca: límite de tiempo total por foto, cancelación durante la descarga, reintento automático y mejor orden de los enlaces de descarga.",
     "Mejora: en Carga de trabajo, al hacer clic en un técnico se abre una ventana con la lista de sus órdenes abiertas (prioridad, estado, activo, zona y fecha límite). Desde ahí se abre el detalle de cada orden en el panel lateral, sin salir del tablero; el botón «Desempeño» mantiene el acceso a su ficha.",
     "Mejora: filtros por categoría en Activos y en Órdenes de Trabajo (dentro de los filtros del listado). Se suman a la asignación y visualización de categorías que ya existían.",

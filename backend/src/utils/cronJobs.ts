@@ -31,7 +31,7 @@ export const initCronJobs = () => {
     }
   }, { timezone: CHECKLIST_TZ });
 
-  // Respaldo automático diario (BD + uploads) a las 2:15 AM; conserva los últimos 14 días.
+  // Respaldo automático diario (BD + uploads) a las 2:15 AM; conserva los últimos 7 días.
   cron.schedule('15 2 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     console.log('Running scheduled backup...');

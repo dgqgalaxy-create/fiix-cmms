@@ -11,7 +11,7 @@ import zlib from 'zlib';
 export const BACKUP_DIR = path.resolve(
   process.env.BACKUP_DIR || path.join(os.homedir(), 'fiix-backups')
 );
-const RETENTION_DAYS = 14;
+const RETENTION_DAYS = 7;
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 /** Carpeta data/ del proyecto (CSVs, Excel, imágenes de referencia). */
 const DATA_DIR = path.join(__dirname, '../../../data');
@@ -825,15 +825,27 @@ export const runBackup = async (): Promise<BackupResult> => {
 
 function cleanupOldBackups() {
   try {
-    const cutoff = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
+    const cutoffMs = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
     const entries = fs.readdirSync(BACKUP_DIR);
     for (const entry of entries) {
       if (!SAFE_BACKUP_FILE.test(entry)) continue;
       const fullPath = path.join(BACKUP_DIR, entry);
       try {
         const stats = fs.statSync(fullPath);
-        if (stats.mtimeMs < cutoff) {
+        // Edad por el sello del nombre (fiix_YYYYMMDD_HHMM) con respaldo en mtime:
+        // así un archivo copiado/restaurado conserva su edad real y se borra a tiempo.
+        let ageMs = stats.mtimeMs;
+        const stampMatch = entry.match(/(\d{4})(\d{2})(\d{2})_\d{4}/);
+        if (stampMatch) {
+          ageMs = Date.UTC(
+            Number(stampMatch[1]),
+            Number(stampMatch[2]) - 1,
+            Number(stampMatch[3])
+          );
+        }
+        if (ageMs < cutoffMs) {
           fs.unlinkSync(fullPath);
+          console.log(`[Backup] Retención: eliminado ${entry} (más de ${RETENTION_DAYS} días)`);
         }
       } catch {
         // ignore entradas problemáticas individuales

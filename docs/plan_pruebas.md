@@ -335,7 +335,7 @@ BASE_URL=http://127.0.0.1:3000 EMAIL=admin@fiix.com PASS=password123 \
 | Telegram real (alertas OT / SLA / healthcheck) | Solo bot de prueba en staging | Sí en prod |
 | Cámara / firma / fotos de campo | Limitado (archivo) | Sí |
 | Wi‑Fi irregular, HTTP vs HTTPS en celulares, PWA «Añadir a inicio» | No | Sí |
-| Cron backup 2:15 / retención 14 días / restore completo Ubuntu | No | Ops / Dev |
+| Cron backup 2:15 / retención 7 días / restore completo Ubuntu | No | Ops / Dev |
 | Import masivo (~2000 fotos, zip grande, nginx 413) | No | Ops |
 | Wipe / restore BD producción | **Prohibido** | Solo con procedimiento |
 

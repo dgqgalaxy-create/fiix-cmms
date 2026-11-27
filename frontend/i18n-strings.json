@@ -10003,7 +10003,7 @@
     ]
   },
   {
-    "es": "en el servidor (se conservan los últimos 14 días). También corre automáticamente cada madrugada.",
+    "es": "en el servidor (se conservan los últimos 7 días). También corre automáticamente cada madrugada.",
     "count": 1,
     "files": [
       "pages/DeveloperOptions.tsx"

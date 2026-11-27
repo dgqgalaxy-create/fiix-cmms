@@ -2078,7 +2078,7 @@ export const DeveloperOptions = () => {
                   <div>
                     <h3 className="font-black text-slate-900 dark:text-white">Respaldo del servidor</h3>
                     <p className="mt-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
-                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code> en el servidor (se conservan los últimos 14 días). También corre automáticamente cada madrugada.
+                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code> en el servidor (se conservan los últimos 7 días). También corre automáticamente cada madrugada.
                       {backupDirHint && (
                         <>
                           {' '}Carpeta actual: <code className="break-all text-xs">{backupDirHint}</code>

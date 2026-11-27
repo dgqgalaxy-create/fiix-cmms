@@ -320,7 +320,7 @@ git pull --ff-only origin main
 
 ### Respaldos
 
-Se generan automáticamente **todos los días a las 2:15 AM** (retención de 14 días).
+Se generan automáticamente **todos los días a las 2:15 AM** (retención de 7 días).
 
 - **Docker:** quedan en el volumen `fiix-cmms_backups` (carpeta `/backups` del contenedor). Restaura desde la app: **Opciones de Desarrollador → Restaurar respaldo**; o usa **Descargar respaldos / Restaurar desde archivo** para migrar entre servidores.
 - **Ubuntu nativo:** quedan en `~/fiix-backups` (o `BACKUP_DIR`). Restaurar:
