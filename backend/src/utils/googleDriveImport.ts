@@ -197,6 +197,8 @@ function extractDriveConfirmToken(html: string): string | null {
   return null;
 }
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function isProbablyHtml(buf: Buffer, contentType?: string): boolean {
   if (contentType && /text\/html/i.test(contentType)) return true;
   const head = buf.slice(0, 200).toString('utf8').trim().toLowerCase();
@@ -205,46 +207,77 @@ function isProbablyHtml(buf: Buffer, contentType?: string): boolean {
 
 /**
  * Descarga archivo público. `alt=media&key=` suele dar 403 HTML aunque el listado
- * con API key funcione; priorizamos uc/usercontent (enlace público).
+ * con API key funcione; priorizamos usercontent/uc (enlace público directo) y
+ * dejamos `webContentLink` (a menudo una página `/view`) al final, omitiéndolo
+ * cuando apunta a una vista en vez de a una descarga.
  */
 function downloadDriveFileToPath(
   fileId: string,
   apiKey: string,
   destPath: string,
-  webContentLink?: string
+  webContentLink?: string,
+  signal?: AbortSignal
 ): Promise<void> {
+  const isViewLink = (u?: string): boolean => Boolean(u && /\/file\/d\/[^/]+\/view/i.test(u));
+  const webLink = webContentLink && !isViewLink(webContentLink) ? webContentLink : undefined;
   const candidates = [
-    webContentLink,
-    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}&confirm=t`,
     `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}&confirm=t`,
+    webLink,
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}&supportsAllDrives=true&acknowledgeAbuse=true`,
   ].filter((u): u is string => Boolean(u && String(u).trim()));
 
   return (async () => {
     let lastErr: Error | null = null;
-    for (const startUrl of candidates) {
-      try {
-        await downloadPublicUrlToFile(startUrl, destPath, fileId);
-        return;
-      } catch (e: any) {
-        lastErr = e instanceof Error ? e : new Error(String(e));
+    // Dos pasadas: muchos 403/429 de Drive son transitorios (límites de tasa).
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (const startUrl of candidates) {
+        try {
+          await downloadPublicUrlToFile(startUrl, destPath, fileId, signal);
+          return;
+        } catch (e: any) {
+          lastErr = e instanceof Error ? e : new Error(String(e));
+        }
       }
+      if (attempt === 0) await sleep(350);
     }
     throw lastErr || new Error('No se pudo descargar el archivo de Drive');
   })();
 }
 
-function downloadPublicUrlToFile(startUrl: string, destPath: string, fileId: string): Promise<void> {
+function downloadPublicUrlToFile(
+  startUrl: string,
+  destPath: string,
+  fileId: string,
+  signal?: AbortSignal
+): Promise<void> {
   return new Promise((resolve, reject) => {
     let settled = false;
+    let hardTimer: NodeJS.Timeout | null = null;
     const settle = (err?: Error) => {
       if (settled) return;
       settled = true;
+      if (hardTimer) {
+        clearTimeout(hardTimer);
+        hardTimer = null;
+      }
       if (err) reject(err);
       else resolve();
     };
+    const onAbort = () => settle(new Error('Descarga cancelada.'));
+
+    // Tope de TIEMPO TOTAL (no solo inactividad): una descarga que gotea datos
+    // lento no debe atascar un worker del pool para siempre.
+    const arm = () => {
+      if (hardTimer) clearTimeout(hardTimer);
+      hardTimer = setTimeout(
+        () => settle(new Error(`Download timeout (${Math.round(DOWNLOAD_TIMEOUT_MS / 1000)}s)`)),
+        DOWNLOAD_TIMEOUT_MS
+      );
+    };
 
     const follow = (currentUrl: string, redirectsLeft: number, cookieHeader?: string) => {
+      if (settled) return;
       let parsed: URL;
       try {
         parsed = new URL(currentUrl);
@@ -257,7 +290,7 @@ function downloadPublicUrlToFile(startUrl: string, destPath: string, fileId: str
         parsed,
         {
           headers: {
-            'User-Agent': 'fiix-cmms-drive-import/1.56',
+            'User-Agent': 'fiix-cmms-drive-import/1.57',
             ...(cookieHeader ? { Cookie: cookieHeader } : {}),
           },
         },
@@ -329,10 +362,15 @@ function downloadPublicUrlToFile(startUrl: string, destPath: string, fileId: str
           });
         }
       );
+      arm();
       req.setTimeout(DOWNLOAD_TIMEOUT_MS, () => {
         req.destroy();
         settle(new Error(`Download timeout (${Math.round(DOWNLOAD_TIMEOUT_MS / 1000)}s)`));
       });
+      if (signal) {
+        if (signal.aborted) onAbort();
+        else signal.addEventListener('abort', onAbort, { once: true });
+      }
       req.on('error', (e) => {
         if (settled) return;
         settle(e instanceof Error ? e : new Error(String(e)));
@@ -435,7 +473,7 @@ export async function downloadPublicDriveFolderToTemp(
     const probeName = normalizeDriveImageFilename(probe.name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
     const probeDest = path.join(dir, probeName || `probe-${probe.id}.bin`);
     try {
-      await downloadDriveFileToPath(probe.id, apiKey, probeDest, probe.webContentLink);
+      await downloadDriveFileToPath(probe.id, apiKey, probeDest, probe.webContentLink, signal);
       filesDownloaded++;
       consecutiveFailures = 0;
       emit('download', listed.length, filesDownloaded, imageLike.length, true);
@@ -470,7 +508,7 @@ export async function downloadPublicDriveFolderToTemp(
     }
     const dest = path.join(dir, safeName);
     try {
-      await downloadDriveFileToPath(file.id, apiKey, dest, file.webContentLink);
+      await downloadDriveFileToPath(file.id, apiKey, dest, file.webContentLink, signal);
       filesDownloaded++;
       consecutiveFailures = 0;
       emit('download', listed.length, filesDownloaded, imageLike.length);

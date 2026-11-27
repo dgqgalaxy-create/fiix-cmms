@@ -16,6 +16,7 @@ import { parseWorkOrderFolio } from './folio';
 import {
   assignItemImagesFromFolder,
   assignItemImagesFromZip,
+  type ItemPhotoMapping,
 } from './itemImageImport';
 import {
   assignVendorLogosFromFolder,
@@ -156,6 +157,9 @@ export function formatImportResultsMessage(
     if (results.itemImages.error) {
       msg += ` — error Drive: ${results.itemImages.error}`;
     }
+    if (results.itemImages.driveErrors && results.itemImages.driveErrors.length > 0) {
+      msg += `; ${results.itemImages.driveErrors.length} con error de descarga`;
+    }
     msg += '.';
   }
   if (results.vendorImages) {
@@ -175,6 +179,9 @@ export function formatImportResultsMessage(
     if (results.vendorImages.error) {
       msg += ` — error Drive: ${results.vendorImages.error}`;
     }
+    if (results.vendorImages.driveErrors && results.vendorImages.driveErrors.length > 0) {
+      msg += `; ${results.vendorImages.driveErrors.length} con error de descarga`;
+    }
     msg += '.';
   }
   if (results.workOrderImages) {
@@ -190,6 +197,9 @@ export function formatImportResultsMessage(
     }
     if (results.workOrderImages.error) {
       msg += ` — error Drive: ${results.workOrderImages.error}`;
+    }
+    if (results.workOrderImages.driveErrors && results.workOrderImages.driveErrors.length > 0) {
+      msg += `; ${results.workOrderImages.driveErrors.length} con error de descarga`;
     }
     msg += '.';
   }
@@ -352,6 +362,7 @@ const pushImportRowWarning = (kind: string, line: number, error: unknown): never
 };
 
 const woPhotoMappings: WorkOrderPhotoMapping[] = [];
+const itemPhotoMappings: ItemPhotoMapping[] = [];
 
 guard();
 await prisma.$transaction(async (prisma) => {
@@ -496,6 +507,12 @@ if (itemFile) {
       const id = (row['Item ID'] || '').trim();
       const name = (row['Name'] || '').trim();
       if (!id) continue;
+
+      // Registrar la foto del CSV (columna Image) para emparejar por basename exacto,
+      // igual que las OT emparejan FOTO ANTES / FOTO DESPUÉS.
+      if (row['Image'] && String(row['Image']).trim()) {
+        itemPhotoMappings.push({ code: id, imagePath: String(row['Image']).trim() });
+      }
       
       await prisma.item.upsert({
         where: { internal_code: id },
@@ -846,7 +863,7 @@ try {
 if (zipFile?.path) {
   guard();
   try {
-    const photoResult = await assignItemImagesFromZip(zipFile.path);
+    const photoResult = await assignItemImagesFromZip(zipFile.path, itemPhotoMappings);
     results.itemImages = {
       matched: photoResult.matched,
       missing: photoResult.missing,
@@ -884,7 +901,7 @@ if (zipFile?.path) {
       listed: dl.filesListed,
       label: 'items',
     });
-    const photoResult = await assignItemImagesFromFolder(dl.dir);
+    const photoResult = await assignItemImagesFromFolder(dl.dir, itemPhotoMappings);
     results.itemImages = {
       matched: photoResult.matched,
       missing: photoResult.missing,
@@ -913,7 +930,7 @@ if (zipFile?.path) {
   }
 } else if (includeLocalPhotoFolders) {
   try {
-    const photoResult = await assignItemImagesFromFolder();
+    const photoResult = await assignItemImagesFromFolder(undefined, itemPhotoMappings);
     if (photoResult.folderFound && photoResult.filesScanned > 0) {
       results.itemImages = {
         matched: photoResult.matched,

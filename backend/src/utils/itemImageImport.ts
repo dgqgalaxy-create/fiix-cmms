@@ -56,6 +56,27 @@ export function slugifyName(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Clave comparable: minúsculas + sin acentos (para emparejar basenames exactos). */
+function foldName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Ruta usable de la columna `Image` del CSV de Items.
+ * Ignora celdas vacías y el error de export «Unable to load…».
+ */
+function sanitizeItemPhotoPath(raw?: string | null): string | null {
+  if (!raw) return null;
+  const t = String(raw).trim();
+  if (!t) return null;
+  if (/unable to load/i.test(t)) return null;
+  return t;
+}
+
 export interface ItemImageImportResult {
   matched: number;
   missing: number;
@@ -65,6 +86,13 @@ export interface ItemImageImportResult {
   folderFound: boolean;
   folderPath: string;
   filesScanned: number;
+}
+
+export interface ItemPhotoMapping {
+  /** Item ID / internal_code del CSV. */
+  code: string;
+  /** Ruta de la columna `Image` (p. ej. Items_Images/MTTO-0001.Image.163526.png). */
+  imagePath?: string | null;
 }
 
 function listImageFiles(folderPath: string): string[] {
@@ -160,13 +188,20 @@ export async function extractZipToDir(zipPath: string, destDir: string): Promise
 /**
  * Escanea una carpeta de fotos, copia cada una a uploads/inventory/
  * (mismo formato que ItemModal) y actualiza item.image_url.
- * Empareja por el Item ID embebido en el nombre (p. ej. MTTO-0001.Image.163526.png).
+ *
+ * Empareja en este orden:
+ *  1) Ruta exacta de la columna `Image` del CSV (basename), como hacen las OT
+ *     con FOTO ANTES / FOTO DESPUÉS. Es lo más confiable con Google Drive.
+ *  2) Item ID embebido en el nombre (p. ej. MTTO-0001.Image.163526.png).
+ *  3) Fallback por nombre del ítem (slug).
+ *
  * Si el ítem es categoría ACTIVOS/ACTIVO y existe un Asset con el mismo nombre,
  * copia también a uploads/assets/ y actualiza Asset.image_url (UI de Activos).
  * No falla si la carpeta no existe o está vacía.
  */
 export async function assignItemImagesFromFolder(
-  folderPath: string = getItemImagesDir()
+  folderPath: string = getItemImagesDir(),
+  mappings?: ItemPhotoMapping[]
 ): Promise<ItemImageImportResult> {
   const result: ItemImageImportResult = {
     matched: 0,
@@ -209,6 +244,15 @@ export async function assignItemImagesFromFolder(
     }
   }
 
+  // Índice por basename exacto (para la ruta del CSV), como en fotos de OT.
+  const byBasename = new Map<string, string>();
+  for (const file of imageFiles) {
+    const key = foldName(path.basename(file));
+    if (!byBasename.has(key)) {
+      byBasename.set(key, file);
+    }
+  }
+
   const uploadDir = getInventoryUploadDir();
   if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -219,9 +263,91 @@ export async function assignItemImagesFromFolder(
   }
 
   const usedItemIds = new Set<string>();
+  const usedFiles = new Set<string>();
 
+  const assign = async (item: ItemRow, src: string): Promise<boolean> => {
+    if (usedItemIds.has(item.id)) return false;
+    try {
+      const ext = path.extname(src).toLowerCase();
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+      const destName = `image-${uniqueSuffix}${ext}`;
+      const fullSrc = path.join(folderPath, src);
+      const dest = path.join(uploadDir, destName);
+      fs.copyFileSync(fullSrc, dest);
+
+      const image_url = `/uploads/inventory/${destName}`;
+      await prisma.item.update({
+        where: { id: item.id },
+        data: { image_url },
+      });
+
+      usedItemIds.add(item.id);
+      usedFiles.add(src);
+      result.matched++;
+
+      // Categoría Activo → también en módulo Activos (ruta uploads/assets/).
+      if (isActivosCategoryName(item.category?.name)) {
+        const assetName = (item.name || '').trim();
+        if (assetName) {
+          const asset = await prisma.asset.findFirst({ where: { name: assetName } });
+          if (asset) {
+            const assetDestName = `image-${uniqueSuffix}${ext}`;
+            fs.copyFileSync(fullSrc, path.join(assetsUploadDir, assetDestName));
+            await prisma.asset.update({
+              where: { id: asset.id },
+              data: { image_url: `/uploads/assets/${assetDestName}` },
+            });
+            result.assetsMatched++;
+          }
+        }
+      }
+      return true;
+    } catch (e) {
+      console.error('Item image assign error', src, e);
+      result.skipped++;
+      return false;
+    }
+  };
+
+  // 1) Emparejamiento exacto por la ruta del CSV (columna Image), como en OT.
+  if (mappings && mappings.length > 0) {
+    for (const mapping of mappings) {
+      const code = String(mapping.code || '').trim();
+      if (!code) {
+        result.missing++;
+        continue;
+      }
+      const item = byCode.get(code.toLowerCase());
+      if (!item) {
+        result.missing++;
+        continue;
+      }
+      if (usedItemIds.has(item.id)) continue;
+
+      let src: string | undefined;
+      const cleanPath = sanitizeItemPhotoPath(mapping.imagePath);
+      if (cleanPath) {
+        src = byBasename.get(foldName(path.basename(cleanPath)));
+      }
+      if (!src) {
+        // Fallback: archivo cuyo código embebido coincida con el Item ID.
+        src = imageFiles.find(
+          (file) =>
+            !usedFiles.has(file) &&
+            extractItemCodeFromFilename(file)?.toLowerCase() === code.toLowerCase()
+        );
+      }
+      if (!src) {
+        result.missing++;
+        continue;
+      }
+      await assign(item, src);
+    }
+  }
+
+  // 2) Archivos restantes sin mapeo: por código embebido y por slug del nombre.
   for (const file of imageFiles) {
-    const ext = path.extname(file).toLowerCase();
+    if (usedFiles.has(file)) continue;
     const code = extractItemCodeFromFilename(file);
     const key = code ? code.toLowerCase() : '';
     const slugKey = code ? slugifyName(code) : '';
@@ -234,48 +360,7 @@ export async function assignItemImagesFromFolder(
       result.missing++;
       continue;
     }
-
-    if (usedItemIds.has(item.id)) {
-      result.skipped++;
-      continue;
-    }
-
-    try {
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      const destName = `image-${uniqueSuffix}${ext}`;
-      const src = path.join(folderPath, file);
-      const dest = path.join(uploadDir, destName);
-      fs.copyFileSync(src, dest);
-
-      const image_url = `/uploads/inventory/${destName}`;
-      await prisma.item.update({
-        where: { id: item.id },
-        data: { image_url },
-      });
-
-      usedItemIds.add(item.id);
-      result.matched++;
-
-      // Categoría Activo → también en módulo Activos (ruta uploads/assets/).
-      if (isActivosCategoryName(item.category?.name)) {
-        const assetName = (item.name || '').trim();
-        if (assetName) {
-          const asset = await prisma.asset.findFirst({ where: { name: assetName } });
-          if (asset) {
-            const assetDestName = `image-${uniqueSuffix}${ext}`;
-            fs.copyFileSync(src, path.join(assetsUploadDir, assetDestName));
-            await prisma.asset.update({
-              where: { id: asset.id },
-              data: { image_url: `/uploads/assets/${assetDestName}` },
-            });
-            result.assetsMatched++;
-          }
-        }
-      }
-    } catch (e) {
-      console.error('Item image assign error', file, e);
-      result.skipped++;
-    }
+    await assign(item, file);
   }
 
   return result;
@@ -285,7 +370,10 @@ export async function assignItemImagesFromFolder(
  * Descomprime un zip de fotos (export Fiix), asigna imágenes y limpia el temp.
  * No rompe la importación CSV si el zip está vacío o no hay coincidencias.
  */
-export async function assignItemImagesFromZip(zipPath: string): Promise<ItemImageImportResult> {
+export async function assignItemImagesFromZip(
+  zipPath: string,
+  mappings?: ItemPhotoMapping[]
+): Promise<ItemImageImportResult> {
   const empty: ItemImageImportResult = {
     matched: 0,
     missing: 0,
@@ -311,7 +399,7 @@ export async function assignItemImagesFromZip(zipPath: string): Promise<ItemImag
     if (!imagesRoot) {
       return { ...empty, folderPath: extractDir };
     }
-    return await assignItemImagesFromFolder(imagesRoot);
+    return await assignItemImagesFromFolder(imagesRoot, mappings);
   } finally {
     rmRecursiveSafe(extractDir);
   }

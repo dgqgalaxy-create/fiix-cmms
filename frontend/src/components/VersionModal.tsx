@@ -2,7 +2,7 @@ import { X, Info, Rocket, Server, Shield, CheckCircle2, BookOpen } from 'lucide-
 import { Link } from 'react-router-dom';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 
-export const APP_VERSION = "1.123.0";
+export const APP_VERSION = "1.123.1";
 
 interface VersionModalProps {
   isOpen: boolean;
@@ -38,6 +38,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: al importar desde Google Sheets con «Fotos desde Google Drive», las fotos de refacciones (inventario) ahora se emparejan también por la ruta exacta del CSV (columna Image), igual que las órdenes. Antes dependían solo del código en el nombre del archivo y, si Drive las nombraba distinto, quedaban sin foto. La descarga de Drive además ya no se atasca: límite de tiempo total por foto, cancelación durante la descarga, reintento automático y mejor orden de los enlaces de descarga.",
     "Mejora: en Carga de trabajo, al hacer clic en un técnico se abre una ventana con la lista de sus órdenes abiertas (prioridad, estado, activo, zona y fecha límite). Desde ahí se abre el detalle de cada orden en el panel lateral, sin salir del tablero; el botón «Desempeño» mantiene el acceso a su ficha.",
     "Mejora: filtros por categoría en Activos y en Órdenes de Trabajo (dentro de los filtros del listado). Se suman a la asignación y visualización de categorías que ya existían.",
     "Mejora: Manual de usuario reescrito y buscable, organizado por módulo con «para qué sirve», «qué puedes hacer», «qué significan los datos» y buenas prácticas. Incluye guía rápida de 5 pasos, los módulos nuevos (medidores, kits, categorías, compras, desempeño del equipo, carga de trabajo, portal, importación y respaldos) y el glosario buscable.",
