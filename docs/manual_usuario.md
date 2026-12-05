@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.72.0 - 2 de Noviembre, 2026)*
+*(Versión 1.123.5 - 4 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,25 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.123.5 — 4 de diciembre de 2026
+
+- **Nuevo:** las pruebas ahora sí corren con un comando: `npm test` en backend (23 pruebas unitarias, sin base de datos) y en frontend (21 pruebas). Antes el comando del backend era solo un texto de relleno y el frontend no tenía comando.
+- **Corrección:** 4 pruebas de patrones de turno esperaban el diseño viejo de un solo patrón; ahora verifican el diseño actual de historial con vigencias (al asignar se crea un periodo nuevo y se cierra el vigente el día anterior).
+- **Nuevo:** `npm run test:integration` en backend corre las 12 pruebas de integración, cada una en su base temporal. Requieren PostgreSQL y el `.env` del servidor.
+- **Canal:** estable.
+
+## Novedades v1.123.4 — 4 de diciembre de 2026
+
+- **Nuevo:** la app abre más rápido en el celular: el paquete inicial pasó de ~958 KB a ~301 KB. El escáner QR, el panel del asistente de IA y la ventana de versión ahora se descargan solo cuando se usan, no al abrir la app. Todo funciona igual, solo cambia cuándo se descarga.
+- **Canal:** estable.
+
+## Novedades v1.123.3 — 4 de diciembre de 2026
+
+- **Nuevo:** en celular, la barra inferior (OT, Mensajes, Escanear, Inventario, Inicio) sale por defecto para todos los roles, no solo para técnicos. Se puede desactivar en Configuración → Interfaz móvil.
+- **Nuevo:** en celular, las tablas de Usuarios, Solicitantes e Inventario arrancan en vista de tarjetas; el selector Tabla / Tarjetas sigue disponible y recuerda tu elección.
+- **Nuevo:** en celular, los modales ocupan toda la pantalla. Los paneles laterales y las hojas inferiores no cambian.
+- **Canal:** estable.
 
 ## Novedades v1.72.0 — 2 de noviembre de 2026
 

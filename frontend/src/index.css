@@ -97,6 +97,32 @@ body {
   @apply w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900;
 }
 
+/* En celular (<768px) los modales centrados ocupan toda la pantalla:
+   sin márgenes y con el panel a alto completo. No toca los drawers
+   laterales (justify-end) ni las hojas inferiores (items-end). */
+@media (max-width: 767px) {
+  .ui-modal-overlay {
+    padding: 0;
+  }
+  .ui-modal-panel {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-width: 0;
+  }
+  .fixed.inset-0.flex.items-center.justify-center {
+    padding: 0;
+  }
+  .fixed.inset-0.flex.items-center.justify-center > div[class*="max-w-"] {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: none;
+    border-radius: 0;
+  }
+}
+
 @media print {
   @page {
     /* Carta / Letter 8.5×11 in (21.6×27.9 cm) — estándar de planta */

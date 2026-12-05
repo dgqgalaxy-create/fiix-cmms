@@ -1,12 +1,17 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { Home, Package, QrCode, ListChecks, MessageSquare } from 'lucide-react';
-import { QRScannerModal } from './common/QRScannerModal';
 import { parseFiixQr } from '../utils/fiixQr';
 import { getChatUnreadSummary } from '../api/chat';
 import { getMineOpenCount } from '../api/workOrders';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useAuth } from '../context/AuthContext';
+
+// Carga bajo demanda: la librería del escáner QR (html5-qrcode, ~650 KB)
+// solo se descarga cuando el usuario toca «Escanear», no en la primera carga.
+const QRScannerModal = lazy(() =>
+  import('./common/QRScannerModal').then((m) => ({ default: m.QRScannerModal }))
+);
 
 const tabClass = (active: boolean) =>
   `relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold tracking-wide transition-colors ${
@@ -25,8 +30,7 @@ const BadgeIcon = ({ count, children }: { count: number; children: ReactNode }) 
 );
 
 /**
- * Barra inferior móvil de la interfaz compacta
- * (Técnico / Gestionador / Administrador con la preferencia activa).
+ * Barra inferior móvil de la interfaz compacta (todos los roles).
  * Orden: OT's · Mensajes · Escanear · Inventario · Inicio
  */
 export const TechnicianBottomNav = () => {
@@ -101,7 +105,7 @@ export const TechnicianBottomNav = () => {
     <>
       <nav
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden"
-        aria-label="Navegación rápida de técnico"
+        aria-label="Navegación rápida"
       >
         <div className="flex h-16 items-stretch">
           <NavLink to="/dashboard?tab=all" className={tabClass(onMine)}>
@@ -141,11 +145,15 @@ export const TechnicianBottomNav = () => {
         </div>
       </nav>
 
-      <QRScannerModal
-        isOpen={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onScan={handleScan}
-      />
+      {scannerOpen && (
+        <Suspense fallback={null}>
+          <QRScannerModal
+            isOpen={scannerOpen}
+            onClose={() => setScannerOpen(false)}
+            onScan={handleScan}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

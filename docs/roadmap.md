@@ -1,7 +1,31 @@
 # Hoja de Ruta y Tareas Pendientes (Living Checklist)
 
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
-*(Última actualización: Octubre de 2026)*
+*(Última actualización: Diciembre de 2026)*
+
+### Novedades en v1.123.5 (4 de diciembre de 2026) — Estable
+
+- Pruebas que corren con un comando: `npm test` en backend (23 unitarias, sin base de datos) y en frontend (21 unitarias).
+- Pruebas de patrones de turno corregidas al diseño de historial con vigencias, con 3 casos nuevos (cierre del vigente, 409 por fecha duplicada y 409 por patrón posterior).
+- Nuevo `npm run test:integration` en backend con las 12 pruebas de integración (requieren PostgreSQL y el `.env` del servidor).
+- Nuevo `backend/tests/README.md` con cómo correr las pruebas y la solución al fallo de instalación con proxy restrictivo.
+
+[Detalle de la versión](releases/v1.123.5.md).
+
+### Novedades en v1.123.4 (4 de diciembre de 2026) — Estable
+
+- Rendimiento en móvil: el paquete inicial pasó de ~958 KB a ~301 KB; el escáner QR (~650 KB), el panel del asistente de IA y la ventana de versión ahora se descargan solo cuando se usan.
+- La versión de la app (APP_VERSION) ahora vive en su propio módulo (`frontend/src/version.ts`).
+
+[Detalle de la versión](releases/v1.123.4.md).
+
+### Novedades en v1.123.3 (4 de diciembre de 2026) — Estable
+
+- Menú inferior en móvil para todos los roles (OT, Mensajes, Escanear, Inventario, Inicio), con desactivación por usuario en Configuración → Interfaz móvil.
+- Tablas de Usuarios, Solicitantes e Inventario en vista de tarjetas en celular.
+- Modales centrados a pantalla completa en celular; paneles laterales y hojas inferiores sin cambio.
+
+[Detalle de la versión](releases/v1.123.3.md).
 
 ### Novedades en v1.72.0 (2 de noviembre de 2026) — Estable
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw, X } from 'lucide-react';
 import api from '../api/axios';
-import { APP_VERSION } from './VersionModal';
+import { APP_VERSION } from '../version';
 import { useAuth } from '../context/AuthContext';
 import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { compareSemver } from '../utils/semver';

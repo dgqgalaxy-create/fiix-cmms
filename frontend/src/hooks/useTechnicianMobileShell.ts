@@ -1,21 +1,19 @@
 import { useAuth } from '../context/AuthContext';
 import { useIsMobile } from './useIsMobile';
 
-const MOBILE_SHELL_ROLES = new Set(['TECNICO', 'GESTIONADOR', 'ADMINISTRADOR']);
+const MOBILE_SHELL_ROLES = new Set(['TECNICO', 'GESTIONADOR', 'ADMINISTRADOR', 'OBSERVADOR']);
 
 /**
  * Preferencia de interfaz móvil (barra inferior + acciones rápidas en OT).
- * - Técnico: activa por defecto (`undefined` / true)
- * - Admin / Gestionador: solo si la activan explícitamente (`true`)
+ * Activa por defecto para todos los roles en celular (`undefined` / true);
+ * cada usuario puede desactivarla explícitamente (`false`).
  */
 export function isTechnicianMobileUiPrefOn(user: {
   role?: string;
   preferences?: { use_technician_mobile_ui?: boolean };
 } | null | undefined): boolean {
   if (!user?.role || !MOBILE_SHELL_ROLES.has(user.role)) return false;
-  const pref = user.preferences?.use_technician_mobile_ui;
-  if (user.role === 'TECNICO') return pref !== false;
-  return pref === true;
+  return user.preferences?.use_technician_mobile_ui !== false;
 }
 
 export function canUseTechnicianMobileUi(role?: string): boolean {
@@ -24,8 +22,8 @@ export function canUseTechnicianMobileUi(role?: string): boolean {
 
 /**
  * Interfaz móvil compacta (barra inferior + acciones rápidas en OT):
- * disponible para Técnico, Gestionador y Administrador en viewport móvil,
- * según preferencia de cada usuario.
+ * activa por defecto para todos los roles en viewport móvil;
+ * cada usuario puede desactivarla en Configuración → Interfaz móvil.
  */
 export function useTechnicianMobileShell(): boolean {
   const { user } = useAuth();

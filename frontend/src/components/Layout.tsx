@@ -1,31 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { sendHeartbeat, getUsers } from '../api/users';
-import { Menu, Wifi, WifiOff, Info, Search, Wrench } from 'lucide-react';
+import { Menu, Wifi, WifiOff, Info, Search, Wrench, Sparkles } from 'lucide-react';
 import { NotificationsBell } from './NotificationsBell';
 import { PlantClock } from './PlantClock';
-import { VersionModal, APP_VERSION } from './VersionModal';
+import { APP_VERSION } from '../version';
 import { OfflineBanner } from './OfflineBanner';
 import { GlobalSearchModal, GlobalSearchTrigger } from './GlobalSearchModal';
 import { TechnicianBottomNav } from './TechnicianBottomNav';
 import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { UpdateBanner } from './UpdateBanner';
 import { ChatMessageToast } from './ChatMessageToast';
-import { AIAssistantDrawer } from './AIAssistantDrawer';
 import { useChatDeliveryAck } from '../hooks/useChatDeliveryAck';
 import { useMaintenance } from '../context/MaintenanceContext';
+import { useAuth } from '../context/AuthContext';
+
+// Carga bajo demanda: el panel del asistente (react-markdown) y la ventana
+// de versión (historial de cambios) no se descargan en la primera carga.
+const AIAssistantDrawer = lazy(() =>
+  import('./AIAssistantDrawer').then((m) => ({ default: m.AIAssistantDrawer }))
+);
+const VersionModal = lazy(() =>
+  import('./VersionModal').then((m) => ({ default: m.VersionModal }))
+);
 
 export const Layout = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
   const isTechMobileShell = useTechnicianMobileShell();
+  const { user } = useAuth();
   useChatDeliveryAck();
   const { isMaintenance } = useMaintenance();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
+  const [isAIOpen, setIsAIOpen] = useState(false);
   const isWidePage = location.pathname.startsWith('/inventory')
     || location.pathname.startsWith('/calendar')
     || location.pathname.startsWith('/roster')
@@ -89,7 +100,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             <Menu size={20} />
           </button>
           <span className="font-bold text-lg tracking-tight truncate">
-            {isTechMobileShell ? 'Mis tareas' : 'GTZ CMMS'}
+            {isTechMobileShell && user?.role === 'TECNICO' ? 'Mis tareas' : 'GTZ CMMS'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -173,13 +184,34 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       {isTechMobileShell && <TechnicianBottomNav />}
 
       <ChatMessageToast />
-      <AIAssistantDrawer />
+      {!isAIOpen && (
+        <button
+          type="button"
+          onClick={() => setIsAIOpen(true)}
+          className={`fixed ${isTechMobileShell ? 'bottom-24' : 'bottom-5'} right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 md:bottom-6 md:right-6 print:hidden`}
+          aria-label="Abrir asistente GTZ AI"
+          title="Abrir asistente GTZ AI"
+        >
+          <Sparkles size={18} />
+          <span className="hidden sm:inline">Asistente IA</span>
+          <span className="sm:hidden">IA</span>
+        </button>
+      )}
+      {isAIOpen && (
+        <Suspense fallback={null}>
+          <AIAssistantDrawer isOpen={isAIOpen} onClose={() => setIsAIOpen(false)} />
+        </Suspense>
+      )}
       <UpdateBanner />
       <GlobalSearchModal />
-      <VersionModal
-        isOpen={isVersionModalOpen}
-        onClose={() => setIsVersionModalOpen(false)}
-      />
+      {isVersionModalOpen && (
+        <Suspense fallback={null}>
+          <VersionModal
+            isOpen={isVersionModalOpen}
+            onClose={() => setIsVersionModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -65,10 +65,14 @@ test('roster queries include the first day at database DATE midnight', async () 
 test('inactive people cannot receive a pattern even through a direct request', async () => {
   const { assignPattern } = require('../src/controllers/rosterController');
   const find = prisma.user.findUnique;
-  const upsert = prisma.technicianPattern.upsert;
+  const findMany = prisma.technicianPattern.findMany;
+  const updateMany = prisma.technicianPattern.updateMany;
+  const create = prisma.technicianPattern.create;
   let writes = 0;
   prisma.user.findUnique = async () => ({ is_active: false });
-  prisma.technicianPattern.upsert = async ({ create }) => { writes++; return create; };
+  prisma.technicianPattern.findMany = async () => [];
+  prisma.technicianPattern.updateMany = async () => ({ count: 0 });
+  prisma.technicianPattern.create = async ({ data }) => { writes++; return { id: 'p-new', ...data }; };
   const request = { body: { user_id, start_date: '2026-09-30', pattern_type: 'MIXTO' } };
   try {
     const blocked = response(); await assignPattern(request, blocked);
@@ -76,7 +80,7 @@ test('inactive people cannot receive a pattern even through a direct request', a
     assert.equal(writes, 0);
     prisma.user.findUnique = async () => ({ is_active: true });
     const allowed = response(); await assignPattern(request, allowed);
-    assert.equal(allowed.code, 200);
+    assert.equal(allowed.code, 201);
     assert.equal(writes, 1);
-  } finally { prisma.user.findUnique = find; prisma.technicianPattern.upsert = upsert; }
+  } finally { prisma.user.findUnique = find; prisma.technicianPattern.findMany = findMany; prisma.technicianPattern.updateMany = updateMany; prisma.technicianPattern.create = create; }
 });

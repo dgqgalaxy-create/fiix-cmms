@@ -5,7 +5,6 @@ import {
   Database,
   Loader2,
   Send,
-  Sparkles,
   Trash2,
   X
 } from 'lucide-react';
@@ -18,7 +17,6 @@ import {
   type AIStatus,
   type AIToolUsage
 } from '../api/ai';
-import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 
 interface ChatBubble extends AIChatMessage {
   id: string;
@@ -126,9 +124,12 @@ const markdownComponents = {
   )
 };
 
-export const AIAssistantDrawer = () => {
-  const isTechMobileShell = useTechnicianMobileShell();
-  const [isOpen, setIsOpen] = useState(false);
+/**
+ * Panel del asistente GTZ AI. Se carga bajo demanda (lazy) desde el Layout:
+ * el botón flotante vive en el Layout y este panel solo se monta al abrirlo,
+ * para no cargar react-markdown en la primera carga de la app.
+ */
+export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const [status, setStatus] = useState<AIStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [messages, setMessages] = useState<ChatBubble[]>([WELCOME_MESSAGE]);
@@ -164,7 +165,7 @@ export const AIAssistantDrawer = () => {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
+      if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -246,25 +247,11 @@ export const AIAssistantDrawer = () => {
 
   return (
     <>
-      {!isOpen && (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className={`fixed ${isTechMobileShell ? 'bottom-24' : 'bottom-5'} right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 md:bottom-6 md:right-6 print:hidden`}
-          aria-label="Abrir asistente GTZ AI"
-          title="Abrir asistente GTZ AI"
-        >
-          <Sparkles size={18} />
-          <span className="hidden sm:inline">Asistente IA</span>
-          <span className="sm:hidden">IA</span>
-        </button>
-      )}
-
       {isOpen && (
         <>
           <div
             className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] md:bg-slate-950/20 print:hidden"
-            onClick={() => setIsOpen(false)}
+            onClick={onClose}
             aria-hidden="true"
           />
           <aside
@@ -305,7 +292,7 @@ export const AIAssistantDrawer = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={onClose}
                   className="rounded-lg p-2 text-emerald-50/80 transition hover:bg-white/10 hover:text-white"
                   title="Cerrar asistente"
                   aria-label="Cerrar asistente"

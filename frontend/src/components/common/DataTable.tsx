@@ -81,7 +81,19 @@ export function DataTable<T>({
     return { ...base, ...(saved.widths ?? {}) };
   });
   const [hidden, setHidden] = useState<string[]>(saved.hidden ?? []);
-  const [view, setView] = useState<'table' | 'cards'>(saved.view ?? defaultView);
+  // En celular, si hay vista de tarjetas disponible y el usuario no eligió
+  // una vista guardada, arrancar en tarjetas en vez de tabla.
+  const [view, setView] = useState<'table' | 'cards'>(() => {
+    if (saved.view) return saved.view;
+    if (
+      renderCard &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 767px)').matches
+    ) {
+      return 'cards';
+    }
+    return defaultView;
+  });
   const [menu, setMenu] = useState<string | 'columns' | null>(null);
   const resizing = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
 
@@ -147,7 +159,7 @@ export function DataTable<T>({
   return (
     <div className={`rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 ${className}`}>
       <div className="flex items-center justify-end gap-2 border-b border-slate-100 px-3 py-1.5 dark:border-slate-800">
-        <span className="mr-auto text-[11px] text-slate-400 dark:text-slate-500">
+        <span className="mr-auto hidden text-[11px] text-slate-400 sm:block dark:text-slate-500">
           Arrastra el borde de un encabezado para cambiar el ancho · ⋮ para opciones
         </span>
         {renderCard && (

@@ -3,12 +3,12 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import { getFeatures, isFeatureEnabled } from '../api/features';
 import { useTheme } from '../context/ThemeContext';
-import { VersionModal, APP_VERSION } from './VersionModal';
+import { APP_VERSION } from '../version';
 import { PlantClock } from './PlantClock';
 import { OnlineUsersBadge } from './common/OnlineUsersBadge';
 import { updateMyPreferences } from '../api/users';
 import { canUseTechnicianMobileUi, isTechnicianMobileUiPrefOn, useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import type { ReactElement } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getNotesSummary } from '../api/notes';
@@ -30,6 +30,12 @@ import {
   useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+
+// Carga bajo demanda: la ventana de versión (historial de cambios) no se
+// descarga en la primera carga; solo al tocar la versión en el pie del menú.
+const VersionModal = lazy(() =>
+  import('./VersionModal').then((m) => ({ default: m.VersionModal }))
+);
 
 interface NavChild {
   name: string;
@@ -525,10 +531,14 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         </div>
       </aside>
 
-      <VersionModal 
-        isOpen={isVersionModalOpen} 
-        onClose={() => setIsVersionModalOpen(false)} 
-      />
+      {isVersionModalOpen && (
+        <Suspense fallback={null}>
+          <VersionModal
+            isOpen={isVersionModalOpen}
+            onClose={() => setIsVersionModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

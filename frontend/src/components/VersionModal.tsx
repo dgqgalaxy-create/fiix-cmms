@@ -1,8 +1,7 @@
 import { X, Info, Rocket, Server, Shield, CheckCircle2, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useExitAnimation } from '../hooks/useExitAnimation';
-
-export const APP_VERSION = "1.123.2";
+import { APP_VERSION } from '../version';
 
 interface VersionModalProps {
   isOpen: boolean;
@@ -38,6 +37,14 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: las pruebas ahora sí corren con un comando: `npm test` en backend (23 pruebas unitarias, sin base de datos) y en frontend (21 pruebas). El comando de pruebas del backend era solo un texto de relleno («Error: no test specified») y el frontend no tenía comando de pruebas.",
+    "Corrección: 4 pruebas de patrones de turno estaban desactualizadas: esperaban el diseño viejo de un solo patrón (upsert, código 200), pero el controlador ya implementa historial con vigencias (crea un periodo nuevo, cierra el vigente el día anterior, código 201). Las pruebas ahora verifican ese diseño, con casos nuevos: cierre del vigente, 409 por fecha duplicada y 409 por patrón posterior.",
+    "Nuevo: `npm run test:integration` en backend corre las 12 pruebas de integración (borrado de OT, cierre atómico, auditoría, calidad de datos, endurecimientos, importación, periodos de KPI, borrado de notificaciones, desempeño del equipo, estabilidad, stock/compras y archivo anual), cada una en su base temporal. Requieren PostgreSQL y el `.env` del servidor; sin `.env` fallan de inmediato sin tocar nada.",
+    "Mejora: la app abre más rápido en el celular: el paquete inicial pasó de ~958 KB a ~301 KB. El escáner QR (~650 KB), el panel del asistente de IA (react-markdown) y la ventana de versión (historial de cambios) ahora se descargan solo cuando se usan, no al abrir la app. El botón del asistente sigue en su lugar y el estado del asistente ahora se consulta solo al abrirlo, no en cada carga.",
+    "Mejora: la versión de la app (APP_VERSION) ahora vive en su propio módulo (src/version.ts) para que mostrarla en el menú o en el inicio de sesión no arrastre el historial de cambios al paquete inicial.",
+    "Mejora: en celular, la barra inferior (OT, Mensajes, Escanear, Inventario, Inicio) ahora sale por defecto para todos los roles, no solo para técnicos. Cada usuario puede desactivarla en Configuración → Interfaz móvil.",
+    "Mejora: en celular, las tablas de Usuarios, Solicitantes e Inventario arrancan en vista de tarjetas; la tabla sigue disponible con el selector y se recuerda la elección. Las tablas de Órdenes y Activos ya mostraban tarjetas en móvil.",
+    "Mejora: en celular, los modales centrados ahora ocupan toda la pantalla, sin márgenes ni esquinas recortadas. Los paneles laterales y las hojas inferiores no cambian.",
     "Corrección: los respaldos automáticos conservan solo los últimos 7 días (antes 14); los más antiguos se borran solos para no llenar el disco. La limpieza ahora usa la fecha del nombre del archivo, así los respaldos copiados o restaurados también se eliminan a tiempo.",
     "Corrección: al importar desde Google Sheets con «Fotos desde Google Drive», las fotos de refacciones (inventario) ahora se emparejan también por la ruta exacta del CSV (columna Image), igual que las órdenes. Antes dependían solo del código en el nombre del archivo y, si Drive las nombraba distinto, quedaban sin foto. La descarga de Drive además ya no se atasca: límite de tiempo total por foto, cancelación durante la descarga, reintento automático y mejor orden de los enlaces de descarga.",
     "Mejora: en Carga de trabajo, al hacer clic en un técnico se abre una ventana con la lista de sus órdenes abiertas (prioridad, estado, activo, zona y fecha límite). Desde ahí se abre el detalle de cada orden en el panel lateral, sin salir del tablero; el botón «Desempeño» mantiene el acceso a su ficha.",

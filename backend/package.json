@@ -1,16 +1,17 @@
 {
   "name": "backend",
-  "version": "1.123.2",
+  "version": "1.123.5",
   "description": "",
   "engines": {
     "node": ">=22"
   },
   "main": "dist/index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test -r ts-node/register/transpile-only tests/*.test.cjs",
     "dev": "npx nodemon src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test:integration": "bash scripts/run-annual-file-test.sh && bash scripts/run-atomic-close-test.sh && bash scripts/run-audit-changes-test.sh && bash scripts/run-data-quality-test.sh && bash scripts/run-hardening-test.sh && bash scripts/run-import-safety-test.sh && bash scripts/run-kpi-periods-test.sh && bash scripts/run-notifications-delete-test.sh && bash scripts/run-performance-team-test.sh && bash scripts/run-stability-1640-test.sh && bash scripts/run-stock-purchase-test.sh && bash scripts/run-work-order-delete-test.sh"
   },
   "keywords": [],
   "author": "",

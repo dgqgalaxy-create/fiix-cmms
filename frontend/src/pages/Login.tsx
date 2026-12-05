@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import api from '../api/axios';
 import { Mail, Lock, Loader2, Eye, EyeOff, Info, X } from 'lucide-react';
-import { APP_VERSION } from '../components/VersionModal';
+import { APP_VERSION } from '../version';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
 
 export const Login = () => {

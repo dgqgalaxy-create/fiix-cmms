@@ -18,7 +18,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (!id.includes('node_modules')) return;
+          if (!id.includes('node_modules')) {
+            // El helper de precarga de Vite lo usa el paquete inicial para los
+            // lazy chunks: va a vendor-react (ya en la ruta crítica) para no
+            // arrastrar vendor-pdf en la primera carga.
+            if (id.includes('vite/preload-helper')) return 'vendor-react';
+            return;
+          }
           if (id.includes('xlsx') || id.includes('sheetjs')) return 'vendor-xlsx';
           if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
           if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
@@ -26,7 +32,15 @@ export default defineConfig({
             id.includes('/react/') ||
             id.includes('/react-dom/') ||
             id.includes('/scheduler/') ||
-            id.includes('react-router')
+            id.includes('react-router') ||
+            // Dependencias compartidas por el shell y por recharts: si caen en
+            // vendor-charts, el paquete inicial las importa desde ahí y el
+            // navegador descarga todo el chunk de gráficas al abrir la app.
+            id.includes('eventemitter3') ||
+            id.includes('use-sync-external-store') ||
+            id.includes('react-is') ||
+            id.includes('/clsx/') ||
+            id.includes('es-toolkit')
           ) {
             return 'vendor-react';
           }
