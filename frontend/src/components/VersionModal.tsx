@@ -37,6 +37,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: indicador de respaldos para el Administrador (barra lateral). Verde si hay respaldo reciente, copia fuera del servidor y la restauración se probó; ámbar o rojo si algo falta, con el detalle de qué revisar.",
+    "Nuevo: prueba de restauración — cada domingo (o con «Probar restauración ahora») el último respaldo se carga en una base temporal para comprobar que sirve, sin tocar los datos en uso. Si falla, los administradores reciben aviso.",
+    "Nuevo: copia de respaldos fuera del servidor (NAS, USB o carpeta de red) configurable en el servidor.",
     "Corrección: KPI y Metas — el cumplimiento de MTTR ya no cuenta como «a tiempo» las OT correctivas cerradas sin tiempo registrado (cronómetro en 0); se excluyen y la tarjeta indica cuántas fueron.",
     "Mejora: actualizaciones más seguras — antes de instalar se compila y se prueba, se respalda la base y, si la versión nueva no arranca, se vuelve sola a la anterior.",
     "Nuevo: Jerarquía de equipos. Un activo puede tener componentes y subcomponentes (Inyectora → Motor → Rodamientos). En el detalle del activo, pestaña «Jerarquía»: ruta en la planta, indicadores del equipo solo y de toda la familia (OT, paros, costo y MTBF estimado), árbol con lo que suma cada componente, últimas OT de la familia e historial de montajes. «Cambiar equipo padre» mueve un componente con su motivo; sus OT pasadas lo acompañan.",

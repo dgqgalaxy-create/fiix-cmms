@@ -3,7 +3,7 @@ import cron from 'node-cron';
 import prisma from '../config/prisma';
 import { evaluateOpenWorkOrders, silentBackfillSlaEvents } from '../services/SlaService';
 import { emitRefresh } from './socket';
-import { runBackup } from './backupService';
+import { scheduledBackup, scheduledRestoreCheck, checkBackupFreshness } from './backupMonitor';
 import { runDbSelfCheck } from './dbHealthCheck';
 import { CHECKLIST_TZ } from './checklistReminder';
 import { runChecklistNonComplianceClose } from './checklistNonCompliance';
@@ -31,15 +31,35 @@ export const initCronJobs = () => {
     }
   }, { timezone: CHECKLIST_TZ });
 
-  // Respaldo automático diario (BD + uploads) a las 2:15 AM; conserva los últimos 7 días.
+  // Respaldo automático diario (BD + uploads) a las 2:15 AM; conserva los últimos 7 días
+  // y, si BACKUP_MIRROR_DIR está configurado, lo copia fuera del servidor. Avisa si falla.
   cron.schedule('15 2 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     console.log('Running scheduled backup...');
     try {
-      const result = await runBackup();
-      console.log(`Backup result: ${result.message}`);
+      await scheduledBackup();
     } catch (error) {
       console.error('Error running scheduled backup:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Prueba de restauración semanal (domingo 3:30): restaura el respaldo más reciente en una
+  // base temporal, comprueba que tiene datos y la borra. Nunca toca la base en uso.
+  cron.schedule('30 3 * * 0', async () => {
+    if ((await getSharedMaintenanceState()).active) return;
+    try {
+      await scheduledRestoreCheck();
+    } catch (error) {
+      console.error('Error in scheduled restore check:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Vigilancia de respaldos (9:10): avisa una vez al día si están atrasados o fallando.
+  cron.schedule('10 9 * * *', async () => {
+    try {
+      await checkBackupFreshness();
+    } catch (error) {
+      console.error('Error in backup freshness check:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

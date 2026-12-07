@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.128.0 (7 de diciembre de 2026) — Estable
+
+- Respaldos comprobados: copia fuera del servidor, prueba de restauración semanal en base temporal, indicador de respaldos para el Administrador y avisos cuando algo falla.
+
+[Detalle de la versión](releases/v1.128.0.md).
+
 ### Novedades en v1.127.0 (7 de diciembre de 2026) — Estable
 
 - Despliegue seguro: candado previo (compilación, pruebas, build y auditoría de dependencias), respaldo de la base antes de cada actualización, vuelta automática a la versión anterior si la API no responde y `scripts/rollback.sh` para volver a mano.

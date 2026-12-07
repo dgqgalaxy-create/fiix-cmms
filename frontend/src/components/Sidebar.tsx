@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { APP_VERSION } from '../version';
 import { PlantClock } from './PlantClock';
 import { OnlineUsersBadge } from './common/OnlineUsersBadge';
+import { BackupStatusBadge } from './system/BackupStatusBadge';
 import { updateMyPreferences } from '../api/users';
 import { canUseTechnicianMobileUi, isTechnicianMobileUiPrefOn, useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
@@ -497,6 +498,8 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
               </span>
             </button>
           )}
+
+          {user?.role === 'ADMINISTRADOR' && <BackupStatusBadge />}
 
           <div className="flex gap-1.5 mb-2">
             <button

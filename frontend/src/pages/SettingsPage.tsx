@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { DetailSkeleton } from '../components/common/Skeleton';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { Settings, Bell, Palette, Code, Monitor, Sun, Moon, Shield, Timer, Save, RotateCcw, ToggleLeft, Globe, Clock, ListPlus, Trash2, Loader2, Plug, Copy, Plus, ShieldCheck, Languages, Gauge, Tags } from 'lucide-react';
 import { PermissionsPage } from './PermissionsPage';
@@ -149,6 +149,9 @@ const mergePolicy = (raw: unknown): SlaPolicy => {
   return base;
 };
 
+/** Pestañas que se pueden abrir con ?tab= en la URL. */
+const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'datetime', 'developer', 'features', 'integrations', 'language', 'permissions', 'portal', 'sla', 'uom'];
+
 export const SettingsPage = () => {
   const { hasPermission, user, updateUserPreferences } = useAuth();
   // Quien puede administrar la configuración (permiso configurable, no rol fijo).
@@ -164,6 +167,15 @@ export const SettingsPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [slaSaveMsg, setSlaSaveMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(appearanceOnly ? 'appearance' : 'general');
+  // ?tab=developer (p. ej. desde el indicador de respaldos) abre esa pestaña; se sincroniza
+  // durante el render para que funcione también si ya estabas en Configuración.
+  const [searchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const [syncedUrlTab, setSyncedUrlTab] = useState<string | null>(null);
+  if (urlTab && urlTab !== syncedUrlTab) {
+    setSyncedUrlTab(urlTab);
+    if (!appearanceOnly && SETTINGS_TABS.includes(urlTab)) setActiveTab(urlTab);
+  }
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [portalConfig, setPortalConfig] = useState<PortalConfig | null>(null);
   const [datePrefs, setDatePrefs] = useState<{ time_zone: string; date_format: DateFormat; time_format: TimeFormat }>(() => getDateTimePreferences());

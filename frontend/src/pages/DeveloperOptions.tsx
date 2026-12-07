@@ -42,6 +42,7 @@ import { formatDateTime } from '../utils/dateUtils';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
+import { BackupVerifyPanel } from '../components/system/BackupVerifyPanel';
 
 type AuditLogRow = {
   id: string;
@@ -2133,6 +2134,7 @@ export const DeveloperOptions = () => {
                 <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   💡 Para migrar a otro servidor: aquí «Crear respaldo» y «Descargar respaldos» (BD y fotos). En el otro servidor entra a esta misma pantalla y usa «Restaurar desde archivo» con los archivos descargados.
                 </p>
+                <BackupVerifyPanel key={isBackingUp ? 'respaldando' : 'listo'} password={password} disabled={isLoading || isRestoring || isBackingUp} />
                 {(isBackingUp || backupProgress) && backupProgress && (
                   <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 dark:border-amber-900/50 dark:bg-amber-950/30">
                     <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">

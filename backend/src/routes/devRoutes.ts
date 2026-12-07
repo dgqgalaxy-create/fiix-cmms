@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
-import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE } from '../utils/backupService';
+import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE, verifyLatestBackup, getBackupHealth, BACKUP_MIRROR_DIR } from '../utils/backupService';
 import {
   previewOrphanUploads,
   cleanupOrphanUploads,
@@ -305,6 +305,28 @@ router.post('/backup', verifyDevPassword, async (req: Request, res: Response): P
     console.error('Error running manual backup:', error);
     res.status(500).json({ success: false, message: 'Error al generar el respaldo.', error: error.message });
   }
+});
+
+// Prueba de restauración a demanda: restaura el respaldo indicado (o el más reciente) en una
+// base temporal, comprueba sus datos y la borra. No toca la base en uso.
+router.post('/backups/verify', verifyDevPassword, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const file = typeof req.body?.file === 'string' && req.body.file ? String(req.body.file) : undefined;
+    if (file && !SAFE_BACKUP_FILE.test(file)) {
+      res.status(400).json({ success: false, message: 'Nombre de respaldo inválido.' });
+      return;
+    }
+    const result = await verifyLatestBackup(file);
+    res.json({ ...result, health: getBackupHealth() });
+  } catch (error: any) {
+    console.error('Error verifying backup:', error);
+    res.status(500).json({ success: false, message: error?.message || 'Error al probar la restauración.' });
+  }
+});
+
+// Estado de respaldos (último, copia espejo, prueba de restauración).
+router.get('/backups/health', verifyDevPassword, (_req: Request, res: Response): void => {
+  res.json({ ...getBackupHealth(), backupDir: BACKUP_DIR, mirrorDir: BACKUP_MIRROR_DIR || null });
 });
 
 // Progreso del respaldo en curso (para barra en Opciones de Desarrollador).

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.127.0, 7 de diciembre de 2026: despliegue seguro: candado previo (compilación, pruebas, build y auditoría de dependencias), respaldo antes de cada actualización y vuelta automática a la versión anterior si la API no responde; corrección del cumplimiento de MTTR. [Alcance y despliegue](releases/v1.127.0.md). **Canal estable.**
+v1.128.0, 7 de diciembre de 2026: respaldos comprobados: copia fuera del servidor (carpeta espejo), prueba de restauración semanal en base temporal, indicador de respaldos para el Administrador y avisos cuando algo falla. [Alcance y despliegue](releases/v1.128.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

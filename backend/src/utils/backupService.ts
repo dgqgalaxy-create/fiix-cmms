@@ -5,6 +5,15 @@ import path from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
 import zlib from 'zlib';
+import {
+  judgeRestoredCounts,
+  readBackupStatus,
+  writeBackupStatus,
+  evaluateBackupHealth,
+  type BackupHealth,
+  type MirrorStatus,
+  type VerifyStatus,
+} from './backupStatus';
 
 // Carpeta de respaldos: BACKUP_DIR del .env, o ~/fiix-backups del usuario del proceso
 // (en Docker configurado como /backups mediante volumen persistente).
@@ -12,6 +21,14 @@ export const BACKUP_DIR = path.resolve(
   process.env.BACKUP_DIR || path.join(os.homedir(), 'fiix-backups')
 );
 const RETENTION_DAYS = 7;
+/**
+ * Copia espejo fuera del servidor: carpeta montada de un NAS, disco USB o carpeta de red.
+ * Vacío = desactivada. En Docker se monta con BACKUP_MIRROR_HOST_DIR (ver docker-compose.yml).
+ */
+export const BACKUP_MIRROR_DIR = (process.env.BACKUP_MIRROR_DIR || '').trim()
+  ? path.resolve(process.env.BACKUP_MIRROR_DIR as string)
+  : '';
+const MIRROR_KEEP_DAYS = Math.max(1, Number(process.env.BACKUP_MIRROR_KEEP_DAYS) || 30);
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 /** Carpeta data/ del proyecto (CSVs, Excel, imágenes de referencia). */
 const DATA_DIR = path.join(__dirname, '../../../data');
@@ -716,7 +733,7 @@ export const getBackupProgress = (): BackupProgress => ({ ...backupProgress });
  * Se usa tanto desde el cron diario (2:15 AM) como desde el botón manual en
  * Opciones de Desarrollador (POST /api/dev/backup).
  */
-export const runBackup = async (): Promise<BackupResult> => {
+export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'): Promise<BackupResult> => {
   const files: string[] = [];
   const errors: string[] = [];
   let dbFailed = false;
@@ -819,17 +836,225 @@ export const runBackup = async (): Promise<BackupResult> => {
   }
 
   console.log(`[Backup] Fin (${elapsedSec}s): ${message}`);
-  setBackupProgress(success ? 'done' : 'error', 4, 100, message, false);
-  return { success, message, files };
+
+  const dbFile = files.find((f) => /^fiix_\d{8}_\d{4}\.sql\.gz$/.test(path.basename(f))) ?? null;
+  const sizeOf = (f: string) => {
+    try {
+      return fs.statSync(f).size;
+    } catch {
+      return 0;
+    }
+  };
+  const run = {
+    at: new Date().toISOString(),
+    success,
+    message,
+    db_file: dbFile ? path.basename(dbFile) : null,
+    db_bytes: dbFile ? sizeOf(dbFile) : null,
+    total_bytes: files.reduce((sum, f) => sum + sizeOf(f), 0),
+    duration_sec: elapsedSec,
+    trigger,
+  };
+  writeBackupStatus(BACKUP_DIR, success ? { last_backup: run, last_success_backup: run } : { last_backup: run });
+
+  let finalMessage = message;
+  if (success && BACKUP_MIRROR_DIR) {
+    setBackupProgress('cleanup', 4, 96, 'Copiando a la carpeta espejo (fuera del servidor)…');
+    const mirror = mirrorBackupFiles(files);
+    finalMessage += mirror.success
+      ? ` · Copia espejo en ${mirror.dir}${mirror.same_disk ? ' (¡mismo disco que los respaldos!)' : ''}.`
+      : ` · La copia espejo falló: ${mirror.message}`;
+  }
+
+  setBackupProgress(success ? 'done' : 'error', 4, 100, finalMessage, false);
+  return { success, message: finalMessage, files };
 };
 
-function cleanupOldBackups() {
+/**
+ * Copia los archivos del respaldo a BACKUP_MIRROR_DIR (NAS, USB o carpeta de red montada)
+ * y aplica allí su propia retención (BACKUP_MIRROR_KEEP_DAYS, 30 días por omisión).
+ * Copia a un .tmp y renombra: un corte a la mitad no deja un archivo truncado con nombre válido.
+ */
+export function mirrorBackupFiles(files: string[]): MirrorStatus {
+  const status: MirrorStatus = {
+    at: new Date().toISOString(),
+    success: false,
+    dir: BACKUP_MIRROR_DIR,
+    copied: [],
+    message: '',
+    same_disk: false,
+  };
   try {
-    const cutoffMs = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
-    const entries = fs.readdirSync(BACKUP_DIR);
+    if (!BACKUP_MIRROR_DIR) throw new Error('BACKUP_MIRROR_DIR no está configurado.');
+    if (!fs.existsSync(BACKUP_MIRROR_DIR)) {
+      throw new Error(`La carpeta espejo ${BACKUP_MIRROR_DIR} no existe (¿el NAS o disco no está montado?).`);
+    }
+    // Comprobación de escritura antes de copiar respaldos grandes.
+    const probe = path.join(BACKUP_MIRROR_DIR, '.gtz-write-test');
+    fs.writeFileSync(probe, String(Date.now()));
+    fs.unlinkSync(probe);
+    try {
+      status.same_disk = fs.statSync(BACKUP_MIRROR_DIR).dev === fs.statSync(BACKUP_DIR).dev;
+    } catch {
+      status.same_disk = false;
+    }
+    for (const file of files) {
+      const name = path.basename(file);
+      const target = path.join(BACKUP_MIRROR_DIR, name);
+      const tmp = `${target}.tmp`;
+      fs.copyFileSync(file, tmp);
+      if (fs.statSync(tmp).size !== fs.statSync(file).size) {
+        unlinkQuiet(tmp);
+        throw new Error(`La copia de ${name} quedó incompleta.`);
+      }
+      fs.renameSync(tmp, target);
+      status.copied.push(name);
+    }
+    cleanupOldBackups(BACKUP_MIRROR_DIR, MIRROR_KEEP_DAYS);
+    status.success = true;
+    status.message = `${status.copied.length} archivo(s) copiados.`;
+  } catch (error: any) {
+    status.message = error?.message || String(error);
+    console.error('[Backup] Copia espejo falló:', status.message);
+  }
+  writeBackupStatus(BACKUP_DIR, { last_mirror: status });
+  return status;
+}
+
+export const getBackupHealth = (): BackupHealth =>
+  evaluateBackupHealth(readBackupStatus(BACKUP_DIR), !!BACKUP_MIRROR_DIR);
+
+// ---------------------------------------------------------------------------
+// Prueba de restauración: restaura el respaldo más reciente en una base TEMPORAL
+// del mismo servidor, comprueba que tiene datos y la elimina. Nunca toca la base en uso.
+// ---------------------------------------------------------------------------
+
+let verifyRunning = false;
+export const isVerifyRunning = () => verifyRunning;
+
+function runPsqlQuery(psqlPath: string, url: string, sql: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(psqlPath, [url, '-v', 'ON_ERROR_STOP=1', '-tAc', sql], {
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    let out = '';
+    let err = '';
+    child.stdout?.on('data', (c: Buffer) => (out += c.toString()));
+    child.stderr?.on('data', (c: Buffer) => (err += c.toString()));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) resolve(out.trim());
+      else reject(new Error(summarizePsqlError(err) || `psql terminó con código ${code}`));
+    });
+  });
+}
+
+const COUNTS_SQL =
+  "SELECT (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE')::text || '|' || " +
+  "COALESCE((SELECT count(*) FROM \"User\"), 0)::text || '|' || " +
+  "COALESCE((SELECT count(*) FROM \"WorkOrder\"), 0)::text || '|' || " +
+  "COALESCE((SELECT count(*) FROM \"Item\"), 0)::text;";
+
+function parseCounts(raw: string) {
+  const [tables, users, workOrders, items] = raw.split('|').map((v) => parseInt(v, 10));
+  if (![tables, users, workOrders, items].every(Number.isFinite)) {
+    throw new Error(`Respuesta inesperada al contar: "${raw}"`);
+  }
+  return { tables, users, workOrders, items };
+}
+
+/** Nombre de la base temporal: «<base en uso>_restore_check» (máx. 63 caracteres). */
+export function restoreCheckDbName(liveDb: string): string {
+  const name = `${liveDb}`.slice(0, 48) + '_restore_check';
+  return name.replace(/[^a-zA-Z0-9_]/g, '_');
+}
+
+export const verifyLatestBackup = async (fileName?: string): Promise<VerifyStatus> => {
+  const started = Date.now();
+  const result: VerifyStatus = {
+    at: new Date().toISOString(),
+    success: false,
+    file: null,
+    backup_at: null,
+    message: '',
+    restored: null,
+    live: null,
+    duration_sec: 0,
+  };
+  const finish = (success: boolean, message: string): VerifyStatus => {
+    result.success = success;
+    result.message = message;
+    result.duration_sec = Math.round((Date.now() - started) / 1000);
+    writeBackupStatus(BACKUP_DIR, success ? { last_verify: result, last_success_verify: result } : { last_verify: result });
+    console.log(`[Backup] Prueba de restauración ${success ? 'OK' : 'FALLÓ'}: ${message}`);
+    return result;
+  };
+
+  if (verifyRunning) return { ...result, message: 'Ya hay una prueba de restauración en curso.' };
+  if (backupProgress.running) return { ...result, message: 'Hay un respaldo en curso; intenta cuando termine.' };
+  verifyRunning = true;
+  let psqlPath: string | null = null;
+  let adminUrl = '';
+  let tempDb = '';
+  try {
+    const candidates = listBackups().filter((b) => b.usable);
+    const target = fileName ? candidates.find((b) => b.file === path.basename(fileName)) : candidates[0];
+    if (!target) return finish(false, fileName ? `No se encontró el respaldo ${fileName}.` : 'No hay respaldos utilizables para probar.');
+    result.file = target.file;
+    result.backup_at = target.mtime;
+
+    const databaseUrl = process.env.DATABASE_URL || '';
+    if (!databaseUrl) return finish(false, 'DATABASE_URL no está definido.');
+    psqlPath = findPsql();
+    if (!psqlPath) return finish(false, `No se encontró psql. ${PG_CLIENT_HINT}`);
+
+    const live = new URL(sanitizeDatabaseUrlForPgClients(databaseUrl));
+    const liveDb = decodeURIComponent(live.pathname.replace(/^\//, ''));
+    tempDb = restoreCheckDbName(liveDb);
+    if (!tempDb || tempDb === liveDb) return finish(false, 'No se pudo determinar un nombre seguro para la base temporal.');
+    const admin = new URL(live.toString());
+    admin.pathname = '/postgres';
+    adminUrl = admin.toString();
+    const temp = new URL(live.toString());
+    temp.pathname = `/${tempDb}`;
+
+    try {
+      result.live = parseCounts(await runPsqlQuery(psqlPath, live.toString(), COUNTS_SQL));
+    } catch {
+      result.live = null;
+    }
+
+    await runPsqlQuery(psqlPath, adminUrl, `DROP DATABASE IF EXISTS "${tempDb}"`);
+    await runPsqlQuery(psqlPath, adminUrl, `CREATE DATABASE "${tempDb}"`);
+    await restoreDatabase(psqlPath, temp.toString(), path.join(BACKUP_DIR, target.file));
+    result.restored = parseCounts(await runPsqlQuery(psqlPath, temp.toString(), COUNTS_SQL));
+    const verdict = judgeRestoredCounts(result.restored, result.live);
+    return finish(verdict.ok, `${target.file}: ${verdict.message}`);
+  } catch (error: any) {
+    const msg = error?.message || String(error);
+    const hint = /permission denied to create database|must be owner|permiso denegado/i.test(msg)
+      ? ' El usuario de la base necesita permiso CREATEDB para la prueba (en Docker ya lo tiene).'
+      : '';
+    return finish(false, `${result.file ?? 'respaldo'}: ${msg}${hint}`);
+  } finally {
+    if (psqlPath && adminUrl && tempDb) {
+      await runPsqlQuery(psqlPath, adminUrl, `DROP DATABASE IF EXISTS "${tempDb}" WITH (FORCE)`).catch((e) =>
+        console.error('[Backup] No se pudo borrar la base temporal de prueba:', e?.message || e)
+      );
+    }
+    verifyRunning = false;
+  }
+};
+
+function cleanupOldBackups(dir: string = BACKUP_DIR, keepDays: number = RETENTION_DAYS) {
+  try {
+    const cutoffMs = Date.now() - keepDays * 24 * 60 * 60 * 1000;
+    const entries = fs.readdirSync(dir);
     for (const entry of entries) {
       if (!SAFE_BACKUP_FILE.test(entry)) continue;
-      const fullPath = path.join(BACKUP_DIR, entry);
+      const fullPath = path.join(dir, entry);
       try {
         const stats = fs.statSync(fullPath);
         // Edad por el sello del nombre (fiix_YYYYMMDD_HHMM) con respaldo en mtime:
@@ -845,7 +1070,7 @@ function cleanupOldBackups() {
         }
         if (ageMs < cutoffMs) {
           fs.unlinkSync(fullPath);
-          console.log(`[Backup] Retención: eliminado ${entry} (más de ${RETENTION_DAYS} días)`);
+          console.log(`[Backup] Retención: eliminado ${entry} (más de ${keepDays} días, ${dir})`);
         }
       } catch {
         // ignore entradas problemáticas individuales

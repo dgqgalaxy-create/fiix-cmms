@@ -43,3 +43,6 @@ Inspiracion/
 # SO
 .DS_Store
 Thumbs.db
+
+# Carpeta espejo de respaldos sin configurar (docker-compose.yml)
+.backup-mirror-off/

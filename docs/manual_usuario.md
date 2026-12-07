@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.127.0 - 7 de Diciembre, 2026)*
+*(Versión 1.128.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,18 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.128.0 — 7 de diciembre de 2026
+
+### Indicador de respaldos (solo Administrador)
+
+En la barra lateral aparece **Respaldo · hace N h** con un punto de color:
+
+- **Verde:** hay respaldo reciente, copia fuera del servidor y la restauración se probó esta semana.
+- **Ámbar:** algo hay que revisar (por ejemplo, no hay copia fuera del servidor).
+- **Rojo:** los respaldos están en riesgo (más de dos días sin respaldo o la prueba de restauración falló).
+
+Al hacer clic ves qué falta y el botón **Ir a Respaldos**. En *Configuración → Opciones de Desarrollador → Respaldo del servidor* está **Probar restauración ahora**: carga el último respaldo en una base aparte para comprobar que sirve, sin tocar los datos en uso. Además se prueba sola cada domingo, y si un respaldo falla te llega un aviso. Detalle en [`respaldos-comprobados.md`](respaldos-comprobados.md).
 
 ## Novedades v1.127.0 — 7 de diciembre de 2026
 

@@ -32,6 +32,11 @@ services:
       PORT: 3000
       JWT_SECRET: ${JWT_SECRET:-cambia_este_secreto_jwt}
       BACKUP_DIR: /backups
+      # Copia espejo FUERA del servidor: pon en .env BACKUP_MIRROR_HOST_DIR con una carpeta
+      # del host montada desde un NAS, disco USB o carpeta de red (p. ej. /mnt/nas/gtz-respaldos).
+      # Vacío = sin copia espejo (el indicador de respaldos lo marca en ámbar).
+      BACKUP_MIRROR_DIR: ${BACKUP_MIRROR_HOST_DIR:+/backups-mirror}
+      BACKUP_MIRROR_KEEP_DAYS: ${BACKUP_MIRROR_KEEP_DAYS:-30}
       # Pon 1 para NO aplicar el esquema al arrancar (p. ej. vas a restaurar un backup).
       SKIP_DB_PUSH: ${SKIP_DB_PUSH:-0}
       # Emergencia: permite a «prisma db push» aplicar cambios destructivos al arrancar.
@@ -85,6 +90,8 @@ services:
       - uploads:/app/backend/uploads
       - data:/app/data
       - backups:/backups
+      # Sin BACKUP_MIRROR_HOST_DIR se monta una carpeta local vacía que no se usa.
+      - ${BACKUP_MIRROR_HOST_DIR:-./.backup-mirror-off}:/backups-mirror
 
 volumes:
   pgdata17:
