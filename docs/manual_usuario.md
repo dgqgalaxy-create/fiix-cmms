@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.124.0 - 7 de Diciembre, 2026)*
+*(Versión 1.125.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,20 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.125.0 — 7 de diciembre de 2026
+
+### Conteos físicos (Inventario → Conteos físicos)
+
+Para comprobar que lo que dice el sistema es lo que hay en el estante, y corregirlo con un registro.
+
+1. **Crear** (Administrador o Gestionador): elige la ubicación y/o categoría; la vista previa dice cuántos artículos entran. Asigna a quien contará (le llega un aviso) y deja activado **Conteo ciego** para que no vea la existencia del sistema y cuente lo que realmente hay.
+2. **Contar** (desde el celular): escribe la cantidad de cada artículo; se guarda sola y **Enter** pasa al siguiente. **Escanear** lee el QR de la etiqueta y lleva al artículo. Puedes dejar una nota (caja dañada, estaba en otra ubicación…). Si prefieres papel, **Hoja de conteo** genera un PDF.
+3. **Enviar a revisión** cuando termines.
+4. **Revisar**: quien gestiona ve, por artículo, existencia del sistema, diferencia y su valor. Si una diferencia es grande o dudosa, **Reabrir para recontar**.
+5. **Aplicar ajustes**: las existencias se corrigen y cada diferencia queda en **Movimientos** como «Ajuste por conteo físico CF-…». Los artículos sin contar no se ajustan.
+
+La lista muestra la **exactitud de inventario** de los últimos 90 días y el valor de faltantes y sobrantes. Los ajustes por conteo no se cuentan como salidas en *Registro de salidas*. Detalle en [`conteo-fisico.md`](conteo-fisico.md).
 
 ## Novedades v1.124.0 — 7 de diciembre de 2026
 

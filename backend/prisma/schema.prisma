@@ -141,6 +141,11 @@ model User {
   approvals_decided  WorkOrderApproval[]
   crew_memberships   CrewMember[]
   preferences        Json?                 @default("{}")
+
+  inventory_counts_created  InventoryCount[]     @relation("InventoryCountCreator")
+  inventory_counts_assigned InventoryCount[]     @relation("InventoryCountAssignee")
+  inventory_counts_applied  InventoryCount[]     @relation("InventoryCountApplier")
+  inventory_count_lines     InventoryCountLine[]
 }
 
 /// Patrón de turno con vigencia. Puede haber varios por persona: uno por periodo.
@@ -453,7 +458,8 @@ model ItemCategory {
   icon_url    String?
   is_active   Boolean @default(true)
 
-  items Item[]
+  items            Item[]
+  inventory_counts InventoryCount[]
 }
 
 model ItemLocation {
@@ -463,7 +469,8 @@ model ItemLocation {
   icon_url    String?
   is_active   Boolean @default(true)
 
-  items Item[]
+  items            Item[]
+  inventory_counts InventoryCount[]
 }
 
 model Vendor {
@@ -514,6 +521,8 @@ model Item {
 
   kit_items KitItem[]
 
+  inventory_count_lines InventoryCountLine[]
+
   @@index([category_id])
   @@index([location_id])
   @@index([vendor_id])
@@ -560,6 +569,9 @@ model InventoryTransaction {
   amount     Float // Positivo para entradas, negativo para salidas
   reason     String // Texto libre
   created_at DateTime @default(now())
+
+  /// Línea de conteo físico que generó este ajuste (si aplica).
+  count_line InventoryCountLine? @relation("InventoryCountAdjustment")
 
   @@index([item_id, created_at])
   @@index([created_at])
@@ -1532,4 +1544,71 @@ model Contractor {
   is_active      Boolean     @default(true)
   created_at     DateTime    @default(now())
   work_orders    WorkOrder[]
+}
+
+/// Conteo físico (cíclico) de inventario.
+/// Flujo: EN_CONTEO → EN_REVISION → APLICADO (o CANCELADO). Al aplicar, cada diferencia
+/// genera un movimiento de ajuste ligado a su línea, de modo que el historial muestra
+/// qué conteo movió el stock.
+model InventoryCount {
+  id          String  @id @default(uuid()) @db.Uuid
+  folio       Int     @default(autoincrement())
+  name        String
+  /// EN_CONTEO | EN_REVISION | APLICADO | CANCELADO
+  status      String  @default("EN_CONTEO")
+  /// Conteo ciego: quien cuenta no ve la existencia del sistema.
+  blind       Boolean @default(true)
+  notes       String?
+  /// Descripción legible del alcance (ubicación, categoría, selección manual).
+  scope_label String
+
+  location_id String?       @db.Uuid
+  location    ItemLocation? @relation(fields: [location_id], references: [id], onDelete: SetNull)
+  category_id String?       @db.Uuid
+  category    ItemCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
+
+  created_by_id  String  @db.Uuid
+  created_by     User    @relation("InventoryCountCreator", fields: [created_by_id], references: [id])
+  assigned_to_id String? @db.Uuid
+  assigned_to    User?   @relation("InventoryCountAssignee", fields: [assigned_to_id], references: [id], onDelete: SetNull)
+  applied_by_id  String? @db.Uuid
+  applied_by     User?   @relation("InventoryCountApplier", fields: [applied_by_id], references: [id], onDelete: SetNull)
+
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  submitted_at DateTime?
+  applied_at   DateTime?
+  cancelled_at DateTime?
+
+  lines InventoryCountLine[]
+
+  @@index([status, created_at])
+  @@index([assigned_to_id, status])
+}
+
+model InventoryCountLine {
+  id       String         @id @default(uuid()) @db.Uuid
+  count_id String         @db.Uuid
+  count    InventoryCount @relation(fields: [count_id], references: [id], onDelete: Cascade)
+  item_id  String         @db.Uuid
+  item     Item           @relation(fields: [item_id], references: [id])
+
+  /// Existencia del sistema al crear el conteo (referencia).
+  expected_qty  Float
+  /// Cantidad física contada (null = sin contar).
+  counted_qty   Float?
+  /// Existencia del sistema en el momento exacto de contar. La diferencia se calcula
+  /// contra este valor para no confundir movimientos ocurridos entre la creación y el conteo.
+  system_qty    Float?
+  counted_at    DateTime?
+  counted_by_id String?   @db.Uuid
+  counted_by    User?     @relation(fields: [counted_by_id], references: [id], onDelete: SetNull)
+  note          String?
+
+  /// Movimiento de ajuste creado al aplicar (si hubo diferencia).
+  adjustment_tx_id String?               @unique @db.Uuid
+  adjustment_tx    InventoryTransaction? @relation("InventoryCountAdjustment", fields: [adjustment_tx_id], references: [id], onDelete: SetNull)
+
+  @@unique([count_id, item_id])
+  @@index([item_id])
 }

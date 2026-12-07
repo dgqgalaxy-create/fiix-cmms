@@ -554,7 +554,8 @@ export async function computeInventoryCompliance(options: { from: Date; to: Date
       },
     }),
     prisma.inventoryTransaction.findMany({
-      where: { created_at: { gte: from, lte: to } },
+      // Los ajustes por conteo físico no son consumo: no cuentan como salidas de nadie.
+      where: { created_at: { gte: from, lte: to }, count_line: null },
       select: {
         id: true,
         user_id: true,
@@ -577,14 +578,14 @@ export async function computeInventoryCompliance(options: { from: Date; to: Date
     peopleIds.length
       ? prisma.inventoryTransaction.groupBy({
           by: ['user_id'],
-          where: { user_id: { in: peopleIds }, amount: { lt: 0 } },
+          where: { user_id: { in: peopleIds }, amount: { lt: 0 }, count_line: null },
           _max: { created_at: true },
         })
       : Promise.resolve([]),
     peopleIds.length
       ? prisma.inventoryTransaction.groupBy({
           by: ['user_id'],
-          where: { user_id: { in: peopleIds } },
+          where: { user_id: { in: peopleIds }, count_line: null },
           _max: { created_at: true },
         })
       : Promise.resolve([]),

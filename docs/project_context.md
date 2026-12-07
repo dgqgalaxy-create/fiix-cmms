@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.124.0, 7 de diciembre de 2026: nuevo tablero Estadística → «Registro de salidas» (quién registra las salidas de refacciones y quién no, comparado contra las OT que cerró y con ausencias tomadas de Horarios), y corrección del primer día de cada patrón de turno en los cálculos del servidor. [Alcance y despliegue](releases/v1.124.0.md). **Canal estable.**
+v1.125.0, 7 de diciembre de 2026: nuevo módulo Inventario → «Conteos físicos» (conteo cíclico o general por ubicación/categoría, conteo ciego, captura en celular con QR, revisión y aplicación de ajustes con un movimiento por diferencia, exactitud de inventario). [Alcance y despliegue](releases/v1.125.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

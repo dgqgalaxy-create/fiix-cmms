@@ -3,6 +3,14 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.125.0 (7 de diciembre de 2026) — Estable
+
+- Nuevo módulo Inventario → «Conteos físicos»: conteo por ubicación y/o categoría asignado a una persona, conteo ciego, captura en celular (Enter al siguiente, QR, notas), revisión con diferencias y su valor, reabrir para recontar, aplicar ajustes con un movimiento por diferencia, exactitud de inventario a 90 días, Excel y hoja de conteo PDF.
+- Registro de salidas ignora los ajustes por conteo.
+- Pruebas: 3 unitarias nuevas (backend 36) y prueba de integración de conteos (8 comprobaciones).
+
+[Detalle de la versión](releases/v1.125.0.md).
+
 ### Novedades en v1.124.0 (7 de diciembre de 2026) — Estable
 
 - Nuevo tablero Estadística → «Registro de salidas» (solo Administrador): cobertura de salidas por persona contra las OT que cerró, comparada con la del equipo; ausencias desde Horarios; OT cerradas sin salida con enlace a la orden; aviso de usuarios creados por la importación de Sheets; exportación a Excel y PDF; tarjetas en celular.

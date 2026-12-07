@@ -216,6 +216,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           { name: t('nav.inventory.categories'), to: '/inventory?tab=categories' },
           { name: t('nav.inventory.locations'), to: '/inventory?tab=locations' },
           { name: t('nav.inventory.vendors'), to: '/inventory?tab=vendors' },
+          ...(user?.role !== 'OBSERVADOR' ? [{ name: 'Conteos físicos', to: '/inventory/counts' }] : []),
           { name: t('nav.inventory.kits'), to: '/kits' },
           { name: t('nav.inventory.assets'), to: '/assets' },
         ],
@@ -406,10 +407,11 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                 const hasChildren = visibleChildren.length > 0;
                 const isExpanded = !isEditMode && hasChildren && Boolean(expandedGroups[item.path]);
                 const childPaths = visibleChildren.map((c) => c.to.split('?')[0]);
-                const isActive = location.pathname === item.path || childPaths.includes(location.pathname);
+                const isActive = location.pathname === item.path || childPaths.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
                 const currentTab = new URLSearchParams(location.search).get('tab') || 'items';
                 const isChildActive = (to: string) => {
                   const [path, query] = to.split('?');
+                  if (path === '/inventory/counts') return location.pathname.startsWith(path);
                   if (path !== location.pathname) return false;
                   const tab = query ? new URLSearchParams(query).get('tab') : null;
                   return tab ? tab === currentTab : true;

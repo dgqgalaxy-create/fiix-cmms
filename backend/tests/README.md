@@ -27,10 +27,10 @@ cd backend
 npm run test:integration
 ```
 
-Corre los 12 scripts `scripts/run-*-test.sh` (borrado de OT, cierre
+Corre los scripts `scripts/run-*-test.sh` (borrado de OT, cierre
 atómico, auditoría, calidad de datos, endurecimientos, importación,
 periodos de KPI, borrado de notificaciones, desempeño del equipo,
-estabilidad, stock/compras y archivo anual). Cada uno crea una base
+estabilidad, stock/compras, archivo anual y conteo físico). Cada uno crea una base
 temporal `fiix_cmms_test_*`, aplica el esquema, corre su prueba con
 ts-node y la elimina al terminar. **Nunca tocan la base operativa.**
 
