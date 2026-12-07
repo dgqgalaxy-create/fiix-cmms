@@ -1,6 +1,7 @@
 ﻿import { Router } from 'express';
 import { getAging, getConsumption, getReliability, getCosts, getRequests } from '../controllers/statsController';
-import { authenticate } from '../middlewares/authMiddleware';
+import { getInventoryCompliance } from '../controllers/inventoryComplianceController';
+import { authenticate, requireRole } from '../middlewares/authMiddleware';
 
 const router = Router();
 
@@ -12,5 +13,8 @@ router.get('/consumption', getConsumption);
 router.get('/reliability', getReliability);
 router.get('/costs', getCosts);
 router.get('/requests', getRequests);
+
+// Cumplimiento de salidas por persona: evalúa a técnicos y gestionadores, solo lo ve el administrador.
+router.get('/inventory-compliance', requireRole(['ADMINISTRADOR']), getInventoryCompliance);
 
 export default router;

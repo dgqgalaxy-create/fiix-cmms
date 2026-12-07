@@ -3,6 +3,14 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.124.0 (7 de diciembre de 2026) — Estable
+
+- Nuevo tablero Estadística → «Registro de salidas» (solo Administrador): cobertura de salidas por persona contra las OT que cerró, comparada con la del equipo; ausencias desde Horarios; OT cerradas sin salida con enlace a la orden; aviso de usuarios creados por la importación de Sheets; exportación a Excel y PDF; tarjetas en celular.
+- Corrección: el primer día de cada patrón de turno ya cuenta en los cálculos del servidor (Desempeño del equipo, Carga de trabajo).
+- Pruebas: 10 pruebas unitarias nuevas (backend 33 en total).
+
+[Detalle de la versión](releases/v1.124.0.md).
+
 ### Novedades en v1.123.5 (4 de diciembre de 2026) — Estable
 
 - Pruebas que corren con un comando: `npm test` en backend (23 unitarias, sin base de datos) y en frontend (21 unitarias).

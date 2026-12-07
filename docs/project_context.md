@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.123.5, 4 de diciembre de 2026: pruebas que corren con un comando (backend 23 y frontend 21 en verde), pruebas de patrones de turno corregidas al diseño de historial con vigencias, y comando de pruebas de integración. [Alcance y despliegue](releases/v1.123.5.md). **Canal estable.**
+v1.124.0, 7 de diciembre de 2026: nuevo tablero Estadística → «Registro de salidas» (quién registra las salidas de refacciones y quién no, comparado contra las OT que cerró y con ausencias tomadas de Horarios), y corrección del primer día de cada patrón de turno en los cálculos del servidor. [Alcance y despliegue](releases/v1.124.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

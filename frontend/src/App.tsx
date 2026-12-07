@@ -18,6 +18,7 @@ const MetersPage = lazy(() => import('./pages/MetersPage').then((m) => ({ defaul
 const FileLibraryPage = lazy(() => import('./pages/FileLibraryPage').then((m) => ({ default: m.FileLibraryPage })));
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
 const TeamPerformancePage = lazy(() => import('./pages/TeamPerformancePage').then((m) => ({ default: m.TeamPerformancePage })));
+const InventoryCompliancePage = lazy(() => import('./pages/InventoryCompliancePage').then((m) => ({ default: m.InventoryCompliancePage })));
 const WorkloadPage = lazy(() => import('./pages/WorkloadPage').then((m) => ({ default: m.WorkloadPage })));
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 const KPIPage = lazy(() => import('./pages/KPIPage').then((m) => ({ default: m.KPIPage })));
@@ -296,6 +297,17 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <TeamPerformancePage />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/stats/inventory-compliance"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <InventoryCompliancePage />
                 </Layout>
               </ProtectedRoute>
             }

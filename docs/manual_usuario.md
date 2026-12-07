@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.123.5 - 4 de Diciembre, 2026)*
+*(Versión 1.124.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,25 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.124.0 — 7 de diciembre de 2026
+
+### Registro de salidas (Estadística → Registro de salidas, solo Administrador)
+
+Responde **quién está registrando las salidas de refacciones y quién no**. No cuenta solo salidas: compara lo que cada persona registró contra las OT que cerró.
+
+- **Cobertura:** de las OT finalizadas en el periodo donde la persona estaba asignada, qué porcentaje tiene al menos una salida ligada. Si el supervisor capturó la salida por el técnico, la OT sí cuenta.
+- **Comparación contra el equipo:** no todas las OT llevan refacción, por eso cada persona se compara contra la cobertura del equipo (la marca negra en la barra).
+- **Semáforo:** *No registra* (rojo), *Revisar* (ámbar), *Registra* (verde). En gris: *Ausente* (Horarios dice que no trabajó: vacaciones, incapacidad, falta o permiso) y *Sin actividad* (no cerró OT ni registró salidas). El botón **¿Cómo se calcula?** explica las reglas en pantalla.
+- **Detalle por persona:** al hacer clic se ven sus **OT cerradas sin salida** (cada una abre la orden), sus últimas salidas y un resumen (días trabajados, salidas sin OT, capturadas para otros, importadas de Sheets).
+- **Calidad del dato:** avisa si la importación de Sheets creó usuarios automáticamente (suele ser un correo mal escrito: esas salidas no se le cuentan a la persona real) y lista los movimientos de usuarios fuera del equipo evaluado.
+- **Periodo:** 7, 14, 30 o 90 días, o un rango de fechas. Exporta a **Excel** (hoja por persona y hoja de OT sin salida) y **PDF**.
+- En celular, la tabla se muestra como tarjetas.
+
+Se evalúa a los usuarios activos con rol Técnico o Gestionador. Detalle técnico en [`registro-salidas.md`](registro-salidas.md).
+
+- **Corrección:** los cálculos del servidor que usan Horarios (Desempeño del equipo, Carga de trabajo y este tablero) ya cuentan el **primer día** de cada patrón de turno, igual que la pantalla de Horarios.
+- **Canal:** estable.
 
 ## Novedades v1.123.5 — 4 de diciembre de 2026
 

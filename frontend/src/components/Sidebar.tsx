@@ -234,6 +234,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           { name: t('nav.stats.costs'), to: '/stats/costs' },
           { name: t('nav.stats.kpis'), to: '/stats/kpis' },
           { name: 'Desempeño del equipo', to: '/stats/team' },
+          ...(user?.role === 'ADMINISTRADOR' ? [{ name: 'Registro de salidas', to: '/stats/inventory-compliance' }] : []),
           { name: 'Carga de trabajo', to: '/workload' },
         ],
       },

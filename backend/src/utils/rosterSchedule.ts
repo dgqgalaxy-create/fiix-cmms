@@ -25,6 +25,9 @@ const toDayKey = (date: Date): string => date.toISOString().slice(0, 10);
 
 const parseDay = (day: string): number => Date.parse(`${day}T12:00:00Z`);
 
+/** Mediodía UTC del día civil de una fecha guardada (para comparar días, no horas). */
+const civilNoon = (date: Date): number => parseDay(toDayKey(date));
+
 const WORK_CODES = new Set(['D', 'N', 'M', 'D_TE', 'N_TE', 'TE', 'TXT', 'CURSO']);
 const ABSENCE_CODES = new Set(['V', 'I', 'F', 'PSG', 'X']);
 
@@ -74,8 +77,10 @@ export function patternForDate(
   const target = parseDay(day);
   const candidates = snapshot.patterns.filter((pattern) => {
     if (pattern.user_id !== userId) return false;
-    const start = pattern.start_date.getTime();
-    const end = pattern.end_date ? pattern.end_date.getTime() : null;
+    // Se compara por día civil (igual que la pantalla de Horarios): las fechas se guardan
+    // a mediodía de planta (18:00 UTC), así que comparar instantes perdía el primer día.
+    const start = civilNoon(pattern.start_date);
+    const end = pattern.end_date ? civilNoon(pattern.end_date) : null;
     return start <= target && (end === null || end >= target);
   });
   if (candidates.length === 0) return null;
@@ -133,7 +138,7 @@ export function codeForDay(snapshot: RosterSnapshot, userId: string, day: string
 
   const pattern = patternForDate(snapshot, userId, day);
   if (!pattern) return null;
-  const dayIndex = Math.round((parseDay(day) - pattern.start_date.getTime()) / DAY_MS);
+  const dayIndex = Math.round((parseDay(day) - civilNoon(pattern.start_date)) / DAY_MS);
   if (!Number.isFinite(dayIndex) || dayIndex < 0) return null;
 
   if (pattern.pattern_type === 'MIXTO') {

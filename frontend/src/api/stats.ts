@@ -126,3 +126,111 @@ export interface RequestsResponse {
 
 export const getStatsRequests = async (from?: string, to?: string): Promise<RequestsResponse> =>
   (await api.get('/stats/requests', { params: rangeParams(from, to) })).data;
+// ---------------------------------------------------------------------------
+// Cumplimiento de salidas de inventario por persona (/stats/inventory-compliance)
+// ---------------------------------------------------------------------------
+
+export type ComplianceStatus = 'green' | 'amber' | 'red' | 'idle' | 'absent';
+
+export interface ComplianceMissingOrder {
+  id: string;
+  folio: number;
+  title: string;
+  completed_at: string;
+  maintenance_type: string;
+  asset_name: string | null;
+}
+
+export interface ComplianceRecentOut {
+  id: string;
+  created_at: string;
+  item_code: string | null;
+  item_name: string | null;
+  quantity: number;
+  value: number;
+  reason: string;
+  work_order_id: string | null;
+  work_order_folio: number | null;
+  imported: boolean;
+}
+
+export interface ComplianceRow {
+  user_id: string;
+  name: string;
+  role: string;
+  status: ComplianceStatus;
+  status_reason: string;
+  small_sample: boolean;
+  has_schedule: boolean;
+  days_worked: number;
+  days_absent: number;
+  absences: Record<string, number>;
+  orders_closed: number;
+  orders_with_outs: number;
+  orders_without_outs: number;
+  orders_covered_by_others: number;
+  coverage_pct: number | null;
+  ratio_vs_team: number | null;
+  outs: number;
+  outs_value: number;
+  outs_with_order: number;
+  outs_without_order: number;
+  outs_for_others: number;
+  outs_imported: number;
+  ins: number;
+  days_with_outs: number;
+  last_out_at: string | null;
+  last_movement_at: string | null;
+  days_since_last_out: number | null;
+  missing_orders: ComplianceMissingOrder[];
+  recent_outs: ComplianceRecentOut[];
+}
+
+export interface ComplianceOutsider {
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  outs: number;
+  ins: number;
+  imported: number;
+  likely_auto_created: boolean;
+}
+
+export interface ComplianceReport {
+  from: string;
+  to: string;
+  rules: { min_orders: number; red_ratio: number; amber_ratio: number };
+  summary: {
+    people: number;
+    green: number;
+    amber: number;
+    red: number;
+    idle: number;
+    absent: number;
+    orders_closed: number;
+    orders_with_outs: number;
+    orders_without_outs: number;
+    team_coverage_pct: number | null;
+    outs: number;
+    outs_value: number;
+    outs_without_order: number;
+    outs_imported: number;
+  };
+  rows: ComplianceRow[];
+  data_quality: {
+    outsiders: ComplianceOutsider[];
+    outs_without_order_pct: number | null;
+    imported_pct: number | null;
+    people_without_schedule: number;
+  };
+  generated_at: string;
+}
+
+export const getInventoryCompliance = async (params: {
+  period?: number;
+  from?: string;
+  to?: string;
+}): Promise<ComplianceReport> =>
+  (await api.get('/stats/inventory-compliance', { params })).data;
