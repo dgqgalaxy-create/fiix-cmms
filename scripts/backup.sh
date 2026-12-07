@@ -12,6 +12,9 @@ APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/fiix-backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 TIMESTAMP="$(date +%Y%m%d_%H%M)"
+# Código de salida: 0 si la base quedó respaldada; 1 si no (update.sh lo usa para no
+# actualizar sin respaldo). Imprime al final «BACKUP_FILE=<ruta>» para quien lo invoque.
+DB_OK=0
 
 mkdir -p "${BACKUP_DIR}"
 
@@ -63,6 +66,7 @@ fi
 
 if [ -s "${DUMP_FILE}" ] && [ "$(wc -c < "${DUMP_FILE}")" -ge 64 ]; then
   echo "  [OK] Base de datos guardada en: ${DUMP_FILE}"
+  DB_OK=1
 else
   rm -f "${DUMP_FILE}"
   echo "  [ERROR] El archivo de dump no se generó correctamente." >&2
@@ -84,4 +88,9 @@ fi
 # --- 3. Retención ---
 find "${BACKUP_DIR}" -maxdepth 1 -type f \( -name 'fiix_*.sql.gz' -o -name 'uploads_*.tar.gz' \) -mtime "+${KEEP_DAYS}" -delete
 
+if [ "$DB_OK" -ne 1 ]; then
+  echo "=== Respaldo INCOMPLETO: la base de datos no se respaldó ===" >&2
+  exit 1
+fi
+echo "BACKUP_FILE=${DUMP_FILE}"
 echo "=== Respaldo completado con éxito ==="

@@ -31,6 +31,9 @@ yarn-error.log*
 # Arranque local (PIDs / logs de start-local.sh)
 .run/
 
+# Historial de despliegues del servidor (update.sh / rollback.sh)
+.deploy/
+
 # Cluster PostgreSQL local de desarrollo
 .local/
 

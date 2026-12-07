@@ -1,10 +1,9 @@
 /**
  * Prueba de integración AISLADA de los indicadores (KPIs):
  *
- *  1) Paros superpuestos de la MISMA línea no se cuentan dos veces (unión de
- *     intervalos): dos OT que se solapan dan la MISMA disponibilidad que una sola
- *     OT con la cobertura equivalente.
- *  2) Paros simultáneos en líneas DISTINTAS sí suman (cada línea aporta su tramo).
+ *  1) Disponibilidad = MTBF ÷ (MTBF + MTTR) × 100 (fórmula vigente) y sin fallas
+ *     queda sin dato.
+ *  2) Más correctivas en el periodo → MTBF proporcionalmente menor y menor disponibilidad.
  *  3) Los límites de periodo (THIS_MONTH / CUSTOM) son los del calendario de PLANTA
  *     (America/Mexico_City), no los del TZ del proceso.
  *
@@ -78,10 +77,11 @@ async function main() {
   const a1 = await mkAsset('KPI-A1', l1.id);
   const a2 = await mkAsset('KPI-A2', l2.id);
 
-  const mkStoppedWo = async (assetId: string, from: Date, to: Date) =>
+  const H = 3_600_000;
+  const mkCorrective = async (assetId: string, from: Date, repairHours: number) =>
     prisma.workOrder.create({
       data: {
-        title: 'Paro KPI',
+        title: 'Falla KPI',
         asset_id: assetId,
         zone_id: assetId === a1.id ? l1.id : l2.id,
         created_by_id: admin.id,
@@ -89,7 +89,9 @@ async function main() {
         maintenance_type: 'CORRECTIVO',
         machine_stopped: true,
         created_at: from,
-        completed_at: to,
+        started_at: from,
+        completed_at: new Date(from.getTime() + repairHours * H),
+        accumulated_time_ms: BigInt(Math.round(repairHours * H)),
       },
     });
 
@@ -101,50 +103,42 @@ async function main() {
   const startDate = ymd(dayBeforeYesterday);
   const endDate = ymd(yesterday);
   const pStart = plantDateParts(dayBeforeYesterday);
-  const pEnd = plantDateParts(yesterday);
   const periodStart = plantWallClockToDate(pStart.year, pStart.month, pStart.day) ?? new Date();
-  const periodEndMs =
-    (plantWallClockToDate(pEnd.year, pEnd.month, pEnd.day, 23, 59, 59) ?? new Date()).getTime() + 999;
 
-  // ---- Escenario A: 2 OT superpuestas en la MISMA línea (10-12 y 11-13) ----
-  await clearWos();
-  const woA1 = await mkStoppedWo(a1.id, plantWallDaysAgo(2, 10), plantWallDaysAgo(2, 12));
-  const woA2 = await mkStoppedWo(a1.id, plantWallDaysAgo(2, 11), plantWallDaysAgo(2, 13));
-  const kpiA = await callGetKpis('CUSTOM', startDate, endDate);
-  const availA = kpiA.metrics.ASSET_AVAILABILITY.value;
+  // Disponibilidad vigente: MTBF ÷ (MTBF + MTTR) × 100, con
+  // MTBF = horas del periodo × zonas / correctivas levantadas y MTTR = promedio de reparación.
+  const expectAvailability = (kpi: any, label: string) => {
+    const mtbf = kpi.metrics.MTBF.value;
+    const mttr = kpi.metrics.MTTR.value;
+    const avail = kpi.metrics.ASSET_AVAILABILITY.value;
+    const expected = clip((mtbf / (mtbf + mttr)) * 100, 0, 100);
+    assert.ok(Math.abs(avail - expected) <= 0.1, `${label}: disponibilidad ${avail}% ≠ MTBF/(MTBF+MTTR) ${expected.toFixed(1)}%`);
+    return avail;
+  };
 
-  // ---- Escenario B: una sola OT con la cobertura equivalente (10-13) ----
+  // ---- Escenario A: sin correctivas → disponibilidad sin dato (no 0 ni 100 inventado) ----
   await clearWos();
-  await mkStoppedWo(a1.id, plantWallDaysAgo(2, 10), plantWallDaysAgo(2, 13));
+  const kpiEmpty = await callGetKpis('CUSTOM', startDate, endDate);
+  assert.equal(kpiEmpty.metrics.ASSET_AVAILABILITY.isNull, true, 'sin fallas la disponibilidad debe quedar sin dato');
+
+  // ---- Escenario B: una correctiva de 3 h ----
+  await mkCorrective(a1.id, plantWallDaysAgo(2, 10), 3);
   const kpiB = await callGetKpis('CUSTOM', startDate, endDate);
-  const availB = kpiB.metrics.ASSET_AVAILABILITY.value;
+  assert.ok(Math.abs(kpiB.metrics.MTTR.value - 3) <= 0.01, `MTTR esperado 3 h, obtenido ${kpiB.metrics.MTTR.value}`);
+  const availB = expectAvailability(kpiB, 'B');
+  assert.ok(availB < 100 && availB > 0, `una falla con reparación debe bajar la disponibilidad (${availB})`);
+  console.log(`  ✓ 1: disponibilidad = MTBF ÷ (MTBF + MTTR) con una falla (${availB}%)`);
 
-  // La unión 10-13 (3 h) debe dar la misma disponibilidad en A y en B.
-  assert.ok(
-    Math.abs(availA - availB) <= 0.06,
-    `A(${availA}) y B(${availB}) deben ser iguales (unión de paros superpuestos)`
-  );
-  console.log(`  ✓ 1: paros superpuestos de la misma línea cuentan UNA vez (${availA}% == ${availB}%)`);
-
-  // ---- Escenario C: mismo tramo en DOS líneas distintas → suma por línea ----
-  await clearWos();
-  await mkStoppedWo(a1.id, plantWallDaysAgo(2, 10), plantWallDaysAgo(2, 13));
-  await mkStoppedWo(a2.id, plantWallDaysAgo(2, 10), plantWallDaysAgo(2, 13));
+  // ---- Escenario C: otra falla en otra línea → MTBF baja a la mitad, disponibilidad baja ----
+  await mkCorrective(a2.id, plantWallDaysAgo(2, 10), 3);
   const kpiC = await callGetKpis('CUSTOM', startDate, endDate);
-  const availC = kpiC.metrics.ASSET_AVAILABILITY.value;
-
-  // Cálculo esperado: downtime = 3h * 2 líneas = 21.6e6 ms; teórico = nº zonas * periodo * factor.
-  const zones = await prisma.zone.count();
-  const periodMs = periodEndMs - periodStart.getTime() + 1;
-  const theoretical = Math.max(zones, 1) * periodMs * PRODUCTIVE_FACTOR;
-  const expectedDowntime = 2 * (plantWallDaysAgo(2, 13).getTime() - plantWallDaysAgo(2, 10).getTime());
-  const expectedAvailC = clip(((theoretical - expectedDowntime) / theoretical) * 100, 0, 100);
+  const availC = expectAvailability(kpiC, 'C');
   assert.ok(
-    Math.abs(availC - expectedAvailC) <= 0.06,
-    `C: esperado ${expectedAvailC.toFixed(1)}%, obtenido ${availC}%`
+    Math.abs(kpiC.metrics.MTBF.value * 2 - kpiB.metrics.MTBF.value) <= 0.05,
+    `con el doble de fallas el MTBF debe ser la mitad (${kpiC.metrics.MTBF.value} vs ${kpiB.metrics.MTBF.value})`
   );
-  assert.ok(availC < availB, `dos líneas paradas deben bajar más la disponibilidad (${availC} < ${availB})`);
-  console.log(`  ✓ 2: paros simultáneos en líneas distintas suman por línea (${availC}%)`);
+  assert.ok(availC < availB, `dos fallas deben bajar más la disponibilidad (${availC} < ${availB})`);
+  console.log(`  ✓ 2: más fallas → menor MTBF y menor disponibilidad (${availC}%)`);
 
   // ---- Escenario 3: límites de periodo en hora de planta ----
   const now = new Date();

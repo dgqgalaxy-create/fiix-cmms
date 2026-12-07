@@ -372,9 +372,13 @@ export const getKPIs = async (req: AuthRequest, res: Response): Promise<void> =>
 
     // Cumplimiento MTTR: % de correctivas finalizadas (en las zonas marcadas) bajo la meta.
     const mttrGoalHours = goals.MTTR.targetValue;
-    const mttrCompliance = correctiveCompletedInScope.length
-      ? (correctiveCompletedInScope.filter((wo) => Number(wo.accumulated_time_ms) / MS_PER_HOUR <= mttrGoalHours).length /
-          correctiveCompletedInScope.length) *
+    // Una OT cerrada sin cronómetro (0 ms) no demuestra que se reparó a tiempo: se excluye
+    // del cumplimiento y se reporta aparte (missingCount) para que se vea el dato faltante.
+    const timedCorrective = correctiveCompletedInScope.filter((wo) => Number(wo.accumulated_time_ms) > 0);
+    const untimedCorrectiveCount = correctiveCompletedInScope.length - timedCorrective.length;
+    const mttrCompliance = timedCorrective.length
+      ? (timedCorrective.filter((wo) => Number(wo.accumulated_time_ms) / MS_PER_HOUR <= mttrGoalHours).length /
+          timedCorrective.length) *
         100
       : null;
 
@@ -489,9 +493,10 @@ export const getKPIs = async (req: AuthRequest, res: Response): Promise<void> =>
         SLA: {
           value: mttrCompliance === null ? 0 : Number(mttrCompliance.toFixed(1)),
           goal: goals.SLA,
-          sampleSize: correctiveCompletedInScope.length,
+          sampleSize: timedCorrective.length,
+          missingCount: untimedCorrectiveCount,
           isNull: mttrCompliance === null,
-          methodology: 'Porcentaje de OT correctivas finalizadas (en las zonas marcadas) cuyo tiempo de reparación está dentro de la meta de MTTR.',
+          methodology: 'Porcentaje de OT correctivas finalizadas (en las zonas marcadas) cuyo tiempo de reparación está dentro de la meta de MTTR. Las OT cerradas sin tiempo registrado (cronómetro en 0) se excluyen y se informan como «sin tiempo válido».',
         },
         BACKLOG: {
           value: backlog,

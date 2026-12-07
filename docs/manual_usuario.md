@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.126.0 - 7 de Diciembre, 2026)*
+*(Versión 1.127.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,11 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.127.0 — 7 de diciembre de 2026
+
+- **KPI y Metas → Cumplimiento MTTR:** las OT correctivas cerradas sin tiempo registrado (cronómetro en 0) ya no cuentan como reparadas a tiempo. Se excluyen del porcentaje y la tarjeta indica cuántas fueron («N sin tiempo válido»). Por eso el porcentaje puede bajar: refleja mejor la realidad. Para que cuenten, usa Iniciar/Finalizar en la OT.
+- **Actualizaciones más seguras (para quien administra el servidor):** antes de instalar una versión nueva se compila y se prueba; si algo falla no se instala. Se respalda la base antes de actualizar y, si la versión nueva no arranca, el sistema vuelve solo a la anterior. Detalle en [`despliegue-seguro.md`](despliegue-seguro.md).
 
 ## Novedades v1.126.0 — 7 de diciembre de 2026
 

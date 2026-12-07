@@ -3,7 +3,15 @@
 # GTZ CMMS — Actualización y Despliegue con Docker Compose
 # ============================================================
 # Actualiza el código desde Git, retira procesos PM2 legados si existían,
+# respalda la base de datos, guarda la imagen en uso como «previous»,
 # reconstruye los contenedores en Docker y valida la salud de la API.
+# Si la API no responde tras actualizar, vuelve sola a la versión anterior
+# (scripts/rollback.sh) sin tocar la base de datos.
+#
+# Variables:
+#   SKIP_PREUPDATE_BACKUP=1  actualiza aunque el respaldo previo falle (no recomendado)
+#   AUTO_ROLLBACK=0          no volver solo a la versión anterior si la salud falla
+#   UPDATE_TO_SHA=<commit>   instala ese commit exacto en lugar del último de main
 # ============================================================
 set -euo pipefail
 
@@ -67,9 +75,16 @@ fi
 # --- 3. Actualizar repositorio Git ---
 echo ">>> [1/4] Descargando cambios desde GitHub..."
 git restore . 2>/dev/null || true
-BEFORE_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo "inicial")"
+# DEPLOY_BEFORE_SHA: lo pasa GitHub Actions, que avanza el código antes de llamar a este script.
+BEFORE_SHA="${DEPLOY_BEFORE_SHA:-$(git rev-parse --short HEAD 2>/dev/null || echo "inicial")}"
 
-if ! git pull --ff-only origin main; then
+if [ -n "${UPDATE_TO_SHA:-}" ]; then
+  # Despliegue desde GitHub Actions: instala exactamente el commit que pasó el candado
+  # (scripts/ci-gate.sh), aunque mientras tanto haya llegado otro push a main.
+  git fetch --quiet origin main || die "git fetch falló."
+  git merge --ff-only --quiet "${UPDATE_TO_SHA}" \
+    || die "No se pudo avanzar a ${UPDATE_TO_SHA} (¿cambios locales o historia divergente?)."
+elif ! git pull --ff-only origin main; then
   die "git pull falló. Verifica el estado local con 'git status' o resuelve posibles conflictos."
 fi
 
@@ -121,11 +136,45 @@ if [ ! -f "${APP_DIR}/.env" ]; then
   fi
 fi
 
-# --- 5. Construcción y despliegue de contenedores ---
-echo ">>> [3/4] Construyendo y desplegando contenedores..."
-${COMPOSE_CMD} up -d --build --remove-orphans
+# --- 5. Respaldo previo y punto de retorno ---
+HISTORY="${APP_DIR}/.deploy/history.log"
+mkdir -p "${APP_DIR}/.deploy"
+[ -f "$HISTORY" ] || echo "# fecha | commit anterior | commit nuevo | respaldo previo | resultado" > "$HISTORY"
+PRE_BACKUP="-"
+HAS_PREVIOUS=0
+APP_CID="$(${COMPOSE_CMD} ps -q app 2>/dev/null || true)"
+if [ -n "$APP_CID" ]; then
+  echo ">>> Respaldando la base de datos antes de actualizar..."
+  if BACKUP_OUT="$(bash "${APP_DIR}/scripts/backup.sh" 2>&1)"; then
+    PRE_BACKUP="$(printf '%s\n' "$BACKUP_OUT" | sed -n 's/^BACKUP_FILE=//p' | tail -n1)"
+    ok "Respaldo previo: ${PRE_BACKUP}"
+  else
+    printf '%s\n' "$BACKUP_OUT" | tail -n 5 >&2
+    if [ "${SKIP_PREUPDATE_BACKUP:-0}" = "1" ]; then
+      warn "El respaldo previo falló; se continúa por SKIP_PREUPDATE_BACKUP=1."
+    else
+      echo "$(date '+%Y-%m-%d %H:%M') | ${BEFORE_SHA} | ${AFTER_SHA} | - | CANCELADA_SIN_RESPALDO" >> "$HISTORY"
+      die "No se pudo respaldar la base de datos; NO se actualiza. (Forzar: SKIP_PREUPDATE_BACKUP=1 ./update.sh)"
+    fi
+  fi
+  # La imagen que corre ahora queda como punto de retorno para scripts/rollback.sh.
+  APP_IMAGE_ID="$(${DOCKER_CMD} inspect -f '{{.Image}}' "$APP_CID" 2>/dev/null || true)"
+  if [ -n "$APP_IMAGE_ID" ] && ${DOCKER_CMD} tag "$APP_IMAGE_ID" gtz-cmms-app:previous 2>/dev/null; then
+    HAS_PREVIOUS=1
+    ok "Versión en uso guardada como gtz-cmms-app:previous (para volver atrás)"
+  fi
+else
+  info "La app no está corriendo (primera instalación): no hay respaldo ni versión anterior que guardar."
+fi
 
-# --- 6. Verificación de salud (Healthcheck) ---
+# --- 6. Construcción y despliegue de contenedores ---
+echo ">>> [3/4] Construyendo y desplegando contenedores..."
+if ! ${COMPOSE_CMD} up -d --build --remove-orphans; then
+  echo "$(date '+%Y-%m-%d %H:%M') | ${BEFORE_SHA} | ${AFTER_SHA} | ${PRE_BACKUP} | FALLÓ_BUILD" >> "$HISTORY"
+  die "La construcción falló; los contenedores anteriores siguen corriendo."
+fi
+
+# --- 7. Verificación de salud (Healthcheck) ---
 echo ">>> [4/4] Verificando disponibilidad del sistema..."
 PORT="$(grep -E '^PORT=' "${APP_DIR}/.env" 2>/dev/null | tail -n1 | cut -d'=' -f2- | tr -d ' "' || echo '3000')"
 PORT="${PORT:-3000}"
@@ -146,9 +195,17 @@ if [ "$SUCCESS" -eq 1 ]; then
   ok "Servicio activo y respondiendo correctamente en ${HEALTH_URL}"
 else
   warn "La API no respondió 200 tras 60 segundos (último código HTTP: ${STATUS})."
-  echo "  Inspecciona los logs con: ${COMPOSE_CMD} logs app --tail 80"
+  echo "$(date '+%Y-%m-%d %H:%M') | ${BEFORE_SHA} | ${AFTER_SHA} | ${PRE_BACKUP} | FALLÓ_SALUD" >> "$HISTORY"
+  ${COMPOSE_CMD} logs app --tail 40 >&2 || true
+  if [ "$HAS_PREVIOUS" -eq 1 ] && [ "${AUTO_ROLLBACK:-1}" != "0" ]; then
+    warn "Volviendo automáticamente a la versión anterior (${BEFORE_SHA})..."
+    bash "${APP_DIR}/scripts/rollback.sh" --yes || warn "El rollback automático también falló."
+  else
+    echo "  Para volver a la versión anterior: bash ./scripts/rollback.sh"
+  fi
   exit 1
 fi
+echo "$(date '+%Y-%m-%d %H:%M') | ${BEFORE_SHA} | ${AFTER_SHA} | ${PRE_BACKUP} | OK" >> "$HISTORY"
 
 # Limpieza de imágenes intermedias sin etiqueta
 ${DOCKER_CMD} image prune -f >/dev/null 2>&1 || true

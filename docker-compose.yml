@@ -20,6 +20,9 @@ services:
 
   app:
     build: .
+    # Nombre fijo: update.sh guarda la versión en uso como gtz-cmms-app:previous y
+    # scripts/rollback.sh vuelve a ella sin recompilar.
+    image: gtz-cmms-app:latest
     restart: unless-stopped
     depends_on:
       db:

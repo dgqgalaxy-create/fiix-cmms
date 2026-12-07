@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: KPI y Metas — el cumplimiento de MTTR ya no cuenta como «a tiempo» las OT correctivas cerradas sin tiempo registrado (cronómetro en 0); se excluyen y la tarjeta indica cuántas fueron.",
+    "Mejora: actualizaciones más seguras — antes de instalar se compila y se prueba, se respalda la base y, si la versión nueva no arranca, se vuelve sola a la anterior.",
     "Nuevo: Jerarquía de equipos. Un activo puede tener componentes y subcomponentes (Inyectora → Motor → Rodamientos). En el detalle del activo, pestaña «Jerarquía»: ruta en la planta, indicadores del equipo solo y de toda la familia (OT, paros, costo y MTBF estimado), árbol con lo que suma cada componente, últimas OT de la familia e historial de montajes. «Cambiar equipo padre» mueve un componente con su motivo; sus OT pasadas lo acompañan.",
     "Nuevo: Horas estimadas en OT y planes preventivos (Administrador y Gestionador). La OT muestra cuánto lleva y cuánto falta; Carga de trabajo, las horas comprometidas de cada técnico contra sus horas de turno; Desempeño del equipo, la eficiencia (estimado ÷ real); Planes Preventivos marca los mal dimensionados y sugiere las horas con un clic.",
     "Corrección: editar un activo ya no borra su categoría.",

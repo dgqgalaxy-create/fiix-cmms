@@ -3,6 +3,15 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.127.0 (7 de diciembre de 2026) — Estable
+
+- Despliegue seguro: candado previo (compilación, pruebas, build y auditoría de dependencias), respaldo de la base antes de cada actualización, vuelta automática a la versión anterior si la API no responde y `scripts/rollback.sh` para volver a mano.
+- Corrección: el cumplimiento de MTTR ya no cuenta como «a tiempo» las OT cerradas sin cronómetro.
+- Restauración por script en una sola transacción; respaldo por script reporta errores.
+- Dependencias sin vulnerabilidades críticas; las 14 pruebas de integración pasan.
+
+[Detalle de la versión](releases/v1.127.0.md).
+
 ### Novedades en v1.126.0 (7 de diciembre de 2026) — Estable
 
 - Jerarquía de equipos: un activo puede tener componentes y subcomponentes (hasta 5 niveles). Pestaña «Jerarquía» en el detalle con ruta, indicadores propios y de la familia (OT, paros, costo, MTBF estimado), árbol, últimas OT e historial de montajes; «Cambiar equipo padre» con motivo y «Agregar componente».

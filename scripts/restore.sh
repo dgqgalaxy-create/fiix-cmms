@@ -10,13 +10,16 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/fiix-backups}"
 RESTORE_UPLOADS=1
+ASSUME_YES=0
 FILE=""
 
 for arg in "$@"; do
   case "$arg" in
     --no-uploads) RESTORE_UPLOADS=0 ;;
+    --yes) ASSUME_YES=1 ;;
     -h|--help)
-      echo "Uso: $0 <fiix_YYYYMMDD_HHMM.sql.gz> [--no-uploads]"
+      echo "Uso: $0 <fiix_YYYYMMDD_HHMM.sql.gz> [--no-uploads] [--yes]"
+      echo "  --yes  no pide escribir RESTAURAR (lo usa rollback.sh --with-db)"
       exit 0
       ;;
     *)
@@ -71,13 +74,17 @@ echo "Archivo: ${SQL_PATH}"
 echo "Modo:    $([ "$IS_DOCKER_RUNNING" -eq 1 ] && echo "Contenedor Docker (servicio db)" || echo "Local / Host")"
 echo ""
 echo "ADVERTENCIA: Esto sobrescribirá completamente los datos actuales de la base de datos."
-read -r -p "Escribe RESTAURAR para continuar: " CONFIRM
+if [ "$ASSUME_YES" -eq 1 ]; then
+  CONFIRM="RESTAURAR"
+else
+  read -r -p "Escribe RESTAURAR para continuar: " CONFIRM
+fi
 if [ "$CONFIRM" != "RESTAURAR" ]; then
   echo "Operación cancelada."
   exit 1
 fi
 
-echo "Restaurando base de datos..."
+echo "Restaurando base de datos (en una sola transacción: si algo falla, la base queda como estaba)..."
 GZ_SIZE="$(wc -c < "${SQL_PATH}")"
 if [ "${GZ_SIZE}" -lt 64 ]; then
   echo "El archivo está vacío (${GZ_SIZE} bytes); no se restauró nada." >&2
@@ -90,7 +97,7 @@ if [ "$IS_DOCKER_RUNNING" -eq 1 ]; then
   {
     echo "$SQL_PREPARE"
     gunzip -c "${SQL_PATH}" | sed '/^SET transaction_timeout = 0;$/d'
-  } | (cd "$APP_DIR" && $COMPOSE_CMD exec -T db psql -U postgres -d fiix_cmms -q -v ON_ERROR_STOP=1)
+  } | (cd "$APP_DIR" && $COMPOSE_CMD exec -T db psql -U postgres -d fiix_cmms -q -v ON_ERROR_STOP=1 --single-transaction)
 else
   if ! command -v psql >/dev/null 2>&1; then
     echo "psql no está instalado en el host ni hay contenedor Docker activo." >&2
@@ -107,7 +114,7 @@ else
   {
     echo "$SQL_PREPARE"
     gunzip -c "${SQL_PATH}" | sed '/^SET transaction_timeout = 0;$/d'
-  } | psql -q "${DATABASE_URL}" -v ON_ERROR_STOP=1
+  } | psql -q "${DATABASE_URL}" -v ON_ERROR_STOP=1 --single-transaction
 fi
 echo "  [OK] Base de datos restaurada."
 

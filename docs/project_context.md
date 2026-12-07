@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.126.0, 7 de diciembre de 2026: jerarquía de equipos (equipo → componente → subcomponente, indicadores y MTBF de la familia, historial de montajes) y horas estimadas vs reales en OT y planes preventivos (horas comprometidas en Carga de trabajo, eficiencia en Desempeño del equipo, dimensionamiento de preventivos). [Alcance y despliegue](releases/v1.126.0.md). **Canal estable.**
+v1.127.0, 7 de diciembre de 2026: despliegue seguro: candado previo (compilación, pruebas, build y auditoría de dependencias), respaldo antes de cada actualización y vuelta automática a la versión anterior si la API no responde; corrección del cumplimiento de MTTR. [Alcance y despliegue](releases/v1.127.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

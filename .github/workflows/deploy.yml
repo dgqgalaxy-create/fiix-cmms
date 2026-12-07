@@ -5,21 +5,48 @@ on:
     branches:
       - main
 
-# Un solo deploy a la vez; cancela el anterior si llega otro push rápido
+# Un solo deploy a la vez; los siguientes esperan su turno.
 concurrency:
   group: deploy-main
   cancel-in-progress: false
 
 jobs:
+  # 1) Candado: si algo falla aquí, NO se instala nada en el servidor.
+  #    Compila backend y frontend, corre las pruebas unitarias, construye el frontend
+  #    y revisa vulnerabilidades críticas en dependencias de producción.
+  gate:
+    name: Candado (compilación, pruebas, build, auditoría)
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - name: Obtener el commit a desplegar
+        uses: actions/checkout@v4
+        with:
+          # Conserva node_modules entre corridas (el runner es fijo): npm ci solo
+          # se repite cuando cambia el package-lock.json.
+          clean: false
+      - name: Correr el candado
+        run: bash ./scripts/ci-gate.sh
+
+  # 2) Despliegue: solo si el candado pasó. update.sh respalda la base, guarda la
+  #    versión en uso para poder volver, reconstruye y, si la API no responde,
+  #    vuelve sola a la versión anterior.
   deploy:
+    name: Desplegar
+    needs: gate
     runs-on: self-hosted
     timeout-minutes: 45
     steps:
       - name: Actualizar y desplegar con Docker Compose
+        env:
+          UPDATE_TO_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           cd ~/fiix-cmms
           git restore .
-          git pull --ff-only origin main
+          # Commit en uso antes de actualizar: update.sh lo registra para poder volver a él.
+          export DEPLOY_BEFORE_SHA="$(git rev-parse --short HEAD)"
+          git fetch --quiet origin main
+          git merge --ff-only --quiet "$UPDATE_TO_SHA"
           chmod +x ./update.sh ./install.sh ./scripts/*.sh 2>/dev/null || true
           bash ./update.sh
