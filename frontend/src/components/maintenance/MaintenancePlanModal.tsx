@@ -302,6 +302,29 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
                 />
               </div>
 
+              <div>
+                <label htmlFor="plan-estimated-hours" className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+                  Horas estimadas por ejecución <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                  Se copian a cada OT que genere el plan. Con ellas se planea la semana y se detecta si el preventivo está mal dimensionado.
+                </p>
+                <input
+                  id="plan-estimated-hours"
+                  type="number"
+                  min="0.1"
+                  max="1000"
+                  step="0.25"
+                  inputMode="decimal"
+                  placeholder="Ej. 2"
+                  value={formData.estimated_hours ?? ''}
+                  onChange={(e) =>
+                    setFormData({ ...formData, estimated_hours: e.target.value === '' ? null : Number(e.target.value) })
+                  }
+                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none"
+                />
+              </div>
+
               <div className="mt-6">
                 <h3 className="font-semibold text-slate-800 dark:text-slate-100 border-b pb-2 mb-4">Repuestos Requeridos (Opcional)</h3>
                 

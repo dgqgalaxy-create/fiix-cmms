@@ -7,6 +7,19 @@ import { ContextMenu } from './common/ContextMenu';
 import type { ContextMenuAction } from './common/ContextMenu';
 import { formatCurrency } from '../utils/currency';
 
+
+/** «↳ de Bomba 1» / «3 componentes» bajo el nombre del activo. */
+function HierarchyHint({ asset }: { asset: Asset }) {
+  const kids = asset._count?.children ?? 0;
+  if (!asset.parent && !kids) return null;
+  return (
+    <div className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+      {asset.parent && <span title={`Componente de ${asset.parent.name} (${asset.parent.internal_code})`}>↳ de {asset.parent.name}</span>}
+      {asset.parent && kids > 0 && ' · '}
+      {kids > 0 && <span>{kids} componente{kids === 1 ? '' : 's'}</span>}
+    </div>
+  );
+}
 const ITEMS_PER_PAGE = 20;
 
 type ColumnKey =
@@ -128,6 +141,7 @@ const COLUMNS: ColumnDef[] = [
             {a.zone?.name || 'Sin Zona'}
             {(a.zone_section?.name || a.section) && <span> · {a.zone_section?.name || a.section}</span>}
           </div>
+          <HierarchyHint asset={a} />
           {a.category?.name && (
             <div className="mt-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 truncate">
               {a.category.name}
@@ -857,6 +871,7 @@ export const AssetsTable = ({
                     <span> · {asset.zone_section?.name || asset.section}</span>
                   )}
                 </div>
+                <HierarchyHint asset={asset} />
               </div>
               {canManage && (
                 <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>

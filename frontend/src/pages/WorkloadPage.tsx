@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Loader2, RefreshCw, Scale, UserCheck, Users } from 'lucide-react';
-import { getWorkload, type WorkloadResponse, type WorkloadRow } from '../api/workload';
+import { getWorkload, type CommitmentLevel, type WorkloadResponse, type WorkloadRow } from '../api/workload';
 import { getWorkOrderById, type WorkOrder } from '../api/workOrders';
 import { WorkloadOrdersModal } from '../components/workload/WorkloadOrdersModal';
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
@@ -28,6 +28,36 @@ const dayCountStyle = (count: number): string => {
   if (count === 1) return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300';
   return 'bg-slate-50 text-slate-300 dark:bg-slate-900 dark:text-slate-600';
 };
+
+const COMMITMENT_STYLE: Record<CommitmentLevel, { bar: string; text: string; label: string }> = {
+  sin_horario: { bar: 'bg-slate-300', text: 'text-slate-400', label: 'Sin turno' },
+  libre: { bar: 'bg-sky-500', text: 'text-sky-700 dark:text-sky-300', label: 'Libre' },
+  normal: { bar: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-300', label: 'Normal' },
+  lleno: { bar: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300', label: 'Lleno' },
+  sobrecargado: { bar: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-300', label: 'No alcanza' },
+};
+
+function CommitmentCell({ row }: { row: WorkloadRow }) {
+  const style = COMMITMENT_STYLE[row.commitment_level];
+  if (row.committed_hours === 0 && row.unestimated_wos === 0) {
+    return <span className="text-[11px] text-slate-400">—</span>;
+  }
+  return (
+    <div className="min-w-[8.5rem]">
+      <div className="flex items-center gap-2">
+        <span className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <span className={`block h-full rounded-full ${style.bar}`} style={{ width: `${Math.min(100, row.commitment_pct ?? 100)}%` }} />
+        </span>
+        <span className={`text-[10.5px] font-bold ${style.text}`}>
+          {row.commitment_pct == null ? style.label : `${row.commitment_pct}%`}
+        </span>
+      </div>
+      <span className="block text-[10.5px] tabular-nums text-slate-500">
+        {row.committed_hours} h{row.unestimated_wos ? ` · ${row.unestimated_wos} sin estimar` : ''}
+      </span>
+    </div>
+  );
+}
 
 export function WorkloadPage() {
   const navigate = useNavigate();
@@ -149,10 +179,18 @@ export function WorkloadPage() {
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              <UserCheck size={14} /> Técnicos
+              <UserCheck size={14} /> Horas comprometidas
             </div>
-            <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{data.totals.technicians}</p>
-            <p className="text-[11px] text-slate-500">Activos con o sin horario</p>
+            <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+              {data.totals.committed_hours} h
+              <span className="text-sm font-semibold text-slate-400"> / {data.totals.scheduled_hours} h de turno</span>
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {data.totals.unassigned_estimated_hours > 0 ? `${data.totals.unassigned_estimated_hours} h sin asignar · ` : ''}
+              {data.totals.unestimated_wos > 0
+                ? `${data.totals.unestimated_wos} OT sin estimar (no suman)`
+                : `${data.totals.technicians} técnicos activos`}
+            </p>
           </div>
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
@@ -190,6 +228,7 @@ export function WorkloadPage() {
                 <th className="px-3 py-2 text-right">En proceso</th>
                 <th className="px-3 py-2 text-right">Vencidas</th>
                 <th className="px-3 py-2 text-right">Horas turno</th>
+                <th className="px-3 py-2" title="Horas que faltan de sus OT abiertas estimadas, contra sus horas de turno del periodo">Comprometido</th>
                 <th className="px-3 py-2">Carga</th>
                 {dayHeaders.map((day) => (
                   <th key={day.key} className="px-1 py-2 text-center">{day.label}</th>
@@ -199,7 +238,7 @@ export function WorkloadPage() {
             <tbody>
               {loading && !data && (
                 <tr>
-                  <td colSpan={6 + dayHeaders.length} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={7 + dayHeaders.length} className="px-4 py-10 text-center text-sm text-slate-500">
                     <Loader2 className="mx-auto mb-2 animate-spin text-emerald-600" size={20} /> Calculando…
                   </td>
                 </tr>
@@ -230,6 +269,9 @@ export function WorkloadPage() {
                       {row.scheduled_hours > 0 ? `${row.scheduled_hours} h` : '—'}
                     </td>
                     <td className="border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+                      <CommitmentCell row={row} />
+                    </td>
+                    <td className="border-t border-slate-100 px-3 py-2 dark:border-slate-800">
                       <div className="flex items-center gap-2">
                         <span className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <span className={`block h-full rounded-full ${style.bar}`} style={{ width: `${Math.min(100, row.load_pct)}%` }} />
@@ -249,7 +291,7 @@ export function WorkloadPage() {
               })}
               {data && data.rows.length === 0 && (
                 <tr>
-                  <td colSpan={6 + dayHeaders.length} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={7 + dayHeaders.length} className="px-4 py-10 text-center text-sm text-slate-500">
                     No hay técnicos activos para mostrar.
                   </td>
                 </tr>
@@ -260,6 +302,8 @@ export function WorkloadPage() {
       </div>
 
       <p className="px-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <b>Comprometido</b> = horas que faltan de sus OT abiertas que tienen estimación, contra sus horas de turno del periodo
+        (más de 100 % = no le alcanza el turno). Las OT sin estimar no suman: estímalas en el detalle de la OT o en el plan preventivo.
         La carga relativa compara las OT abiertas de cada persona contra el promedio del equipo (100 % = promedio).
         Las horas de turno salen del calendario de Horarios (patrones mixto y 4x4, excepciones y turnos importados).
         Haz clic en el nombre para abrir su ficha de desempeño.

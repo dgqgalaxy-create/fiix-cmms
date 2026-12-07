@@ -22,6 +22,20 @@ export interface MaintenancePlan {
   days_in_advance: number;
   is_active: boolean;
   required_items: PlanItem[];
+  /** Horas estimadas por ejecución; se copian a cada OT generada. */
+  estimated_hours?: number | null;
+  /** Estimación contra horas reales de sus últimas OT cerradas (solo lectura). */
+  labor?: PlanLabor;
+}
+
+export type PlanSizing = 'SIN_ESTIMACION' | 'SIN_DATOS' | 'SUBESTIMADO' | 'SOBRESTIMADO' | 'ADECUADO';
+
+export interface PlanLabor {
+  sizing: PlanSizing;
+  samples: number;
+  avg_real_hours: number | null;
+  ratio: number | null;
+  suggested_hours: number | null;
 }
 
 export const getMaintenancePlans = async () => {
@@ -42,3 +56,12 @@ export const updateMaintenancePlan = async (id: string, data: Partial<Maintenanc
 export const deleteMaintenancePlan = async (id: string) => {
   await axiosInstance.delete(`/maintenance/plans/${id}`);
 };
+
+/** Ajusta solo la estimación del plan; con applyToOpen también la de sus OT pendientes. */
+export const updateMaintenancePlanEstimate = async (id: string, estimatedHours: number | null, applyToOpen = false) =>
+  (
+    await axiosInstance.patch<{ id: string; estimated_hours: number | null; updated_orders: number }>(
+      `/maintenance/plans/${id}/estimate`,
+      { estimated_hours: estimatedHours, apply_to_open: applyToOpen }
+    )
+  ).data;

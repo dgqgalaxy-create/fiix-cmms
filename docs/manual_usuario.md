@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.125.0 - 7 de Diciembre, 2026)*
+*(Versión 1.126.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,32 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.126.0 — 7 de diciembre de 2026
+
+### Jerarquía de equipos (Activos → detalle → Jerarquía)
+
+Para saber de qué máquina forma parte cada motor, bomba o reductor, y cuánto cuesta la máquina completa.
+
+1. **Agregar un componente:** en el detalle del equipo, pestaña **Jerarquía** → **Agregar componente** (o, al crear un activo, el campo **Pertenece a**). El componente toma la zona del equipo padre.
+2. **Ver la familia:** la pestaña muestra la ruta (Zona › Equipo › Componente), los indicadores **Solo este equipo** y **Con sus componentes** (OT, abiertas, correctivas, paros, costo y MTBF estimado), un árbol donde cada renglón suma lo que cuelga de él y las últimas OT de toda la familia. Elige 90 días, 12 meses o Todo.
+3. **Mover un componente** (p. ej. el motor pasó a otra máquina): **Cambiar equipo padre**, elige el nuevo y escribe el motivo. Se mueve con sus subcomponentes y queda en el **Historial de montajes**. Sus OT pasadas siguen con el componente.
+
+En la tabla de Activos se ve «↳ de Inyectora 4» bajo cada componente, y en el detalle de una OT, «Componente de …».
+
+### Horas estimadas vs reales
+
+Para planear la semana con horas y no solo con número de OT.
+
+- **Estimar** (Administrador o Gestionador): al crear la OT («⏱ Horas estimadas») o después, en el detalle de la OT → **Estimar / Cambiar**. En un plan preventivo, «Horas estimadas por ejecución»: cada OT que genere nace estimada.
+- **En la OT** se ve cuánto lleva y cuánto falta («Lleva 1 h 33 min de 3 h · faltan 1 h 27 min»); la barra se pone roja si se pasa.
+- **Carga de trabajo:** columna **Comprometido** = horas que le faltan a cada técnico de sus OT estimadas contra sus horas de turno; la sugerencia de asignación elige a quien tenga menos comprometido.
+- **Desempeño del equipo:** columna **Eficiencia** = estimado ÷ real de las OT cerradas con estimación (100 % = tardó lo previsto). Es informativa, no cambia el índice.
+- **Planes Preventivos:** columna **Horas** con la etiqueta *Bien dimensionado*, *Tarda más* o *Tarda menos* según la mediana de las últimas OT cerradas; **Usar X h** corrige el plan y sus OT pendientes de un clic.
+
+Las horas son el tiempo del cronómetro de la OT (Iniciar/Pausar/Finalizar), no horas-hombre. Detalle en [`jerarquia-y-horas.md`](jerarquia-y-horas.md).
+
+- **Corrección:** al editar un activo ya no se pierde su categoría.
 
 ## Novedades v1.125.0 — 7 de diciembre de 2026
 

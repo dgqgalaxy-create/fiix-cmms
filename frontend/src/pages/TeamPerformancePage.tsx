@@ -93,6 +93,14 @@ const metricColor = (value: number | null, good: number, warn: number, inverse =
   return 'text-rose-700 dark:text-rose-300 font-bold';
 };
 
+/** Eficiencia (estimado ÷ real): verde ≥ 90 %, ámbar ≥ 75 %, rojo debajo. */
+const efficiencyColor = (value: number | null | undefined): string => {
+  if (value == null) return 'text-slate-400';
+  if (value >= 90) return 'text-emerald-700 dark:text-emerald-300';
+  if (value >= 75) return 'text-amber-700 dark:text-amber-300';
+  return 'text-rose-700 dark:text-rose-300 font-bold';
+};
+
 export function TeamPerformancePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -155,6 +163,8 @@ export function TeamPerformancePage() {
         'OT cerradas': row.completed,
         'Atención (min)': row.attention_min ?? '',
         'Utilización (%)': row.utilization_pct ?? '',
+        'Eficiencia vs estimado (%)': row.efficiency_pct ?? '',
+        'OT con estimación': row.estimate_sample ?? 0,
         'Resuelto 1.ª (%)': row.ftf_pct ?? '',
         'SLA (%)': row.sla_pct ?? '',
         'Evidencia (%)': row.evidence_pct ?? '',
@@ -407,6 +417,10 @@ export function TeamPerformancePage() {
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{summary.avg_index ?? '—'}</p>
             <p className="text-[11px] text-slate-500">{summary.total_completed} OT cerradas en el periodo</p>
+            <p className="text-[11px] text-slate-500" title="Horas estimadas ÷ reales de las OT cerradas que tenían estimación">
+              Eficiencia vs estimado: <b>{summary.team_efficiency_pct == null ? '—' : `${summary.team_efficiency_pct} %`}</b>
+              {summary.estimate_coverage_pct != null ? ` · ${summary.estimate_coverage_pct} % de OT estimadas` : ''}
+            </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -458,6 +472,7 @@ export function TeamPerformancePage() {
                 <th className="px-3 py-2 text-right">OT</th>
                 <th className="px-3 py-2 text-right">Atención</th>
                 <th className="px-3 py-2 text-right">Utilización</th>
+                <th className="px-3 py-2 text-right" title="Horas estimadas ÷ horas reales en OT cerradas con estimación. 100 % = tardó lo estimado. Informativo: no entra en el índice.">Eficiencia</th>
                 <th className="px-3 py-2 text-right">Resuelto 1.ª</th>
                 <th className="px-3 py-2 text-right">SLA</th>
                 <th className="px-3 py-2 text-right">Evidencia</th>
@@ -469,14 +484,14 @@ export function TeamPerformancePage() {
             <tbody>
               {loading && !report && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-slate-500">
                     <Loader2 className="mx-auto mb-2 animate-spin text-emerald-600" size={20} /> Calculando…
                   </td>
                 </tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-slate-500">
                     No hay técnicos activos con OT en el periodo.
                   </td>
                 </tr>
@@ -523,6 +538,12 @@ export function TeamPerformancePage() {
                     </td>
                     <td className={`border-t border-slate-100 px-3 py-2 text-right text-xs tabular-nums dark:border-slate-800 ${metricColor(row.utilization_pct, targetsFor(row).utilization_pct, targetsFor(row).utilization_pct * 0.66)}`}>
                       {formatPercent(row.utilization_pct)}
+                    </td>
+                    <td
+                      className={`border-t border-slate-100 px-3 py-2 text-right text-xs tabular-nums dark:border-slate-800 ${efficiencyColor(row.efficiency_pct)}`}
+                      title={row.estimate_sample ? `${row.estimate_sample} OT con estimación: ${row.estimated_hours} h estimadas, ${row.estimate_real_hours} h reales` : 'Sin OT cerradas con estimación'}
+                    >
+                      {formatPercent(row.efficiency_pct ?? null)}
                     </td>
                     <td className={`border-t border-slate-100 px-3 py-2 text-right text-xs tabular-nums dark:border-slate-800 ${metricColor(row.ftf_pct, targetsFor(row).ftf_pct, targetsFor(row).ftf_pct * 0.8)}`}>
                       {formatPercent(row.ftf_pct)}
@@ -630,6 +651,11 @@ export function TeamPerformancePage() {
                   <p className="mb-2 text-[10px] font-black uppercase tracking-wide text-slate-500">Horas registradas</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">
                     {row.labor_hours} h de labor · {row.scheduled_hours} h de turno programadas
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                    {row.estimate_sample
+                      ? `Eficiencia ${row.efficiency_pct} %: ${row.estimate_real_hours} h reales contra ${row.estimated_hours} h estimadas en ${row.estimate_sample} OT`
+                      : 'Sin OT cerradas con horas estimadas en el periodo'}
                   </p>
                   <p className="mt-2 mb-1 text-[10px] font-black uppercase tracking-wide text-slate-500">Banderas activas</p>
                   <ul className="space-y-0.5 text-[11.5px] text-slate-600 dark:text-slate-300">

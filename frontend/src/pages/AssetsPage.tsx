@@ -6,7 +6,7 @@ import { AssetsTable } from '../components/AssetsTable';
 import { ZonePlanView } from '../components/assets/ZonePlanView';
 import { LineCostsExplorer } from '../components/LineCostsExplorer';
 import { CreateAssetModal } from '../components/CreateAssetModal';
-import { AssetDetailModal } from '../components/AssetDetailModal';
+import { AssetDetailModal, type DetailTab } from '../components/AssetDetailModal';
 import { ManageZonesDrawer } from '../components/ManageZonesDrawer';
 import { QRDisplayModal } from '../components/common/QRDisplayModal';
 import { QRScannerModal } from '../components/common/QRScannerModal';
@@ -52,6 +52,8 @@ export const AssetsPage = () => {
   const [showObsolete, setShowObsolete] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [detailAsset, setDetailAsset] = useState<Asset | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab | undefined>(undefined);
+  const [newChildOf, setNewChildOf] = useState<string | null>(null);
   /** Ruta a la que volver al cerrar el detalle (p. ej. /meters al venir de Medidores). */
   const [detailReturnTo, setDetailReturnTo] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -147,6 +149,7 @@ export const AssetsPage = () => {
 
     const from = searchParams.get('from');
     if (from) setDetailReturnTo(from);
+    setDetailTab(searchParams.get('tab') === 'family' ? 'family' : undefined);
 
     const found = assets.find(
       (a) =>
@@ -156,6 +159,7 @@ export const AssetsPage = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('asset');
     next.delete('from');
+    next.delete('tab');
     setSearchParams(next, { replace: true });
 
     if (found) {
@@ -183,6 +187,24 @@ export const AssetsPage = () => {
       }
     })();
   }, [searchParams, assets, isLoading, setSearchParams]);
+
+  // «Agregar componente» desde la jerarquía: abre el alta con el equipo padre elegido.
+  useEffect(() => {
+    const parentId = searchParams.get('newChildOf');
+    if (!parentId) return;
+    // Fuera del render del efecto: abre el alta en el siguiente ciclo.
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('newChildOf');
+      setSearchParams(next, { replace: true });
+      setDetailAsset(null);
+      setDetailTab(undefined);
+      setEditingAsset(null);
+      setNewChildOf(parentId);
+      setIsModalOpen(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [searchParams, setSearchParams]);
 
   const zoneOptions = useMemo(() => {
     return [...zones]
@@ -334,7 +356,7 @@ export const AssetsPage = () => {
 
           {canManage && (
             <button 
-              onClick={() => { setEditingAsset(null); setIsModalOpen(true); }}
+              onClick={() => { setEditingAsset(null); setNewChildOf(null); setIsModalOpen(true); }}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm shadow-emerald-500/20 transition-colors"
             >
               <Plus size={18} />
@@ -494,7 +516,7 @@ export const AssetsPage = () => {
             serverTotalPages={assetsTotalPages}
             onServerPageChange={setAssetsPage}
             onDelete={handleDeleteAsset} 
-            onEdit={(asset) => { setEditingAsset(asset); setIsModalOpen(true); }}
+            onEdit={(asset) => { setEditingAsset(asset); setNewChildOf(null); setIsModalOpen(true); }}
             onRowClick={(asset) => setDetailAsset(asset)}
             onPrintQR={(asset) => setQrAsset(asset)}
             onToggleObsolete={handleToggleObsolete}
@@ -516,6 +538,7 @@ export const AssetsPage = () => {
         onClose={() => setIsModalOpen(false)} 
         onSubmit={handleSubmitAsset}
         initialData={editingAsset}
+        defaultParentId={editingAsset ? null : newChildOf}
       />
 
       <ManageZonesDrawer
@@ -527,8 +550,10 @@ export const AssetsPage = () => {
         asset={detailAsset}
         variant="drawer"
         isOpen={!!detailAsset}
+        initialTab={detailTab}
         onClose={() => {
           setDetailAsset(null);
+          setDetailTab(undefined);
           // Si llegamos desde otra pantalla (p. ej. Medidores), volvemos ahí.
           if (detailReturnTo) {
             const back = detailReturnTo;
@@ -537,8 +562,11 @@ export const AssetsPage = () => {
           }
         }}
         canEdit={canManage}
+        onChanged={() => void fetchAssets(true)}
         onEdit={(asset) => {
           setDetailAsset(null);
+          setDetailTab(undefined);
+          setNewChildOf(null);
           setEditingAsset(asset);
           setIsModalOpen(true);
         }}

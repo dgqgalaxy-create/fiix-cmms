@@ -2,6 +2,11 @@ import { Request, Response } from 'express';
 import prisma from '../config/prisma';
 import { emitRefresh } from '../utils/socket';
 import { parseDateInput } from '../utils/parseDateInput';
+import { classifyPlanSizing, parseEstimatedHours } from '../utils/laborEstimate';
+
+const HOUR_MS = 3_600_000;
+/** OT cerradas más recientes de cada plan que se usan para comparar estimado contra real. */
+const SIZING_SAMPLE = 10;
 
 export const getMaintenancePlans = async (req: Request, res: Response) => {
   try {
@@ -16,7 +21,28 @@ export const getMaintenancePlans = async (req: Request, res: Response) => {
       },
       orderBy: { created_at: 'desc' }
     });
-    res.json(plans);
+
+    // Tamaño del preventivo: horas reales de sus últimas OT cerradas vs la estimación.
+    const closed = plans.length
+      ? await prisma.workOrder.findMany({
+          where: { maintenance_plan_id: { in: plans.map((plan) => plan.id) }, status: 'FINALIZADO' },
+          select: { maintenance_plan_id: true, accumulated_time_ms: true, completed_at: true },
+          orderBy: { completed_at: 'desc' },
+        })
+      : [];
+    const samplesByPlan = new Map<string, number[]>();
+    for (const wo of closed) {
+      if (!wo.maintenance_plan_id) continue;
+      const list = samplesByPlan.get(wo.maintenance_plan_id) ?? [];
+      if (list.length < SIZING_SAMPLE) list.push(Number(wo.accumulated_time_ms ?? 0) / HOUR_MS);
+      samplesByPlan.set(wo.maintenance_plan_id, list);
+    }
+    res.json(
+      plans.map((plan) => ({
+        ...plan,
+        labor: classifyPlanSizing(plan.estimated_hours, samplesByPlan.get(plan.id) ?? []),
+      }))
+    );
   } catch (error) {
     console.error('Error fetching maintenance plans:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -29,6 +55,12 @@ export const createMaintenancePlan = async (req: Request, res: Response) => {
       title, description, asset_id, frequency_type, frequency_value, 
       days_in_advance, is_active, required_items, next_due_date: nextDueRaw
     } = req.body;
+
+    const estimate = parseEstimatedHours(req.body.estimated_hours);
+    if (!estimate.ok) {
+      res.status(400).json({ error: estimate.error });
+      return;
+    }
 
     if (Array.isArray(required_items)) {
       for (const item of required_items) {
@@ -68,6 +100,7 @@ export const createMaintenancePlan = async (req: Request, res: Response) => {
         frequency_value: Number(frequency_value),
         days_in_advance: Number(days_in_advance) || 3,
         is_active: is_active ?? true,
+        estimated_hours: estimate.value,
         next_due_date,
         required_items: {
           create: required_items?.map((item: any) => ({
@@ -99,6 +132,12 @@ export const updateMaintenancePlan = async (req: Request, res: Response) => {
       title, description, frequency_type, frequency_value, 
       days_in_advance, is_active, required_items, next_due_date: nextDueRaw
     } = req.body;
+
+    const estimate = parseEstimatedHours(req.body.estimated_hours);
+    if (!estimate.ok) {
+      res.status(400).json({ error: estimate.error });
+      return;
+    }
 
     if (Array.isArray(required_items)) {
       for (const item of required_items) {
@@ -151,6 +190,7 @@ export const updateMaintenancePlan = async (req: Request, res: Response) => {
           days_in_advance: Number(days_in_advance),
           is_active,
           next_due_date,
+          ...(req.body.estimated_hours !== undefined ? { estimated_hours: estimate.value } : {}),
           ...(required_items && {
             required_items: {
               create: required_items.map((item: any) => ({
@@ -195,5 +235,52 @@ export const deleteMaintenancePlan = async (req: Request, res: Response) => {
   } catch (error) {
     console.error('Error deleting maintenance plan:', error);
     res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/**
+ * PATCH /api/maintenance/plans/:id/estimate  { estimated_hours, apply_to_open?: boolean }
+ * Ajusta solo la estimación del plan (p. ej. al aceptar la sugerencia). Con
+ * apply_to_open también corrige las OT abiertas que generó y no se han iniciado.
+ */
+export const updateMaintenancePlanEstimate = async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const estimate = parseEstimatedHours(req.body?.estimated_hours);
+    if (!estimate.ok) {
+      res.status(400).json({ error: estimate.error });
+      return;
+    }
+    const existing = await prisma.maintenancePlan.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) {
+      res.status(404).json({ error: 'Plan no encontrado' });
+      return;
+    }
+    const applyToOpen = req.body?.apply_to_open === true || req.body?.apply_to_open === 'true';
+    const result = await prisma.$transaction(async (tx) => {
+      const plan = await tx.maintenancePlan.update({
+        where: { id },
+        data: { estimated_hours: estimate.value },
+        select: { id: true, estimated_hours: true },
+      });
+      const updatedOrders = applyToOpen
+        ? (
+            await tx.workOrder.updateMany({
+              where: { maintenance_plan_id: id, status: 'PENDIENTE' },
+              data: { estimated_hours: estimate.value },
+            })
+          ).count
+        : 0;
+      return { ...plan, updated_orders: updatedOrders };
+    });
+    emitRefresh('refresh_maintenance');
+    if (result.updated_orders) {
+      emitRefresh('refresh_work_orders');
+      emitRefresh('refresh_workload');
+    }
+    res.json(result);
+  } catch (error) {
+    console.error('Error updating plan estimate:', error);
+    res.status(500).json({ error: 'No se pudo guardar la estimación del plan' });
   }
 };

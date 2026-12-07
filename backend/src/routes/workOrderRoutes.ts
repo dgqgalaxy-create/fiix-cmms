@@ -32,6 +32,7 @@ import {
   createWorkOrderComment,
   woCommentUpload,
 } from '../controllers/woCommentsController';
+import { updateWorkOrderEstimate } from '../controllers/workOrderEstimateController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
 import { verifyDevPasswordStrict } from '../middlewares/devPassword';
 import { upload } from '../middlewares/upload';
@@ -94,6 +95,7 @@ router.delete(
   verifyDevPasswordStrict,
   deleteWorkOrder
 );
+router.patch('/:id/estimate', authenticate, requireWritable, requirePermission('EDIT_WORK_ORDERS'), updateWorkOrderEstimate);
 router.post('/:id/join', authenticate, requireWritable, requirePermission('EDIT_WORK_ORDERS'), joinWorkOrder);
 
 export default router;

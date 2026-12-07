@@ -10,6 +10,9 @@ import {
   normalizeEquipmentName,
 } from '../utils/assetCodeGenerator';
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
+import { parseParentInput, validateParentChange } from '../utils/assetHierarchy';
+import { writeAuditLog } from '../utils/auditLog';
+import type { AuthRequest } from '../middlewares/authMiddleware';
 
 const assetInclude = {
   zone: { include: { sections: { orderBy: { name: 'asc' as const } } } },
@@ -17,7 +20,17 @@ const assetInclude = {
   vendor: true,
   category: true,
   parts: { include: { item: true } },
+  parent: { select: { id: true, name: true, internal_code: true } },
+  _count: { select: { children: true } },
 };
+
+/** Valida el equipo padre propuesto contra la jerarquía actual. */
+async function checkParent(assetId: string | null, parentId: string | null): Promise<string | null> {
+  if (!parentId) return null;
+  const nodes = await prisma.asset.findMany({ select: { id: true, parent_id: true } });
+  const result = validateParentChange(assetId, parentId, nodes);
+  return result.ok ? null : result.error;
+}
 
 const OPEN_WO_STATUSES = ['PENDIENTE', 'EN_PROCESO', 'EN_ESPERA'] as const;
 
@@ -327,8 +340,10 @@ export const getAssetMetrics = async (req: Request, res: Response): Promise<void
 };
 export const getAssets = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { page, limit, q, zoneId, zoneSectionId, status, critical, includeObsolete, categoryId } = req.query;
+    const { page, limit, q, zoneId, zoneSectionId, status, critical, includeObsolete, categoryId, parentId, rootOnly } = req.query;
     const and: Record<string, unknown>[] = [];
+    if (parentId) and.push({ parent_id: String(parentId) });
+    if (rootOnly === 'true' || rootOnly === '1') and.push({ parent_id: null });
     if (zoneId) and.push({ zone_id: String(zoneId) });
     if (zoneSectionId) and.push({ zone_section_id: String(zoneSectionId) });
     if (categoryId) and.push({ category_id: String(categoryId) });
@@ -433,6 +448,7 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
       is_obsolete,
       parts,
     } = req.body;
+    const parentId = parseParentInput(req.body.parent_id) ?? null;
 
     if (!name || !String(name).trim()) {
       res.status(400).json({ error: 'El nombre del equipo es obligatorio' });
@@ -453,6 +469,12 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
     const zone = await loadZoneForSection(zone_id);
     if (!zone) {
       res.status(400).json({ error: 'La zona indicada no existe' });
+      return;
+    }
+
+    const parentError = await checkParent(null, parentId);
+    if (parentError) {
+      res.status(400).json({ error: parentError });
       return;
     }
 
@@ -509,6 +531,7 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
               is_critical: is_critical === 'true' || is_critical === '1' || is_critical === true,
               is_obsolete: is_obsolete === 'true' || is_obsolete === '1' || is_obsolete === true,
               zone: { connect: { id: zone_id } },
+              ...(parentId ? { parent: { connect: { id: parentId } } } : {}),
             };
 
             if (sectionResult.zone_section_id) {
@@ -561,7 +584,7 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
-export const updateAsset = async (req: Request, res: Response): Promise<void> => {
+export const updateAsset = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
     const {
@@ -590,12 +613,26 @@ export const updateAsset = async (req: Request, res: Response): Promise<void> =>
 
     const existing = await prisma.asset.findUnique({
       where: { id },
-      include: { zone: true },
+      include: { zone: true, parent: { select: { id: true, name: true, internal_code: true } } },
     });
     if (!existing) {
       res.status(404).json({ error: 'Activo no encontrado' });
       return;
     }
+
+    // Jerarquía: undefined = sin cambio; null = pasa a equipo principal.
+    const parentInput = parseParentInput(req.body.parent_id);
+    const parentChanged = parentInput !== undefined && parentInput !== existing.parent_id;
+    let newParent: { id: string; name: string; internal_code: string } | null = null;
+    if (parentChanged && parentInput) {
+      const parentError = await checkParent(id, parentInput);
+      if (parentError) {
+        res.status(400).json({ error: parentError });
+        return;
+      }
+      newParent = await prisma.asset.findUnique({ where: { id: parentInput }, select: { id: true, name: true, internal_code: true } });
+    }
+    const moveNote = typeof req.body.move_note === 'string' ? req.body.move_note.trim().slice(0, 300) : '';
 
     let nextZoneId = existing.zone_id;
     if (zone_id) {
@@ -707,6 +744,20 @@ export const updateAsset = async (req: Request, res: Response): Promise<void> =>
             if (files?.['document']) {
               assetData.document_url = `/uploads/assets/${files['document'][0].filename}`;
             }
+            if (parentChanged) {
+              assetData.parent = newParent ? { connect: { id: newParent.id } } : { disconnect: true };
+              await tx.assetMove.create({
+                data: {
+                  asset_id: id,
+                  from_parent_id: existing.parent?.id ?? null,
+                  from_parent_name: existing.parent ? `${existing.parent.internal_code} · ${existing.parent.name}` : null,
+                  to_parent_id: newParent?.id ?? null,
+                  to_parent_name: newParent ? `${newParent.internal_code} · ${newParent.name}` : null,
+                  note: moveNote || null,
+                  moved_by_id: req.user?.userId ?? null,
+                },
+              });
+            }
 
             if (shouldRegenerateCode) {
               assetData.internal_code = await generateAssetInternalCode({
@@ -744,6 +795,18 @@ export const updateAsset = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    if (parentChanged) {
+      const from = existing.parent ? existing.parent.name : 'equipo principal';
+      const to = newParent ? newParent.name : 'equipo principal';
+      await writeAuditLog({
+        userId: req.user?.userId,
+        action: 'ASSET_PARENT_CHANGED',
+        entity: 'Asset',
+        entityId: id,
+        summary: `${existing.internal_code} · ${existing.name}: ${from} → ${to}${moveNote ? ` (${moveNote})` : ''}`,
+      });
+    }
+
     // Refacciones del activo (reemplaza la lista)
     const partsList = parseParts(parts);
     if (partsList) {
@@ -764,7 +827,24 @@ export const updateAsset = async (req: Request, res: Response): Promise<void> =>
 export const deleteAsset = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
-    await prisma.asset.delete({ where: { id } });
+    // Los componentes quedan como equipos principales; se deja constancia en su historial.
+    await prisma.$transaction(async (tx) => {
+      const parent = await tx.asset.findUnique({ where: { id }, select: { name: true, internal_code: true } });
+      const kids = await tx.asset.findMany({ where: { parent_id: id }, select: { id: true } });
+      if (parent && kids.length) {
+        await tx.assetMove.createMany({
+          data: kids.map((kid) => ({
+            asset_id: kid.id,
+            from_parent_id: id,
+            from_parent_name: `${parent.internal_code} · ${parent.name}`,
+            to_parent_id: null,
+            to_parent_name: null,
+            note: 'El equipo padre se eliminó',
+          })),
+        });
+      }
+      await tx.asset.delete({ where: { id } });
+    });
     emitRefresh('refresh_assets');
     res.json({ message: 'Activo eliminado correctamente' });
   } catch (error) {

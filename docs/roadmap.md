@@ -3,6 +3,15 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.126.0 (7 de diciembre de 2026) — Estable
+
+- Jerarquía de equipos: un activo puede tener componentes y subcomponentes (hasta 5 niveles). Pestaña «Jerarquía» en el detalle con ruta, indicadores propios y de la familia (OT, paros, costo, MTBF estimado), árbol, últimas OT e historial de montajes; «Cambiar equipo padre» con motivo y «Agregar componente».
+- Horas estimadas en OT y planes preventivos (solo Administrador/Gestionador), comparadas contra el tiempo real del cronómetro. Carga de trabajo muestra horas comprometidas vs horas de turno; Desempeño del equipo, la eficiencia (estimado ÷ real); Planes preventivos marca los mal dimensionados y sugiere horas.
+- Corrección: editar un activo ya no borra su categoría.
+- Pruebas: 10 unitarias nuevas en backend (46) y 3 en frontend (24); prueba de integración de jerarquía y horas.
+
+[Detalle de la versión](releases/v1.126.0.md).
+
 ### Novedades en v1.125.0 (7 de diciembre de 2026) — Estable
 
 - Nuevo módulo Inventario → «Conteos físicos»: conteo por ubicación y/o categoría asignado a una persona, conteo ciego, captura en celular (Enter al siguiente, QR, notas), revisión con diferencias y su valor, reabrir para recontar, aplicar ajustes con un movimiento por diferencia, exactitud de inventario a 90 días, Excel y hoja de conteo PDF.

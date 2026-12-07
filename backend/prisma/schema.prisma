@@ -146,6 +146,7 @@ model User {
   inventory_counts_assigned InventoryCount[]     @relation("InventoryCountAssignee")
   inventory_counts_applied  InventoryCount[]     @relation("InventoryCountApplier")
   inventory_count_lines     InventoryCountLine[]
+  asset_moves_made          AssetMove[]          @relation("AssetMovesMade")
 }
 
 /// Patrón de turno con vigencia. Puede haber varios por persona: uno por periodo.
@@ -322,9 +323,35 @@ model Asset {
   downtimes         AssetDowntime[]
   documents         Document[]
 
+  /// Jerarquía: equipo al que pertenece (línea → equipo → componente). Null = equipo principal.
+  parent_id String?     @db.Uuid
+  parent    Asset?      @relation("AssetHierarchy", fields: [parent_id], references: [id], onDelete: SetNull)
+  children  Asset[]     @relation("AssetHierarchy")
+  /// Historial de montajes: a qué equipo perteneció y cuándo cambió.
+  moves     AssetMove[] @relation("AssetMoveAsset")
+
   @@index([zone_id])
   @@index([status])
   @@index([name])
+  @@index([parent_id])
+}
+
+/// Cambio de equipo padre de un activo (p. ej. un motor que se pasa de una
+/// bomba a otra). Guarda nombres para que el historial sobreviva a borrados.
+model AssetMove {
+  id               String   @id @default(uuid()) @db.Uuid
+  asset_id         String   @db.Uuid
+  asset            Asset    @relation("AssetMoveAsset", fields: [asset_id], references: [id], onDelete: Cascade)
+  from_parent_id   String?  @db.Uuid
+  from_parent_name String?
+  to_parent_id     String?  @db.Uuid
+  to_parent_name   String?
+  note             String?
+  moved_by_id      String?  @db.Uuid
+  moved_by         User?    @relation("AssetMovesMade", fields: [moved_by_id], references: [id], onDelete: SetNull)
+  moved_at         DateTime @default(now())
+
+  @@index([asset_id, moved_at])
 }
 
 model WorkOrder {
@@ -347,6 +374,8 @@ model WorkOrder {
 
   status              WorkOrderStatus
   hold_reason         String?
+  /// Horas de trabajo estimadas (reloj de la OT, no hombre-hora). Se compara con accumulated_time_ms.
+  estimated_hours     Float?
   scheduled_date      DateTime?
   due_date            DateTime?
   started_at          DateTime?
@@ -593,6 +622,8 @@ model MaintenancePlan {
   last_triggered_at DateTime?
   next_due_date     DateTime
   days_in_advance   Int       @default(3)
+  /// Horas estimadas por ejecución; se copia a cada OT generada.
+  estimated_hours   Float?
 
   is_active Boolean @default(true)
 

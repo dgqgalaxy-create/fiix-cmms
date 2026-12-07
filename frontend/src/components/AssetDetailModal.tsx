@@ -20,6 +20,7 @@ import { AssetMeters } from './assets/AssetMeters';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { AssetDowntimes } from './assets/AssetDowntimes';
 import { FilesPanel } from './common/FilesPanel';
+import { AssetHierarchyPanel } from './assets/AssetHierarchyPanel';
 
 interface Props {
   asset: Asset | null;
@@ -30,7 +31,13 @@ interface Props {
   canEdit?: boolean;
   /** `drawer` abre el detalle como panel lateral derecho (mismo patrón que Repuestos). */
   variant?: 'modal' | 'drawer';
+  /** Pestaña con la que abre (p. ej. 'family' al navegar por la jerarquía). */
+  initialTab?: DetailTab;
+  /** Avisa que el equipo cambió (p. ej. se movió de equipo padre) para refrescar la lista. */
+  onChanged?: () => void;
 }
+
+export type DetailTab = 'overview' | 'info' | 'family' | 'metrics' | 'history' | 'meters' | 'downtimes' | 'files';
 
 const WO_STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -40,13 +47,13 @@ const WO_STATUS_LABELS: Record<string, string> = {
   ANULADO: 'Anulado',
 };
 
-export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, variant = 'modal' }: Props) => {
+export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, variant = 'modal', initialTab, onChanged }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
   const isDrawer = variant === 'drawer';
   const { hasPermission, user } = useAuth();
   const canManageItems = hasPermission('MANAGE_INVENTORY');
-  const [activeTab, setActiveTab] = useState<'overview' | 'info' | 'metrics' | 'history' | 'meters' | 'downtimes' | 'files'>('info');
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialTab ?? 'info');
   const [metrics, setMetrics] = useState<any>(null);
   const [assetDetail, setAssetDetail] = useState<Asset | null>(null);
   const [isLoadingMetrics, setIsLoadingMetrics] = useState(false);
@@ -57,15 +64,17 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
   const [itemVendors, setItemVendors] = useState<Vendor[]>([]);
   const [openingItem, setOpeningItem] = useState(false);
 
+  const [detailTick, setDetailTick] = useState(0);
   useEffect(() => {
     if (!isOpen || !asset?.id) return;
     let cancelled = false;
-    setAssetDetail(null);
+    // Al recargar el mismo equipo se conserva lo que ya se ve; al cambiar de equipo se limpia.
+    setAssetDetail((prev) => (prev?.id === asset.id ? prev : null));
     getAssetById(asset.id)
       .then((full) => { if (!cancelled) setAssetDetail(full); })
       .catch(() => { if (!cancelled) setAssetDetail(null); });
     return () => { cancelled = true; };
-  }, [isOpen, asset?.id]);
+  }, [isOpen, asset?.id, detailTick]);
 
   const panelClass = `bg-white dark:bg-slate-900 shadow-2xl overflow-hidden flex flex-col ${
     isDrawer ? 'h-full w-full max-w-3xl' : 'rounded-3xl w-full max-w-4xl max-h-[90vh]'
@@ -76,7 +85,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
   }`;
   useEffect(() => {
     if (isOpen && asset) {
-      setActiveTab('info');
+      setActiveTab(initialTab ?? 'info');
       fetchMetrics();
     }
   }, [isOpen, asset]);
@@ -169,6 +178,16 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                 {getStatusBadge(asset.status)}
               </div>
               <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">{asset.name}</h2>
+              {(assetDetail?.parent || (assetDetail?._count?.children ?? 0) > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('family')}
+                  className="mt-0.5 text-left text-[12px] text-slate-500 hover:text-emerald-700 hover:underline"
+                >
+                  {assetDetail?.parent ? `Componente de ${assetDetail.parent.name}` : 'Equipo principal'}
+                  {(assetDetail?._count?.children ?? 0) > 0 ? ` · ${assetDetail?._count?.children} componente(s) directo(s)` : ''}
+                </button>
+              )}
             </div>
           </div>
           <button 
@@ -184,6 +203,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
           {([
             ['overview', 'De un vistazo'],
             ['info', 'Información'],
+            ['family', 'Jerarquía'],
             ['metrics', 'KPIs'],
             ['meters', 'Medidores'],
             ['downtimes', 'Paros'],
@@ -573,6 +593,15 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
           )}
 
           {/* TAB: METRICS */}
+          {activeTab === 'family' && <AssetHierarchyPanel
+              assetId={asset.id}
+              canEdit={canEdit}
+              onChanged={() => {
+                setDetailTick((value) => value + 1);
+                onChanged?.();
+              }}
+            />}
+
           {activeTab === 'metrics' && (
             <div className="space-y-6">
               {isLoadingMetrics ? (

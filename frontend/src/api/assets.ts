@@ -80,6 +80,10 @@ export interface Asset {
   /** Refacciones que usa este activo (con su cantidad). */
   parts?: AssetPart[];
   created_at?: string;
+  /** Jerarquía: equipo al que pertenece (null = equipo principal). */
+  parent_id?: string | null;
+  parent?: { id: string; name: string; internal_code: string } | null;
+  _count?: { children?: number };
   /** Estadísticas agregadas para columnas opcionales de la tabla. */
   stats?: {
     totalWos: number;
@@ -101,6 +105,8 @@ export type AssetListParams = {
   critical?: string;
   categoryId?: string;
   includeObsolete?: string;
+  parentId?: string;
+  rootOnly?: string;
 };
 
 export type PaginatedAssets = {
@@ -164,6 +170,77 @@ export const getAssetMetrics = async (id: string) => {
   const response = await api.get(`/assets/${id}/metrics`);
   return response.data;
 };
+
+// ===== Jerarquía de equipos =====
+
+export interface HierarchyStats {
+  total_wos: number;
+  open_wos: number;
+  corrective_wos: number;
+  stoppages: number;
+  parts_cost: number;
+  external_cost: number;
+  total_cost: number;
+  downtime_hours: number;
+  labor_hours: number;
+}
+
+export interface HierarchyNode {
+  id: string;
+  name: string;
+  internal_code: string;
+  status: Asset['status'];
+  is_critical: boolean;
+  is_obsolete: boolean;
+  own: HierarchyStats;
+  rollup: HierarchyStats;
+  children: HierarchyNode[];
+}
+
+export type HierarchyPeriod = '90' | '365' | 'all';
+
+export interface AssetHierarchy {
+  asset: { id: string; name: string; internal_code: string };
+  zone: { id: string; name: string } | null;
+  zone_section: { id: string; name: string } | null;
+  path: Array<{ id: string; name: string; internal_code: string }>;
+  period: HierarchyPeriod;
+  since: string | null;
+  tree: HierarchyNode;
+  components: number;
+  totals: { own: HierarchyStats; family: HierarchyStats; family_mtbf_hours: number | null };
+  recent_orders: Array<{
+    id: string;
+    folio: number;
+    title: string;
+    status: string;
+    maintenance_type: string;
+    machine_stopped: boolean;
+    created_at: string;
+    completed_at: string | null;
+    asset_id: string;
+    asset_name: string;
+    is_component: boolean;
+  }>;
+  moves: Array<{
+    id: string;
+    from_parent_id: string | null;
+    from_parent_name: string | null;
+    to_parent_id: string | null;
+    to_parent_name: string | null;
+    note: string | null;
+    moved_at: string;
+    moved_by: { id: string; name: string } | null;
+  }>;
+  can_manage: boolean;
+}
+
+export const getAssetHierarchy = async (id: string, period: HierarchyPeriod = '365') =>
+  (await api.get<AssetHierarchy>(`/assets/${id}/hierarchy`, { params: { period } })).data;
+
+/** Cambia el equipo padre (null = equipo principal) y deja constancia en el historial. */
+export const moveAsset = async (id: string, parentId: string | null, note?: string) =>
+  (await api.patch<{ id: string; parent_id: string | null; changed: boolean }>(`/assets/${id}/parent`, { parent_id: parentId, note: note ?? '' })).data;
 
 // ===== Explorador de Líneas y Costos =====
 

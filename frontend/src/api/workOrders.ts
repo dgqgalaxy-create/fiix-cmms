@@ -19,6 +19,8 @@ export interface WorkOrder {
     id: string;
     name: string;
     internal_code?: string;
+    /** Equipo al que pertenece (jerarquía), solo en el detalle. */
+    parent?: { id: string; name: string; internal_code: string } | null;
   };
   zone_id?: string;
   zone?: {
@@ -46,6 +48,8 @@ export interface WorkOrder {
   paused_at?: string;
   last_resumed_at?: string;
   accumulated_time_ms?: number;
+  /** Horas de trabajo estimadas (reloj de la OT). */
+  estimated_hours?: number | null;
   completed_at?: string;
   scheduled_date?: string;
   due_date?: string;
@@ -352,3 +356,6 @@ export const joinWorkOrder = async (id: string) => {
 export const markWorkOrderSeen = async (id: string): Promise<void> => {
   await api.post(`/work-orders/${id}/seen`);
 };
+/** Guarda las horas estimadas de una OT (Administrador / Gestionador). null = sin estimación. */
+export const updateWorkOrderEstimate = async (id: string, estimatedHours: number | null) =>
+  (await api.patch<{ id: string; estimated_hours: number | null }>(`/work-orders/${id}/estimate`, { estimated_hours: estimatedHours })).data;

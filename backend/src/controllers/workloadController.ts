@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import prisma from '../config/prisma';
 import { dominantPatternType, loadRosterSnapshot, rosterDayFor } from '../utils/rosterSchedule';
+import { commitmentLevel, realHours, remainingHours, roundHours } from '../utils/laborEstimate';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_STATUSES = ['PENDIENTE', 'EN_PROCESO', 'EN_ESPERA'] as const;
@@ -77,6 +78,10 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
         scheduled_date: true,
         due_date: true,
         created_at: true,
+        estimated_hours: true,
+        accumulated_time_ms: true,
+        started_at: true,
+        last_resumed_at: true,
         asset: { select: { name: true } },
         zone: { select: { name: true } },
         assigned_technicians: { select: { id: true } },
@@ -86,6 +91,14 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
     const roster = await loadRosterSnapshot(prisma as never, from, toEnd);
 
     const today = from.getTime();
+    const now = new Date();
+    // Horas por OT: reales (cronómetro) y pendientes según la estimación.
+    const hoursByOrder = new Map(
+      workOrders.map((wo) => {
+        const real = realHours(wo, now);
+        return [wo.id, { real, remaining: remainingHours(wo.estimated_hours, real) }];
+      })
+    );
 
     const rows = technicians.map((tech) => {
       const mine = workOrders.filter((wo) => wo.assigned_technicians.some((t) => t.id === tech.id));
@@ -123,6 +136,16 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
 
       const patternType = dominantPatternType(roster, tech.id, from, toEnd);
 
+      // Carga comprometida: lo que falta de sus OT abiertas con estimación.
+      let committed = 0;
+      let unestimated = 0;
+      for (const wo of mine) {
+        const remaining = hoursByOrder.get(wo.id)?.remaining ?? null;
+        if (remaining == null) unestimated += 1;
+        else committed += remaining;
+      }
+      const commitment = commitmentLevel(committed, scheduledHours);
+
       return {
         user_id: tech.id,
         name: tech.name,
@@ -134,6 +157,10 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
         due_this_period: dueThisPeriod,
         urgent: mine.filter((wo) => wo.priority === 'URGENTE').length,
         scheduled_hours: Math.round(scheduledHours * 10) / 10,
+        committed_hours: Math.round(committed * 10) / 10,
+        unestimated_wos: unestimated,
+        commitment_pct: commitment.pct,
+        commitment_level: commitment.level,
         per_day: [...perDay.entries()].map(([date, count]) => ({ date, count })),
         // Lista completa de órdenes abiertas del técnico (para abrir el detalle desde el tablero).
         orders: [...mine]
@@ -157,6 +184,12 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
             due_date: wo.due_date ? wo.due_date.toISOString() : null,
             created_at: wo.created_at.toISOString(),
             overdue: Boolean(wo.due_date && wo.due_date.getTime() < today),
+            estimated_hours: wo.estimated_hours,
+            real_hours: roundHours(hoursByOrder.get(wo.id)?.real ?? 0),
+            remaining_hours: (() => {
+              const remaining = hoursByOrder.get(wo.id)?.remaining;
+              return remaining == null ? null : roundHours(remaining);
+            })(),
           })),
       };
     });
@@ -175,9 +208,19 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
       };
     });
 
-    const suggestion = [...enriched]
-      .filter((row) => row.scheduled_hours > 0 || row.open_wos > 0)
-      .sort((a, b) => a.open_wos - b.open_wos || a.overdue - b.overdue)[0] ?? null;
+    // Con estimaciones se sugiere por horas libres; sin ellas, por número de OT abiertas.
+    const teamHasEstimates = enriched.some((row) => row.committed_hours > 0);
+    const suggestion = teamHasEstimates
+      ? [...enriched]
+          .filter((row) => row.scheduled_hours > 0)
+          .sort(
+            (a, b) =>
+              (a.commitment_pct ?? Number.MAX_SAFE_INTEGER) - (b.commitment_pct ?? Number.MAX_SAFE_INTEGER) ||
+              a.open_wos - b.open_wos
+          )[0] ?? null
+      : [...enriched]
+          .filter((row) => row.scheduled_hours > 0 || row.open_wos > 0)
+          .sort((a, b) => a.open_wos - b.open_wos || a.overdue - b.overdue)[0] ?? null;
 
     res.json({
       from: from.toISOString(),
@@ -191,13 +234,24 @@ export const getWorkload = async (req: Request, res: Response): Promise<void> =>
         overdue: enriched.reduce((sum, row) => sum + row.overdue, 0),
         technicians: technicians.length,
         avg_open: Math.round(avgOpen * 10) / 10,
+        committed_hours: Math.round(enriched.reduce((sum, row) => sum + row.committed_hours, 0) * 10) / 10,
+        scheduled_hours: Math.round(enriched.reduce((sum, row) => sum + row.scheduled_hours, 0) * 10) / 10,
+        unassigned_estimated_hours:
+          Math.round(
+            workOrders
+              .filter((wo) => wo.assigned_technicians.length === 0)
+              .reduce((sum, wo) => sum + (hoursByOrder.get(wo.id)?.remaining ?? 0), 0) * 10
+          ) / 10,
+        unestimated_wos: workOrders.filter((wo) => wo.estimated_hours == null).length,
       },
       suggestion: suggestion
         ? {
             user_id: suggestion.user_id,
             name: suggestion.name,
             open_wos: suggestion.open_wos,
-            reason: `Menor carga del equipo (${suggestion.open_wos} OT abiertas vs. promedio ${Math.round(avgOpen * 10) / 10})`,
+            reason: teamHasEstimates
+              ? `Más horas libres: ${suggestion.committed_hours} h comprometidas de ${suggestion.scheduled_hours} h de turno (${suggestion.commitment_pct ?? 0} %)`
+              : `Menor carga del equipo (${suggestion.open_wos} OT abiertas vs. promedio ${Math.round(avgOpen * 10) / 10})`,
           }
         : null,
     });

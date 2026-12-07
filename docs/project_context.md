@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.125.0, 7 de diciembre de 2026: nuevo módulo Inventario → «Conteos físicos» (conteo cíclico o general por ubicación/categoría, conteo ciego, captura en celular con QR, revisión y aplicación de ajustes con un movimiento por diferencia, exactitud de inventario). [Alcance y despliegue](releases/v1.125.0.md). **Canal estable.**
+v1.126.0, 7 de diciembre de 2026: jerarquía de equipos (equipo → componente → subcomponente, indicadores y MTBF de la familia, historial de montajes) y horas estimadas vs reales en OT y planes preventivos (horas comprometidas en Carga de trabajo, eficiencia en Desempeño del equipo, dimensionamiento de preventivos). [Alcance y despliegue](releases/v1.126.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

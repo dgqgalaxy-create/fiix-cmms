@@ -11,6 +11,7 @@ import type { Requester } from '../api/requesters';
 import { RequesterModal } from './RequesterModal';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categories';
+import { useAuth } from '../context/AuthContext';
 
 interface Props {
   isOpen: boolean;
@@ -19,6 +20,10 @@ interface Props {
 }
 
 export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
+  const { user } = useAuth();
+  // Horas estimadas: dato de planeación (Administrador / Gestionador).
+  const canEstimate = user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR';
+  const [estimatedHours, setEstimatedHours] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [assetId, setAssetId] = useState('');
@@ -98,6 +103,11 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setError('La fecha límite no puede ser anterior a la fecha programada');
       return;
     }
+    const estimateValue = estimatedHours.trim().replace(',', '.');
+    if (estimateValue && (!Number.isFinite(Number(estimateValue)) || Number(estimateValue) <= 0 || Number(estimateValue) > 1000)) {
+      setError('Las horas estimadas deben ser un número entre 0.1 y 1000.');
+      return;
+    }
     
     try {
       setIsSubmitting(true);
@@ -116,6 +126,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       payload.append('production_group', productionGroup);
       if (scheduledDate) payload.append('scheduled_date', scheduledDate);
       if (dueDate) payload.append('due_date', dueDate);
+      if (canEstimate && estimateValue) payload.append('estimated_hours', estimateValue);
       
       if (assignedTechniciansIds.length > 0) {
         assignedTechniciansIds.forEach(id => payload.append('assigned_technicians_ids', id));
@@ -138,6 +149,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setRequestImage(null);
       setScheduledDate('');
       setDueDate('');
+      setEstimatedHours('');
       onClose();
     } catch (err: any) {
       setError(err.response?.data?.error || 'Ocurrió un error al crear la orden');
@@ -326,6 +338,31 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                 <p className="mt-1 text-[11px] text-slate-400">Si pasa sin cerrarse, aparecerá como vencida.</p>
               </div>
             </div>
+
+            {canEstimate && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="wo-estimated-hours" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
+                    ⏱ Horas estimadas <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                  </label>
+                  <input
+                    id="wo-estimated-hours"
+                    type="number"
+                    inputMode="decimal"
+                    min={0.1}
+                    max={1000}
+                    step={0.25}
+                    placeholder="Ej. 1.5"
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
+                    value={estimatedHours}
+                    onChange={(e) => setEstimatedHours(e.target.value)}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Cuánto debe durar el trabajo (reloj de la OT). Sirve para planear la semana y medir eficiencia.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>

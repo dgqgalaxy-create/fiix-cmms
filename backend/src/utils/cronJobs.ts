@@ -184,7 +184,8 @@ export const checkAndGenerateMaintenanceOrders = async () => {
             maintenance_type: 'PREVENTIVO',
             status: 'PENDIENTE',
             created_by_id: systemAdmin.id,
-            maintenance_plan_id: plan.id
+            maintenance_plan_id: plan.id,
+            estimated_hours: plan.estimated_hours ?? null
           }
         });
 

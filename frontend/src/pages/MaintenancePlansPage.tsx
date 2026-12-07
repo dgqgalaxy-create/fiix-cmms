@@ -11,6 +11,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { formatDate } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
+import { PlanLaborBadge } from '../components/maintenance/PlanLaborBadge';
 
 export const MaintenancePlansPage = () => {
   const { hasPermission } = useAuth();
@@ -196,6 +197,9 @@ export const MaintenancePlansPage = () => {
                         {formatDate(plan.next_due_date)}
                       </span>
                     </div>
+                    <div className="mt-1">
+                      <PlanLaborBadge plan={plan} canManage={false} onChanged={() => void loadData()} compact />
+                    </div>
                   </div>
                   <ChevronRight size={18} className="text-slate-400 shrink-0" />
                 </button>
@@ -218,6 +222,9 @@ export const MaintenancePlansPage = () => {
                 <th className="px-6 py-4 cursor-pointer hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group" onClick={() => { setSortField('next_due'); setSortDirection(sortField === 'next_due' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>
                   <div className="flex items-center gap-1.5">Próximo Mantenimiento {sortField === 'next_due' ? (sortDirection === 'asc' ? <ChevronUp size={14} className="text-emerald-500"/> : <ChevronDown size={14} className="text-emerald-500"/>) : <ChevronUp size={14} className="opacity-0 group-hover:opacity-40 transition-opacity" />}</div>
                 </th>
+                <th className="px-6 py-4">
+                  <div className="flex items-center gap-1.5" title="Horas estimadas por ejecución contra lo que de verdad tardan sus OT cerradas">Horas</div>
+                </th>
                 <th className="px-6 py-4 cursor-pointer hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group" onClick={() => { setSortField('status'); setSortDirection(sortField === 'status' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>
                   <div className="flex items-center gap-1.5">Estado {sortField === 'status' ? (sortDirection === 'asc' ? <ChevronUp size={14} className="text-emerald-500"/> : <ChevronDown size={14} className="text-emerald-500"/>) : <ChevronUp size={14} className="opacity-0 group-hover:opacity-40 transition-opacity" />}</div>
                 </th>
@@ -226,7 +233,7 @@ export const MaintenancePlansPage = () => {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
               {sortedPlans.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-8 text-center text-slate-500">
+                  <td colSpan={5} className="p-8 text-center text-slate-500">
                     No se encontraron planes preventivos.
                   </td>
                 </tr>
@@ -255,6 +262,9 @@ export const MaintenancePlansPage = () => {
                           <Clock size={16} />
                           {formatDate(plan.next_due_date)}
                         </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <PlanLaborBadge plan={plan} canManage={canManagePlans} onChanged={() => void loadData()} />
                       </td>
                       <td className="px-6 py-4">
                         {statusBadge(plan)}

@@ -60,6 +60,12 @@ export interface TechnicianPerformanceRow {
   backlog_old: number;
   labor_hours: number;
   scheduled_hours: number;
+  /** OT cerradas con estimación y tiempo registrado. */
+  estimate_sample?: number;
+  estimated_hours?: number;
+  estimate_real_hours?: number;
+  /** Estimado ÷ real × 100 (informativo; no entra en el índice). */
+  efficiency_pct?: number | null;
   index: number | null;
   semaphore: PerformanceSemaphore;
   insufficient: boolean;
@@ -92,6 +98,8 @@ export interface PerformanceReport {
   summary: {
     total_completed: number;
     avg_index: number | null;
+    team_efficiency_pct?: number | null;
+    estimate_coverage_pct?: number | null;
     green: number;
     amber: number;
     red: number;

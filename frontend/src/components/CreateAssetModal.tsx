@@ -3,6 +3,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useState, useEffect, useMemo } from 'react';
 import { X, Loader2, Trash2 } from 'lucide-react';
 import type { Asset } from '../api/assets';
+import { getAssets } from '../api/assets';
 import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
 import { getVendors, getItems } from '../api/inventory';
@@ -22,9 +23,11 @@ interface Props {
   onClose: () => void;
   onSubmit: (data: Partial<Asset>) => Promise<void>;
   initialData?: Asset | null;
+  /** Al crear un componente desde la jerarquía: equipo padre ya elegido. */
+  defaultParentId?: string | null;
 }
 
-export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Props) => {
+export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defaultParentId }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
   const [internalCode, setInternalCode] = useState('');
@@ -46,6 +49,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
   const [isObsolete, setIsObsolete] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [categories, setCategories] = useState<AssetCategory[]>([]);
+  const [parentId, setParentId] = useState('');
+  const [allAssets, setAllAssets] = useState<Asset[]>([]);
   
   const [zones, setZones] = useState<Zone[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -110,6 +115,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
         setResidualValue(initialData.residual_value != null ? String(initialData.residual_value) : '');
         setIsCritical(initialData.is_critical || false);
         setIsObsolete(initialData.is_obsolete || false);
+        setParentId(initialData.parent_id || '');
+        setCategoryId(initialData.category_id || initialData.category?.id || '');
         setParts(
           (initialData.parts || [])
             .map((p) => ({ item_id: p.item?.id || '', quantity: p.quantity }))
@@ -133,6 +140,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
         setResidualValue('');
         setIsCritical(false);
         setIsObsolete(false);
+        setParentId(defaultParentId || '');
+        setCategoryId('');
         setParts([]);
         setSelectedPartId('');
         setSelectedPartQty('1');
@@ -145,7 +154,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
       getZones()
         .then((data) => {
           setZones(data);
-          if (data.length > 0 && !initialData?.zone_id) setZoneId(data[0].id);
+          if (data.length > 0 && !initialData?.zone_id) setZoneId((current) => current || data[0].id);
         })
         .catch(() => {
           setError('Error al cargar las zonas');
@@ -171,8 +180,55 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
       getItems()
         .then((data) => setItems(data))
         .catch(() => {});
+
+      getAssets({ includeObsolete: 'false' })
+        .then((data) => {
+          setAllAssets(data);
+          // Componente nuevo: hereda la zona y sección de su equipo padre.
+          const parent = !initialData && defaultParentId ? data.find((a) => a.id === defaultParentId) : null;
+          if (parent?.zone_id) {
+            setZoneId(parent.zone_id);
+            setZoneSectionId(parent.zone_section_id || '');
+          }
+        })
+        .catch(() => {});
     }
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, defaultParentId]);
+
+  // Opciones de equipo padre: excluye al propio activo y a sus componentes (evita ciclos).
+  const parentOptions = useMemo(() => {
+    const blocked = new Set<string>();
+    if (initialData) {
+      blocked.add(initialData.id);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const candidate of allAssets) {
+          if (candidate.parent_id && blocked.has(candidate.parent_id) && !blocked.has(candidate.id)) {
+            blocked.add(candidate.id);
+            grew = true;
+          }
+        }
+      }
+    }
+    return allAssets
+      .filter((candidate) => !blocked.has(candidate.id))
+      .map((candidate) => ({
+        value: candidate.id,
+        label: `${candidate.name} · ${candidate.internal_code}${candidate.zone?.name ? ` · ${candidate.zone.name}` : ''}`,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es'));
+  }, [allAssets, initialData]);
+
+  const handleParentChange = (nextParentId: string) => {
+    setParentId(nextParentId);
+    if (initialData || !nextParentId) return;
+    const parent = allAssets.find((candidate) => candidate.id === nextParentId);
+    if (parent?.zone_id) {
+      setZoneId(parent.zone_id);
+      setZoneSectionId(parent.zone_section_id || '');
+    }
+  };
 
   const handleZoneChange = (nextZoneId: string) => {
     setZoneId(nextZoneId);
@@ -234,6 +290,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
       submitData.append('is_obsolete', String(isObsolete));
       submitData.append('parts', JSON.stringify(parts));
       submitData.append('category_id', categoryId);
+      submitData.append('parent_id', parentId);
       
       if (imageFile) submitData.append('image', imageFile);
       if (documentFile) submitData.append('document', documentFile);
@@ -321,6 +378,28 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData }: Pro
                   inputClassName="w-full px-4 py-2.5 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all"
                 />
               </div>
+            </div>
+
+            <div>
+              <label
+                title="Úsalo para armar la jerarquía: línea → equipo → componente. Vacío = equipo principal."
+                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
+              >
+                Pertenece a (equipo padre)
+              </label>
+              <SearchableSelect
+                value={parentId}
+                onChange={handleParentChange}
+                options={parentOptions}
+                allowEmpty
+                emptyLabel="— Ninguno: es un equipo principal —"
+                placeholder="Ninguno: es un equipo principal"
+                inputClassName="w-full px-4 py-2.5 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all"
+              />
+              <p className="text-xs text-slate-400 mt-1">
+                Ej.: el motor pertenece a la bomba; la bomba, a la línea. Así sus costos y paros se suman al equipo padre.
+                {!initialData && parentId && ' La zona y sección se toman del equipo padre (puedes cambiarlas).'}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

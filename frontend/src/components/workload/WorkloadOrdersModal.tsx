@@ -1,6 +1,7 @@
 import { CalendarClock, ChevronRight, Loader2, Trophy, X } from 'lucide-react';
 import type { WorkloadOrder, WorkloadRow } from '../../api/workload';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { formatHours } from '../../utils/laborHours';
 
 type Props = {
   row: WorkloadRow;
@@ -148,6 +149,13 @@ export function WorkloadOrdersModal({ row, onClose, onOpenOrder, onOpenPerforman
                           title={order.overdue ? 'Fecha límite vencida' : 'Fecha límite'}
                         >
                           <CalendarClock size={12} /> {formatDate(order.due_date)}
+                        </span>
+                        <span className="mt-1 block text-[10.5px] tabular-nums text-slate-500" title="Horas reales / estimadas">
+                          {order.estimated_hours != null
+                            ? `${formatHours(order.real_hours)} de ${formatHours(order.estimated_hours)}`
+                            : order.real_hours > 0
+                              ? `${formatHours(order.real_hours)} · sin estimar`
+                              : 'Sin estimar'}
                         </span>
                       </div>
                       {isLoading ? (

@@ -11,6 +11,7 @@ import type { Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { emitRefresh, emitWorkOrderUpdated } from '../utils/socket';
+import { parseEstimatedHours } from '../utils/laborEstimate';
 import { triggerNewWorkOrderNotification } from '../services/NotificationService';
 import { computeWorkOrderSla, getSlaSettings } from '../services/SlaService';
 import type { SlaPolicy } from '../services/SlaService';
@@ -236,6 +237,7 @@ const WO_LIST_SELECT = {
   after_image_url: true,
   resolution_notes: true,
   maintenance_plan_id: true,
+  estimated_hours: true,
   asset: { select: { id: true, name: true, internal_code: true } },
   zone: { select: { id: true, name: true } },
   created_by: { select: { id: true, name: true } },
@@ -538,7 +540,7 @@ export const getWorkOrderById = async (req: AuthRequest, res: Response): Promise
     const workOrder = await prisma.workOrder.findUnique({
       where: { id },
       include: {
-        asset: true,
+        asset: { include: { parent: { select: { id: true, name: true, internal_code: true } } } },
         zone: true,
         created_by: { select: { id: true, name: true } },
         assigned_technicians: { select: { id: true, name: true } },
@@ -729,6 +731,13 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
       request_image_url = `/uploads/${files['request_image'][0].filename}`;
     }
 
+    // Horas estimadas: planeación, solo Administrador/Gestionador.
+    const estimate = parseEstimatedHours(req.user.role === 'TECNICO' ? null : req.body.estimated_hours);
+    if (!estimate.ok) {
+      res.status(400).json({ error: estimate.error });
+      return;
+    }
+
     if (requester_name) {
       const nameTrimmed = requester_name.trim();
       const existingReq = await prisma.requester.findUnique({ where: { name: nameTrimmed } });
@@ -740,6 +749,7 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
     const newWorkOrder = await prisma.workOrder.create({
       data: {
         title,
+        estimated_hours: estimate.value,
         description,
         asset_id,
         zone_id,

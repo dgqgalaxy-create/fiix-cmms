@@ -12,7 +12,13 @@ export interface WorkloadOrder {
   due_date: string | null;
   created_at: string;
   overdue: boolean;
+  estimated_hours: number | null;
+  real_hours: number;
+  /** Lo que falta según la estimación; null si la OT no está estimada. */
+  remaining_hours: number | null;
 }
+
+export type CommitmentLevel = 'sin_horario' | 'libre' | 'normal' | 'lleno' | 'sobrecargado';
 
 export interface WorkloadRow {
   user_id: string;
@@ -25,6 +31,11 @@ export interface WorkloadRow {
   due_this_period: number;
   urgent: number;
   scheduled_hours: number;
+  /** Horas que faltan de sus OT abiertas con estimación. */
+  committed_hours: number;
+  unestimated_wos: number;
+  commitment_pct: number | null;
+  commitment_level: CommitmentLevel;
   per_day: Array<{ date: string; count: number }>;
   /** Órdenes abiertas del técnico, ordenadas por prioridad y fecha límite. */
   orders: WorkloadOrder[];
@@ -44,6 +55,10 @@ export interface WorkloadResponse {
     overdue: number;
     technicians: number;
     avg_open: number;
+    committed_hours: number;
+    scheduled_hours: number;
+    unassigned_estimated_hours: number;
+    unestimated_wos: number;
   };
   suggestion: { user_id: string; name: string; open_wos: number; reason: string } | null;
 }

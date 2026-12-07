@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
 import { useNavigate } from 'react-router-dom';
 import { X, Loader2, Save, Trash2, Ban, Clock, Package, GitBranch, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, ZoomIn, StickyNote, Boxes } from 'lucide-react';
 import type { WorkOrder } from '../api/workOrders';
@@ -794,6 +795,9 @@ export const WorkOrderDetailModal = ({
               <div>
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Activo Asociado</span>
                 <div className="font-medium text-slate-800 dark:text-slate-100 break-words">{workOrder.asset?.name || 'Desconocido'}</div>
+                {workOrder.asset?.parent && (
+                  <div className="text-[11.5px] text-slate-500 dark:text-slate-400 break-words">Componente de {workOrder.asset.parent.name}</div>
+                )}
               </div>
               <div className="sm:border-l sm:pl-3 md:border-l-0 md:pl-0 lg:border-l lg:pl-3 border-slate-200 dark:border-slate-700/60">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Zona</span>
@@ -868,6 +872,11 @@ export const WorkOrderDetailModal = ({
               <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.production_group}</div>
             </div>
           </div>
+
+          <WorkOrderEstimate
+            workOrder={workOrder}
+            canEdit={user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR'}
+          />
 
           {workOrder.machine_stopped && (
             <div className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-center gap-2 text-red-700 font-medium text-sm">

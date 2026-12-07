@@ -15,6 +15,7 @@ import {
   normalizePerformanceConfig,
   targetsForCode,
 } from '../utils/performanceConfig';
+import { efficiencyPct } from '../utils/laborEstimate';
 
 export type PerformanceSemaphore = 'green' | 'amber' | 'red' | 'none';
 
@@ -43,6 +44,12 @@ export interface TechnicianRow {
   backlog_old: number;
   labor_hours: number;
   scheduled_hours: number;
+  /** OT cerradas con horas estimadas y tiempo registrado (base de la eficiencia). */
+  estimate_sample: number;
+  estimated_hours: number;
+  estimate_real_hours: number;
+  /** Estimado ÷ real × 100 (informativo, no entra en el índice). */
+  efficiency_pct: number | null;
   index: number | null;
   semaphore: PerformanceSemaphore;
   insufficient: boolean;
@@ -67,6 +74,9 @@ export interface PerformanceReport {
   summary: {
     total_completed: number;
     avg_index: number | null;
+    /** Eficiencia del equipo (estimado ÷ real) en OT con estimación. */
+    team_efficiency_pct: number | null;
+    estimate_coverage_pct: number | null;
     green: number;
     amber: number;
     red: number;
@@ -204,6 +214,7 @@ export async function computeTeamReport(options: {
       due_date: true,
       paused_at: true,
       accumulated_time_ms: true,
+      estimated_hours: true,
       reassignment_count: true,
       request_image_url: true,
       before_image_url: true,
@@ -406,11 +417,27 @@ export async function computeTeamReport(options: {
       if (normalized <= config.flags.end_of_shift_min) endOfShift += 1;
     }
 
+    // Estimado contra real: solo OT con estimación y cronómetro registrado.
+    let estimateSample = 0;
+    let estimatedSum = 0;
+    let estimateRealSum = 0;
+    for (const wo of mine) {
+      const real = Number(wo.accumulated_time_ms ?? 0) / 3_600_000;
+      if (!wo.estimated_hours || real <= 0) continue;
+      estimateSample += 1;
+      estimatedSum += wo.estimated_hours;
+      estimateRealSum += real;
+    }
+
     return {
       user_id: tech.id,
       name: tech.name,
       role: tech.role,
       shift_code: shiftCode,
+      estimate_sample: estimateSample,
+      estimated_hours: round(estimatedSum, 2),
+      estimate_real_hours: round(estimateRealSum, 2),
+      efficiency_pct: estimateSample ? efficiencyPct(estimatedSum, estimateRealSum) : null,
       completed: mine.length,
       sample: mine.length,
       attention_min: attentionSamples.length ? round(median(attentionSamples) ?? 0) : null,
@@ -604,6 +631,16 @@ export async function computeTeamReport(options: {
     },
     summary: {
       total_completed: completed.length,
+      ...(() => {
+        // Por OT (no por persona) para no contar doble las OT compartidas.
+        const sample = completed.filter((wo) => wo.estimated_hours && Number(wo.accumulated_time_ms ?? 0) > 0);
+        const estimated = sample.reduce((sum, wo) => sum + (wo.estimated_hours ?? 0), 0);
+        const real = sample.reduce((sum, wo) => sum + Number(wo.accumulated_time_ms ?? 0) / 3_600_000, 0);
+        return {
+          team_efficiency_pct: efficiencyPct(estimated, real),
+          estimate_coverage_pct: completed.length ? round((sample.length / completed.length) * 100) : null,
+        };
+      })(),
       avg_index: withIndex.length
         ? round(withIndex.reduce((sum, row) => sum + (row.index ?? 0), 0) / withIndex.length)
         : null,
