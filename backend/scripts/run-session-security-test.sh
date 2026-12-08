@@ -51,7 +51,12 @@ psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -q \
 npx prisma db push --url "$TEST_URL" >/dev/null 2>&1
 echo ">> Base temporal creada: ${TEST_DB}"
 
-npx ts-node --transpile-only src/index.ts > "$LOG" 2>&1 &
+if curl -s -o /dev/null "http://127.0.0.1:${PORT}/api/health" 2>/dev/null; then
+  echo "ERROR: el puerto ${PORT} ya está ocupado (¿servidor de una prueba anterior?). Usa SESSION_TEST_PORT." >&2
+  exit 1
+fi
+# node directo (no npx): así SRV_PID es el propio servidor y la limpieza lo detiene de verdad.
+node node_modules/ts-node/dist/bin.js --transpile-only src/index.ts > "$LOG" 2>&1 &
 SRV_PID=$!
 ok=0
 for _ in $(seq 1 60); do

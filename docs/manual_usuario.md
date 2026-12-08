@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.131.0 - 7 de Diciembre, 2026)*
+*(Versión 1.132.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -405,6 +405,16 @@ El valor es una estimación en horas: duración transcurrida del periodo en día
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
 
+## Novedades v1.132.0 — 8 de diciembre de 2026
+
+### Trabajar sin señal (técnicos)
+
+Si el celular se queda sin señal, sigues viendo **Mis Órdenes** y el detalle de tus órdenes abiertas: la app las descarga sola mientras tienes conexión. Arriba verás «Sin conexión · datos de hace…», para que sepas qué tan reciente es lo que ves. Lo que cambies se guarda en el celular y se envía solo al volver la señal.
+
+Si algo no se pudo enviar, toca **Ver pendientes**: cada cambio dice en qué orden y qué hiciste. Si otra persona cambió la orden mientras tanto, te lo indica; toca **Abrir orden**, revisa cómo quedó y elige **Reintentar** o **Eliminar**.
+
+Al cerrar sesión se borra del celular la copia de las órdenes.
+
 ## Novedades v1.131.0 — 8 de diciembre de 2026
 
 ### Avisos y confirmaciones
@@ -417,7 +427,7 @@ En el celular, el botón o gesto **Atrás** cierra la ventana que tengas abierta
 
 ### Mi día (técnicos)
 
-Al entrar a **Inicio** ves tus órdenes asignadas, en proceso, vencidas y urgentes; toca cualquiera para ver la lista. La tarjeta **Siguiente sugerida** abre la orden que conviene atender primero (primero la que ya está en proceso, luego las vencidas y las de mayor prioridad).
+Al entrar a **Inicio** ves tus órdenes asignadas, en proceso, vencidas y urgentes; toca cualquiera para ver la lista. La tarjeta **Siguiente sugerida** abre la orden que conviene atender primero (primero la que ya está en proceso, luego las de mayor prioridad y, entre ellas, las vencidas o con fecha límite más cercana).
 
 ## Novedades v1.130.0 — 8 de diciembre de 2026
 

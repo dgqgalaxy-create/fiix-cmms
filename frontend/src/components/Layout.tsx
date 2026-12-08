@@ -16,6 +16,7 @@ import { ChatMessageToast } from './ChatMessageToast';
 import { useChatDeliveryAck } from '../hooks/useChatDeliveryAck';
 import { useMaintenance } from '../context/MaintenanceContext';
 import { useAuth } from '../context/AuthContext';
+import { warmOfflineReads } from '../utils/offlineWarmup';
 
 // Carga bajo demanda: el panel del asistente (react-markdown) y la ventana
 // de versión (historial de cambios) no se descargan en la primera carga.
@@ -51,6 +52,22 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       getUsers().catch(() => {});
     }
   }, []);
+
+  // Técnicos: dejar listas «Mis Órdenes» y su detalle para trabajar sin señal (al entrar y
+  // cada vez que vuelve la conexión; como mucho una pasada cada 20 min).
+  const isTechnician = user?.role === 'TECNICO';
+  useEffect(() => {
+    if (!isTechnician) return;
+    const warm = () => void warmOfflineReads();
+    // Al volver la señal se refresca ya (después de enviar lo pendiente), sin esperar los 20 min.
+    const onOnline = () => setTimeout(() => void warmOfflineReads(true), 8000);
+    const first = setTimeout(warm, 4000);
+    window.addEventListener('online', onOnline);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [isTechnician]);
 
   useEffect(() => {
     const beat = () => {

@@ -37,6 +37,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: sin señal, el técnico sigue viendo «Mis Órdenes» y el detalle de sus órdenes abiertas (con aviso de qué tan recientes son los datos). La app las descarga sola mientras hay conexión.",
+    "Mejora: «Ver pendientes» describe cada cambio sin enviar en palabras (orden y acción), con «Abrir orden» y una explicación clara cuando otra persona cambió la orden.",
+    "Corrección: «Salir» sin conexión ya no cierra después la sesión nueva al volver la red; la marca de «orden vista» ya no cuenta como cambio en espera.",
     "Nuevo: avisos y confirmaciones propios de la app (aviso flotante de color y cuadro de confirmación) en lugar de las ventanas del navegador.",
     "Mejora: el botón Atrás del celular o del navegador cierra la ventana abierta y te deja en la misma página.",
     "Nuevo: panel «Mi día» en Inicio para técnicos: asignadas, en proceso, vencidas, urgentes y la siguiente orden sugerida.",

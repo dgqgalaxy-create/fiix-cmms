@@ -11,8 +11,29 @@ import { syncOfflineQueue } from '../utils/offlineSync';
 import { getOfflinePhotoBlob, isOfflineMultipartBody } from '../utils/offlinePhotoQueue';
 import { formatDateTime } from '../utils/dateUtils';
 import { confirmAction } from '../utils/feedback';
+import { Link } from 'react-router-dom';
+import { describeQueuedChange } from '../utils/offlineDescribe';
+import { recallRead } from '../utils/offlineReadCache';
+import { BACKEND_URL } from '../api/axios';
+import { formatWorkOrderFolio } from '../utils/folio';
 
 type ParkedItem = OfflineQueuedRequest & { id: number };
+
+/** «FOL-0047 · Alinear motor principal» desde la copia sin conexión, si la orden está guardada. */
+function WorkOrderName({ id }: { id: string }) {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void recallRead(`${BACKEND_URL}/api/work-orders/${id}`).then((hit) => {
+      const wo = hit?.data as { folio?: number; title?: string } | undefined;
+      if (alive && wo?.title) setName(`${formatWorkOrderFolio(wo.folio)} · ${wo.title}`);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  return <>{name ?? 'Orden de trabajo'}</>;
+}
 
 function shortMethod(m: string) {
   return (m || '?').toUpperCase();
@@ -228,13 +249,33 @@ export const OfflinePendingTray = ({ open, onClose }: { open: boolean; onClose: 
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold">
-                        <span className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[10px] dark:bg-slate-700">
-                          {shortMethod(item.method)}
-                        </span>{' '}
-                        <span className="font-normal text-slate-500">{item.url}</span>
-                      </p>
-                      {item.lastError && (
+                      {(() => {
+                        const info = describeQueuedChange(item.method, item.url, item.body, item.lastError);
+                        return (
+                          <>
+                            <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100" title={`${shortMethod(item.method)} ${item.url}`}>
+                              {info.workOrderId ? <WorkOrderName id={info.workOrderId} /> : info.section}
+                            </p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">{info.action}</p>
+                            {info.conflict && (
+                              <p title={item.lastError} className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                                Otra persona cambió esta orden mientras no tenías conexión. Ábrela para ver cómo quedó y
+                                reintenta solo si tu cambio todavía aplica; si no, descártalo.
+                              </p>
+                            )}
+                            {info.workOrderId && (
+                              <Link
+                                to={`/dashboard?tab=mine&wo=${info.workOrderId}`}
+                                onClick={onClose}
+                                className="mt-1 inline-block text-xs font-semibold text-emerald-700 underline dark:text-emerald-400"
+                              >
+                                Abrir orden
+                              </Link>
+                            )}
+                          </>
+                        );
+                      })()}
+                      {item.lastError && !describeQueuedChange(item.method, item.url, item.body, item.lastError).conflict && (
                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                           {item.lastError}
                         </p>

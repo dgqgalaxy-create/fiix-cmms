@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import { addOfflineRequest } from '../utils/offlineQueue';
+import { rememberRead, recallRead, OFFLINE_CACHE_EVENT } from '../utils/offlineReadCache';
 import { clearCachedSession, readLegacyToken, LEGACY_TOKEN_KEY } from '../utils/sessionStore';
 
 /**
@@ -72,6 +73,12 @@ export function ensureLegacySessionMigrated(): Promise<boolean> {
   return legacyMigration;
 }
 
+/**
+ * Rutas que nunca se guardan para enviar después: sesión, seguridad y sistema, y la marca de
+ * «orden vista» (no es un cambio del técnico; encolada, aparecería como «cambio en espera»).
+ */
+export const NEVER_QUEUE = /\/api\/(auth|dev|security|system)(\/|$)|\/seen\/?$/;
+
 const OFFLINE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const isMutatingMethod = (method?: string) =>
@@ -97,6 +104,8 @@ const queueIfOffline = async (config: {
 
   // No encolar URLs relativas rotas ni endpoints sin host.
   if (!absolute.startsWith('http')) return false;
+  // Reproducir un «Salir» hecho sin red cerraría después la sesión nueva.
+  if (NEVER_QUEUE.test(absolute)) return false;
 
   const headers: Record<string, string> = {};
   const raw = config.headers as Record<string, unknown> | undefined;
@@ -147,8 +156,26 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   return config;
 });
 
+const isRead = (method?: string) => (method || 'GET').toUpperCase() === 'GET';
+
+/** URL completa (con parámetros) de una petición, para guardar o buscar su copia sin conexión. */
+const fullUrlOf = (config: InternalAxiosRequestConfig) => {
+  try {
+    return api.getUri(config);
+  } catch {
+    return '';
+  }
+};
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Copia para consultar sin conexión (solo lecturas de campo; ver offlineReadPolicy).
+    if (response.config && isRead(response.config.method) && response.status === 200) {
+      const url = fullUrlOf(response.config);
+      if (url) void rememberRead(url, response.data);
+    }
+    return response;
+  },
   async (error) => {
     if (error?.isOfflineHandled) {
       return {
@@ -179,6 +206,25 @@ api.interceptors.response.use(
         window.location.href = '/login';
       }
       return Promise.reject(error);
+    }
+
+    // Lectura sin respuesta (sin red, servidor caído, tiempo agotado): mostrar la última copia
+    // guardada en lugar de una pantalla vacía. La app avisa de su antigüedad (OfflineBanner).
+    if (!error.response && error.config && isRead(error.config.method) && !axios.isCancel(error) && error.code !== 'ERR_CANCELED') {
+      const url = fullUrlOf(error.config);
+      const cached = url ? await recallRead(url) : null;
+      if (cached) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent(OFFLINE_CACHE_EVENT, { detail: { savedAt: cached.savedAt } }));
+        }
+        return {
+          data: cached.data,
+          status: 200,
+          statusText: 'OK (copia sin conexión)',
+          headers: { 'x-gtz-offline-copy': String(cached.savedAt) },
+          config: error.config,
+        };
+      }
     }
 
     // Solo si seguimos offline y no hubo respuesta HTTP (caída a mitad de la petición).

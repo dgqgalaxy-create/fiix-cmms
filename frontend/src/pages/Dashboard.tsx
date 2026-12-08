@@ -12,6 +12,7 @@ import { InfoTip } from '../components/common/InfoTip';
 import { BulkAssignModal } from '../components/BulkAssignModal';
 import { DeleteWorkOrderDialog } from '../components/workorders/DeleteWorkOrderDialog';
 import { getWorkOrders, getWorkOrdersPage, getWorkOrderById, getUniqueRequesters, getWorkOrdersSummary, createWorkOrder, updateWorkOrder, deleteWorkOrder, joinWorkOrder, getMineOpenCount } from '../api/workOrders';
+import { MINE_LIST_PARAMS } from '../utils/offlineWarmup';
 import type { WorkOrder, WorkOrderListParams } from '../api/workOrders';
 import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categories';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -89,7 +90,8 @@ export const Dashboard = () => {
   const [exportList, setExportList] = useState<WorkOrder[] | null>(null);
   const [statusSummary, setStatusSummary] = useState<Record<string, number>>({});
   const [overdueFilter, setOverdueFilter] = useState(false);
-  const HISTORY_PER_PAGE = 20;
+  // Igual que la descarga para trabajar sin señal (offlineWarmup): misma petición, misma copia.
+  const HISTORY_PER_PAGE = MINE_LIST_PARAMS.limit;
 
   const ymd = (d: Date) => {
     const y = d.getFullYear();

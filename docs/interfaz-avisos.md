@@ -33,7 +33,7 @@ Correcciones de paso:
 
 En **Inicio**, el técnico ve un panel con sus órdenes asignadas, en proceso, vencidas y urgentes
 (cada tarjeta abre el listado filtrado) y la **siguiente sugerida** (`utils/myDay.ts`:
-`pickNextOrder` prioriza en proceso → vencidas → prioridad → fecha).
+`pickNextOrder` prioriza en proceso → prioridad → vencidas → fecha límite → antigüedad).
 
 ## Fechas
 

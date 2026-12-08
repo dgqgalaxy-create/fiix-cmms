@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { clearReadCache } from '../utils/offlineReadCache';
 import api, { ensureLegacySessionMigrated } from '../api/axios';
 import { setDateTimePreferences } from '../utils/dateUtils';
 import type { ReactNode } from 'react';
@@ -88,6 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const resetLocalSession = useCallback(() => {
     clearCachedSession();
+    void clearReadCache();
     setUser(null);
     setPermissions({});
     setSocketAuth(false);

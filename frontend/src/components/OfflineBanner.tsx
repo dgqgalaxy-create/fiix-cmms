@@ -3,6 +3,9 @@ import { WifiOff, RefreshCw, Trash2, X, CheckCircle2, AlertTriangle, Inbox } fro
 import { clearOfflineQueue, getOfflineOverview } from '../utils/offlineQueue';
 import { syncOfflineQueue, type SyncResult } from '../utils/offlineSync';
 import { OfflinePendingTray } from './OfflinePendingTray';
+import { confirmAction } from '../utils/feedback';
+import { OFFLINE_CACHE_EVENT } from '../utils/offlineReadCache';
+import { describeAge } from '../utils/offlineReadPolicy';
 
 type BannerTone = 'offline' | 'syncing' | 'pending' | 'success' | 'partial';
 
@@ -22,6 +25,9 @@ export const OfflineBanner = () => {
   const [trayOpen, setTrayOpen] = useState(false);
   const [lastResult, setLastResult] = useState<SyncResult | null>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** La pantalla muestra una copia guardada (sin red o servidor caído): de cuándo es. */
+  const [copy, setCopy] = useState<{ savedAt: number; seenAt: number } | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refreshCount = useCallback(async () => {
     try {
@@ -75,6 +81,7 @@ export const OfflineBanner = () => {
     };
     const handleOnline = () => {
       setIsOnline(true);
+      setCopy(null);
       void runSync();
     };
     const handleSyncDone = (ev: Event) => {
@@ -83,7 +90,20 @@ export const OfflineBanner = () => {
       void refreshCount();
     };
 
+    const handleCopyServed = (ev: Event) => {
+      const savedAt = (ev as CustomEvent<{ savedAt: number }>).detail?.savedAt;
+      if (!savedAt) return;
+      // Se muestra la copia más vieja de las que hay en pantalla.
+      setCopy((prev) => ({ savedAt: prev ? Math.min(prev.savedAt, savedAt) : savedAt, seenAt: Date.now() }));
+      // Con red pero servidor sin responder: el aviso se va solo si deja de usarse la copia.
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => {
+        if (navigator.onLine) setCopy(null);
+      }, 45_000);
+    };
+
     window.addEventListener('offline', handleOffline);
+    window.addEventListener(OFFLINE_CACHE_EVENT, handleCopyServed);
     window.addEventListener('online', handleOnline);
     window.addEventListener('fiix-offline-sync-done', handleSyncDone);
 
@@ -91,6 +111,8 @@ export const OfflineBanner = () => {
 
     return () => {
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener(OFFLINE_CACHE_EVENT, handleCopyServed);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('fiix-offline-sync-done', handleSyncDone);
       clearInterval(interval);
@@ -100,9 +122,9 @@ export const OfflineBanner = () => {
 
   const handleClear = async () => {
     if (
-      !window.confirm(
+      !(await confirmAction(
         `¿Descartar ${overview.pending + overview.parked} cambio(s) pendiente(s) y sus fotos? No se enviarán al servidor.`
-      )
+      ))
     ) {
       return;
     }
@@ -128,12 +150,16 @@ export const OfflineBanner = () => {
   let tone: BannerTone = 'offline';
   let label = '';
 
-  if (!isOnline) {
+  const copyHint = copy ? ` · datos de ${describeAge(copy.savedAt, copy.seenAt)}` : '';
+  if (!isOnline || (copy && !isSyncing)) {
     tone = 'offline';
+    const head = isOnline ? 'Sin respuesta del servidor' : 'Sin conexión';
     label =
       totalQueued > 0
-        ? `Sin conexión · ${totalQueued} cambio${totalQueued === 1 ? '' : 's'} en espera`
-        : 'Sin conexión (Guardando localmente)';
+        ? `${head} · ${totalQueued} cambio${totalQueued === 1 ? '' : 's'} en espera${copyHint}`
+        : copy
+          ? `${head}${copyHint}`
+          : 'Sin conexión (Guardando localmente)';
   } else if (isSyncing) {
     tone = 'syncing';
     const total = syncProgress?.total ?? overview.pending;
@@ -170,7 +196,7 @@ export const OfflineBanner = () => {
   const showSuccessOnly = tone === 'success';
   const showPartial = tone === 'partial';
 
-  if (isOnline && totalQueued === 0 && !showSuccessOnly && !showPartial && !isSyncing) return null;
+  if (isOnline && !copy && totalQueued === 0 && !showSuccessOnly && !showPartial && !isSyncing) return null;
   if (isOnline && totalQueued > 0 && dismissed && !showPartial && !isSyncing) return null;
 
   const toneClass =
@@ -190,7 +216,9 @@ export const OfflineBanner = () => {
           tone === 'partial' && lastResult?.failures?.length
             ? lastResult.failures.map((f) => f.reason).join(' · ')
             : tone === 'offline'
-              ? 'Sin conexión: los cambios se guardan en este dispositivo'
+              ? copy
+                ? 'Lo que ves es la última copia guardada en este dispositivo; los cambios se envían al volver la conexión'
+                : 'Sin conexión: los cambios se guardan en este dispositivo'
               : 'Cambios guardados sin conexión pendientes de enviar'
         }
       >
