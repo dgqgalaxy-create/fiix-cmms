@@ -3,6 +3,7 @@ import { X, Camera, AlertCircle, ImagePlus, Loader2 } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { playScanBeep } from '../../utils/scanBeep';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
+import { useLatest } from '../../hooks/useLatest';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -77,13 +78,10 @@ export const QRScannerModal: React.FC<Props> = ({ isOpen, onClose, onScan }) => 
   const [isReadingFile, setIsReadingFile] = useState(false);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const fileScannerRef = useRef<Html5Qrcode | null>(null);
-  const onScanRef = useRef(onScan);
-  const onCloseRef = useRef(onClose);
+  const onScanRef = useLatest(onScan);
+  const onCloseRef = useLatest(onClose);
   const handledRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  onScanRef.current = onScan;
-  onCloseRef.current = onClose;
 
   const deliverScan = async (raw: string) => {
     const data = raw.trim();
@@ -147,7 +145,6 @@ export const QRScannerModal: React.FC<Props> = ({ isOpen, onClose, onScan }) => 
     handledRef.current = false;
     setError('');
     let cancelled = false;
-    let startTimer: ReturnType<typeof setTimeout> | undefined;
 
     // Sin contexto seguro (http://IP): no intentes getUserMedia; evita crash al cerrar.
     if (typeof window !== 'undefined' && !window.isSecureContext) {
@@ -156,7 +153,7 @@ export const QRScannerModal: React.FC<Props> = ({ isOpen, onClose, onScan }) => 
       return;
     }
 
-    startTimer = setTimeout(() => {
+    const startTimer = setTimeout(() => {
       if (cancelled) return;
 
       const el = document.getElementById(readerId);
@@ -201,16 +198,18 @@ export const QRScannerModal: React.FC<Props> = ({ isOpen, onClose, onScan }) => 
 
     return () => {
       cancelled = true;
-      if (startTimer) clearTimeout(startTimer);
+      clearTimeout(startTimer);
       const live = scannerRef.current;
       scannerRef.current = null;
       void safeStop(live);
     };
   }, [isOpen, readerId]);
 
+  // El hook va antes del «return null»: los hooks se llaman siempre en el mismo orden.
+  const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
+
   if (!isOpen) return null;
 
-  const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
   return (
     <div className={`${closing ? 'dialog-closing' : 'animate-in fade-in duration-150'} fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-0`}>
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={requestClose} />

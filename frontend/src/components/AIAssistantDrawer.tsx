@@ -17,6 +17,8 @@ import {
   type AIStatus,
   type AIToolUsage
 } from '../api/ai';
+import { uniqueId } from '../utils/uniqueId';
+import { asApiError } from '../utils/apiError';
 
 interface ChatBubble extends AIChatMessage {
   id: string;
@@ -194,7 +196,7 @@ export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClos
     }
 
     const userMessage: ChatBubble = {
-      id: `user-${Date.now()}`,
+      id: uniqueId('user'),
       role: 'user',
       content
     };
@@ -213,13 +215,14 @@ export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClos
       setMessages((previous) => [
         ...previous,
         {
-          id: `assistant-${Date.now()}`,
+          id: uniqueId('assistant'),
           role: 'assistant',
           content: result.reply,
           toolsUsed: result.toolsUsed
         }
       ]);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const message =
         err?.response?.data?.error ||
         (err?.code === 'ECONNABORTED'

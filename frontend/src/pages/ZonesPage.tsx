@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { Plus, Trash2, MapPin, Loader2 } from 'lucide-react';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 export const ZonesPage = () => {
   const { hasPermission } = useAuth();
@@ -42,7 +43,8 @@ export const ZonesPage = () => {
       await createZone(newZoneName.trim());
       setNewZoneName('');
       await fetchZones();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al crear la zona');
     } finally {
       setIsSubmitting(false);
@@ -55,7 +57,8 @@ export const ZonesPage = () => {
       setError('');
       await deleteZone(id);
       await fetchZones();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar la zona');
     }
   };

@@ -7,6 +7,7 @@ import { getItemFiles, uploadItemFile, deleteItemFile, type ItemFile } from '../
 import { formatDateTime } from '../../utils/dateUtils';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
@@ -57,7 +58,8 @@ export const ItemFilesTab = ({ itemId, canManage }: { itemId: string; canManage:
     try {
       await uploadItemFile(itemId, file);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(
         err?.response?.data?.error
           || 'No se pudo subir el archivo. Formatos: PDF, Word, Excel, CSV, TXT o imagen (máx. 20 MB).'

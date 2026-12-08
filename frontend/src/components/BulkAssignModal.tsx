@@ -5,6 +5,7 @@ import { updateWorkOrder } from '../api/workOrders';
 import { getUsers } from '../api/users';
 import type { User } from '../api/users';
 import { formatWorkOrderFolio } from '../utils/folio';
+import { asApiError } from '../utils/apiError';
 
 type Props = {
   isOpen: boolean;
@@ -71,7 +72,8 @@ export function BulkAssignModal({ isOpen, onClose, candidates, onDone }: Props) 
       }
       onDone();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'Error al asignar órdenes');
     } finally {
       setSaving(false);

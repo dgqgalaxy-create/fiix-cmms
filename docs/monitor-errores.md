@@ -41,5 +41,5 @@ La pantalla «Algo salió mal» ya dice que el administrador fue avisado automá
 ## Primer hallazgo
 
 Al probarlo apareció un error que ya existía: abrir una OT, un activo o un repuesto con un identificador
-inválido responde 500 en lugar de «no encontrado». Queda visible en el panel y se corrige en la
-limpieza de código.
+inválido responde 500 en lugar de «no encontrado». **Corregido en v1.133.0**: la API valida los ids y
+responde 404 (ver [`calidad-codigo.md`](calidad-codigo.md)).

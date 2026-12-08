@@ -24,6 +24,7 @@ import { InfoTip } from '../components/common/InfoTip';
 
 import { RosterHoursModal, type HoursAssignment } from '../components/RosterHoursModal';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const locales = { 'es': es };
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek, getDay, locales });
@@ -178,7 +179,8 @@ export const RosterPage = () => {
       setImportResult(res.summary);
       setImportFile(null);
       fetchData();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setImportError(err?.response?.data?.message || 'Error al importar el calendario de turnos.');
     } finally {
       setImporting(false);
@@ -361,6 +363,7 @@ export const RosterPage = () => {
     return _events;
   }, [data, currentDate, user, isTecnico, personFilter]);
 
+  const holidays = data?.holidays;
   const dayPropGetter = useCallback((date: Date) => {
     let className = '';
     
@@ -369,15 +372,15 @@ export const RosterPage = () => {
       className += ' bg-slate-50 dark:bg-slate-800/30';
     }
 
-    if (data?.holidays) {
-      const isHoliday = data.holidays.some(h => h.date.split('T')[0] === format(date, 'yyyy-MM-dd'));
+    if (holidays) {
+      const isHoliday = holidays.some(h => h.date.split('T')[0] === format(date, 'yyyy-MM-dd'));
       if (isHoliday) {
         className += ' bg-rose-100 dark:bg-rose-900/40 ring-2 ring-inset ring-rose-400 dark:ring-rose-500';
       }
     }
 
     return { className };
-  }, [data?.holidays]);
+  }, [holidays]);
 
   const eventPropGetter = useCallback((event: RosterEvent) => {
     // Un solo lugar define los colores (utils/rosterVisuals) para que el

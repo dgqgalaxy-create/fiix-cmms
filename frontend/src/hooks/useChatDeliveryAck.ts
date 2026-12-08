@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { socket, ensureSocketConnected } from '../api/socket';
 import { useAuth } from '../context/AuthContext';
 import type { ChatMessage } from '../api/chat';
+import { useLatest } from './useLatest';
 
 /**
  * ACK global de entrega: confirma chat_delivered aunque no estés en Mensajes.
@@ -9,8 +10,7 @@ import type { ChatMessage } from '../api/chat';
  */
 export function useChatDeliveryAck() {
   const { user } = useAuth();
-  const myIdRef = useRef<string | undefined>(undefined);
-  myIdRef.current = user?.id || user?.userId;
+  const myIdRef = useLatest<string | undefined>(user?.id || user?.userId);
 
   useEffect(() => {
     const myId = myIdRef.current;

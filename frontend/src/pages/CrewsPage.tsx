@@ -12,6 +12,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 interface Draft {
   id?: string;
   name: string;
@@ -116,7 +117,8 @@ export default function CrewsPage() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1600);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo guardar la cuadrilla.');
     } finally {
       setSaving(false);
@@ -128,7 +130,8 @@ export default function CrewsPage() {
     try {
       await deleteCrew(crew.id);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar la cuadrilla.');
     }
   };

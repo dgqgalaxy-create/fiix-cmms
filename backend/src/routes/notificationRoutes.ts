@@ -12,8 +12,10 @@ import {
   unsubscribePush,
 } from '../controllers/notificationController';
 import { authenticate } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 // Público: solo la clave VAPID para PushManager.subscribe
 router.get('/vapid-public-key', getVapidKey);

@@ -6,6 +6,7 @@ import api from '../api/axios';
 import { Mail, Lock, Loader2, Eye, EyeOff, Info, X } from 'lucide-react';
 import { APP_VERSION } from '../version';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
+import { asApiError } from '../utils/apiError';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -55,7 +56,8 @@ export const Login = () => {
       const response = await api.post('/auth/login', { email, password });
       login(response.data.user);
       navigate('/home');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const status = err.response?.status;
       const apiError = err.response?.data?.error as string | undefined;
       if (status === 401) {

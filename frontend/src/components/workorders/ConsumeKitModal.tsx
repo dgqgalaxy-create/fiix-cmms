@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Boxes, Loader2, Minus, Package, Plus, X } from 'lucide-react';
 import { consumeKit, getKits, type Kit } from '../../api/kits';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { asApiError } from '../../utils/apiError';
 
 type Props = {
   isOpen: boolean;
@@ -77,7 +78,8 @@ export function ConsumeKitModal({ isOpen, onClose, workOrderId, workOrderFolio, 
       const result = await consumeKit(selected.id, { work_order_id: workOrderId, quantity });
       onConsumed(result.message);
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const detail = err?.response?.data?.error;
       setError(detail || 'No se pudo consumir el kit.');
       setSubmitting(false);

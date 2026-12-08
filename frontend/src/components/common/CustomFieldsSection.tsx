@@ -6,6 +6,7 @@ import {
   type CustomFieldEntity,
   type CustomFieldWithValue,
 } from '../../api/customFields';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   entity: CustomFieldEntity;
@@ -53,7 +54,8 @@ export function CustomFieldsSection({ entity, entityId, canWrite, isOpen = true,
       await saveCustomFieldValues(entity, entityId, values);
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudieron guardar los campos.');
     } finally {
       setSaving(false);

@@ -18,6 +18,7 @@ import {
 } from '../utils/assetSection';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { Skeleton } from './common/Skeleton';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -76,13 +77,14 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
   const selectedSectionName =
     zoneSections.find((s) => s.id === zoneSectionId)?.name || null;
 
-  const codePreview = useMemo(() => {
+  // Cálculo trivial: sin useMemo (el compilador de React no podía conservarlo).
+  const codePreview = (() => {
     const s = needsSection
       ? sectionCodeLetter(selectedSectionName)
       : sectionCodeLetter(null);
     const t = assetKind ? assetKindLetter(assetKind) : '?';
     return `MTTO-····-${s}-···-${t}`;
-  }, [needsSection, selectedSectionName, assetKind]);
+  })();
 
   const willRegenerateOnEdit = useMemo(() => {
     if (!initialData) return false;
@@ -299,7 +301,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
 
       await onSubmit(submitData as any);
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar el activo');
     } finally {
       setIsSubmitting(false);

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { formatDate } from '../utils/dateUtils';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 interface Draft {
   id?: string;
   name: string;
@@ -107,7 +108,8 @@ export default function ContractorsPage() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1600);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo guardar el contratista.');
     } finally {
       setSaving(false);
@@ -119,7 +121,8 @@ export default function ContractorsPage() {
     try {
       await deleteContractor(contractor.id);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar.');
     }
   };

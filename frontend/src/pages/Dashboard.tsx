@@ -8,7 +8,7 @@ import { CreateWorkOrderModal } from '../components/CreateWorkOrderModal';
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { markWorkOrderSeen } from '../api/workOrders';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { InfoTip } from '../components/common/InfoTip';
+import { WorkOrderTabs, type WorkOrderTab } from '../components/workOrders/WorkOrderTabs';
 import { BulkAssignModal } from '../components/BulkAssignModal';
 import { DeleteWorkOrderDialog } from '../components/workorders/DeleteWorkOrderDialog';
 import { getWorkOrders, getWorkOrdersPage, getWorkOrderById, getUniqueRequesters, getWorkOrdersSummary, createWorkOrder, updateWorkOrder, deleteWorkOrder, joinWorkOrder, getMineOpenCount } from '../api/workOrders';
@@ -20,15 +20,15 @@ import { formatWorkOrderFolio } from '../utils/folio';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
-import { PageLoadError, PageLoadingState, isLikelyServerUnreachable } from '../components/PageLoadState';
-import {
-  PeriodRangeFilter,
-  firstDayOfMonthYmd,
-  todayYmd,
-} from '../components/common/PeriodRangeFilter';
+import { dateFilterRange, workOrdersCsv, workOrdersExcelRows, type ExportFormatters } from '../utils/workOrderListExport';
+import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
+import { isLikelyServerUnreachable } from '../utils/network';
+import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
+import { firstDayOfMonthYmd, todayYmd } from '../utils/dateRange';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const TONE_BLUE =
   'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200';
@@ -40,6 +40,12 @@ const TONE_RED =
   'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200';
 const TONE_GREEN =
   'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200';
+
+const EXPORT_FORMATTERS: ExportFormatters = {
+  folio: formatWorkOrderFolio,
+  date: (iso) => formatDate(iso),
+  dateTime: (iso) => formatDateTime(iso),
+};
 
 export const Dashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,7 +67,7 @@ export const Dashboard = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   
-  const [activeTab, setActiveTab] = useState<'ACTIVAS' | 'MIS_ORDENES' | 'HISTORIAL'>(
+  const [activeTab, setActiveTab] = useState<WorkOrderTab>(
     hasPermission('VIEW_ALL_WORK_ORDERS') ? 'ACTIVAS' : 'MIS_ORDENES'
   );
   /** Contador de la pestaña «Mis Órdenes» (abiertas asignadas a mí). 0 = sin numerito. */
@@ -93,51 +99,8 @@ export const Dashboard = () => {
   // Igual que la descarga para trabajar sin señal (offlineWarmup): misma petición, misma copia.
   const HISTORY_PER_PAGE = MINE_LIST_PARAMS.limit;
 
-  const ymd = (d: Date) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  };
-
-  const dateFilterToRange = (): { startDate?: string; endDate?: string } => {
-    if (dateFilter === 'ALL') return {};
-    if (dateFilter === 'CUSTOM') {
-      return {
-        startDate: customStartDate || undefined,
-        endDate: customEndDate || undefined,
-      };
-    }
-    const now = new Date();
-    if (dateFilter === 'TODAY') {
-      const t = ymd(now);
-      return { startDate: t, endDate: t };
-    }
-    if (dateFilter === 'THIS_WEEK') {
-      const start = new Date(now);
-      start.setDate(now.getDate() - now.getDay());
-      return { startDate: ymd(start), endDate: ymd(now) };
-    }
-    if (dateFilter === 'LAST_WEEK') {
-      const start = new Date(now);
-      start.setDate(now.getDate() - now.getDay() - 7);
-      const end = new Date(now);
-      end.setDate(now.getDate() - now.getDay() - 1);
-      return { startDate: ymd(start), endDate: ymd(end) };
-    }
-    if (dateFilter === 'THIS_MONTH') {
-      return {
-        startDate: ymd(new Date(now.getFullYear(), now.getMonth(), 1)),
-        endDate: ymd(now),
-      };
-    }
-    if (dateFilter === 'LAST_MONTH') {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      return { startDate: ymd(start), endDate: ymd(end) };
-    }
-    return {};
-  };
+  const dateFilterToRange = () =>
+    dateFilterRange(dateFilter, { start: customStartDate, end: customEndDate }, new Date());
 
   useEffect(() => {
     getWorkOrderCategories()
@@ -333,6 +296,35 @@ export const Dashboard = () => {
   }, [searchParams, hasPermission]);
 
   // Sincronizar detalle con URL (?wo=id o ?folio=NNNN) para que el botón Atrás del teléfono cierre el modal
+  /** Cambiar de pestaña: limpia filtros y deja en la URL solo la pestaña (enlace compartible). */
+  const selectTab = (tab: WorkOrderTab) => {
+    setActiveTab(tab);
+    clearListFilters();
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab === 'ACTIVAS' ? 'all' : tab === 'MIS_ORDENES' ? 'mine' : 'history');
+    for (const key of ['status', 'q', 'priority', 'unassigned', 'sla']) next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const clearDeepLinkParams = () => {
+    if (!searchParams.get('wo') && !searchParams.get('folio')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('wo');
+    next.delete('folio');
+    setSearchParams(next, { replace: true });
+  };
+
+  /** Apaga el aviso de «cambios sin revisar» al abrir el detalle. */
+  const markSeen = (workOrderId: string) => {
+    // Solo cambia la lista si esa orden tenía el aviso (evita re-renders en loop).
+    setWorkOrders((prev) => {
+      const target = prev.find((item) => item.id === workOrderId);
+      if (!target || target.has_updates === false) return prev;
+      return prev.map((item) => (item.id === workOrderId ? { ...item, has_updates: false } : item));
+    });
+    void markWorkOrderSeen(workOrderId).catch(() => { /* silencioso */ });
+  };
+
   useEffect(() => {
     const woId = searchParams.get('wo');
     const folioParam = searchParams.get('folio');
@@ -370,25 +362,6 @@ export const Dashboard = () => {
     openFromDeepLink();
   }, [searchParams, workOrders]);
 
-  const clearDeepLinkParams = () => {
-    if (!searchParams.get('wo') && !searchParams.get('folio')) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete('wo');
-    next.delete('folio');
-    setSearchParams(next, { replace: true });
-  };
-
-  /** Apaga el aviso de «cambios sin revisar» al abrir el detalle. */
-  const markSeen = (workOrderId: string) => {
-    // Solo cambia la lista si esa orden tenía el aviso (evita re-renders en loop).
-    setWorkOrders((prev) => {
-      const target = prev.find((item) => item.id === workOrderId);
-      if (!target || target.has_updates === false) return prev;
-      return prev.map((item) => (item.id === workOrderId ? { ...item, has_updates: false } : item));
-    });
-    void markWorkOrderSeen(workOrderId).catch(() => { /* silencioso */ });
-  };
-
   /** Abre el detalle empujando ?wo= al historial (Atrás cierra el modal, no sale del módulo). */
   const openWorkOrderDetail = (wo: WorkOrder, options?: { initialFocus?: 'assign' }) => {
     setDetailInitialFocus(options?.initialFocus);
@@ -419,9 +392,6 @@ export const Dashboard = () => {
     navigate('/calendar', { state: { scheduleOrderId: wo.id } });
   };
 
-  /** Texto de falla reportada (descripción completa); si falta, usa el título. */
-  const workOrderFailureText = (wo: WorkOrder) =>
-    (wo.description?.trim() || wo.title || '').trim();
 
   const applyClientOnlyFilters = (list: WorkOrder[]) => {
     let out = list;
@@ -437,33 +407,7 @@ export const Dashboard = () => {
   const handleExportCSV = async () => {
     try {
       const list = applyClientOnlyFilters(await getWorkOrders(buildListParams()));
-      const headers = [
-        'Folio',
-        'Falla',
-        'Equipo',
-        'Zona',
-        'Solicitante',
-        'Tipo',
-        'Paro maquina',
-        'Prioridad',
-        'Estado',
-        'Fecha Creacion',
-      ];
-      const rows = list.map((wo) => {
-        const folio = formatWorkOrderFolio(wo.folio);
-        const falla = `"${workOrderFailureText(wo).replace(/"/g, '""')}"`;
-        const asset = `"${wo.asset?.name?.replace(/"/g, '""') || ''}"`;
-        const zone = `"${wo.zone?.name?.replace(/"/g, '""') || ''}"`;
-        const solicitante = `"${(wo.requester_name || '').replace(/"/g, '""')}"`;
-        const tipo = wo.maintenance_type || '';
-        const paro = wo.machine_stopped ? 'Si' : 'No';
-        const priority = wo.priority || '';
-        const status = wo.status || '';
-        const date = formatDate(wo.created_at);
-        return [folio, falla, asset, zone, solicitante, tipo, paro, priority, status, date].join(',');
-      });
-
-      const csvContent = [headers.join(','), ...rows].join('\n');
+      const csvContent = workOrdersCsv(list, EXPORT_FORMATTERS);
       const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], {
         type: 'text/csv;charset=utf-8;',
       });
@@ -483,19 +427,7 @@ export const Dashboard = () => {
   const handleExportExcel = async () => {
     try {
       const list = applyClientOnlyFilters(await getWorkOrders(buildListParams()));
-      const rows = list.map((wo) => ({
-        Folio: formatWorkOrderFolio(wo.folio),
-        Falla: workOrderFailureText(wo),
-        Equipo: wo.asset?.name || '',
-        Zona: wo.zone?.name || '',
-        Solicitante: wo.requester_name || '',
-        Tipo: wo.maintenance_type || '',
-        'Paro máquina': wo.machine_stopped ? 'Sí' : 'No',
-        Prioridad: wo.priority || '',
-        Estado: wo.status || '',
-        Técnicos: wo.assigned_technicians?.map((t) => t.name).join(', ') || '',
-        'Fecha creación': formatDateTime(wo.created_at),
-      }));
+      const rows = workOrdersExcelRows(list, EXPORT_FORMATTERS);
       downloadWorkbook(`ordenes_${excelDateStamp()}.xlsx`, [{ name: 'Ordenes', rows }]);
     } catch (err) {
       console.error(err);
@@ -555,7 +487,8 @@ export const Dashboard = () => {
       getWorkOrdersSummary()
         .then(setStatusSummary)
         .catch(() => undefined);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') return;
       console.error('Error fetching work orders', error);
       if (!backgroundFetch) {
@@ -804,98 +737,12 @@ export const Dashboard = () => {
       ) : (
         <div ref={tableContainerRef}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 border-b border-slate-200 pb-4 print:hidden">
-            <div
-              className={`grid w-full gap-1 rounded-xl bg-slate-100/80 p-1.5 shadow-inner md:flex md:w-auto md:min-w-[320px] ${
-                hasPermission('VIEW_ALL_WORK_ORDERS') ? 'grid-cols-3' : 'grid-cols-2'
-              }`}
-            >
-              {hasPermission('VIEW_ALL_WORK_ORDERS') && (
-                // La ⓘ va junto al botón, no dentro: un botón dentro de otro es HTML inválido
-                // (el lector de pantalla y el clic se confunden).
-                <div className="relative w-full md:w-auto md:flex-1">
-                <button
-                  type="button" 
-                  onClick={() => {
-                    setActiveTab('ACTIVAS');
-                    clearListFilters();
-                    const next = new URLSearchParams(searchParams);
-                    next.set('tab', 'all');
-                    next.delete('status');
-                    next.delete('q');
-                    next.delete('priority');
-                    next.delete('unassigned');
-                    next.delete('sla');
-                    setSearchParams(next, { replace: true });
-                  }}
-                  className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'ACTIVAS' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
-                >
-                  Vista General
-                </button>
-                <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
-                  <InfoTip text="Órdenes abiertas de toda la planta: Pendiente, En proceso y En espera." label="Ayuda: Vista General" />
-                </span>
-                </div>
-              )}
-              <div className="relative w-full md:w-auto md:flex-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('MIS_ORDENES');
-                  clearListFilters();
-                  const next = new URLSearchParams(searchParams);
-                  next.set('tab', 'mine');
-                  next.delete('status');
-                  next.delete('q');
-                  next.delete('priority');
-                  next.delete('unassigned');
-                  next.delete('sla');
-                  setSearchParams(next, { replace: true });
-                }}
-                className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'MIS_ORDENES' ? 'bg-amber-100 text-amber-800 shadow-sm border border-amber-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
-              >
-                Mis Órdenes
-                {mineCount > 0 && (
-                  <span
-                    className={`ml-1 inline-flex min-w-[1.1rem] items-center justify-center rounded-full px-1 py-0.5 text-[10px] font-black leading-none md:min-w-[1.25rem] md:px-1.5 md:text-[11px] ${
-                      activeTab === 'MIS_ORDENES'
-                        ? 'bg-amber-500 text-white'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200'
-                    }`}
-                    title={`${mineCount} orden${mineCount === 1 ? '' : 'es'} abierta${mineCount === 1 ? '' : 's'} asignada${mineCount === 1 ? '' : 's'} a ti`}
-                    aria-label={`${mineCount} órdenes abiertas asignadas a ti`}
-                  >
-                    {mineCount > 99 ? '99+' : mineCount}
-                  </span>
-                )}
-              </button>
-              <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
-                <InfoTip text="Solo tus órdenes abiertas asignadas. Sin filtros: lista directa." label="Ayuda: Mis Órdenes" />
-              </span>
-              </div>
-              <div className="relative w-full md:w-auto md:flex-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('HISTORIAL');
-                  clearListFilters();
-                  const next = new URLSearchParams(searchParams);
-                  next.set('tab', 'history');
-                  next.delete('status');
-                  next.delete('q');
-                  next.delete('priority');
-                  next.delete('unassigned');
-                  next.delete('sla');
-                  setSearchParams(next, { replace: true });
-                }}
-                className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'HISTORIAL' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
-              >
-                Cerradas
-              </button>
-              <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
-                <InfoTip text="Órdenes Finalizadas o Anuladas (archivo de cierre)." label="Ayuda: Cerradas" />
-              </span>
-              </div>
-            </div>
+            <WorkOrderTabs
+              activeTab={activeTab}
+              onSelect={selectTab}
+              mineCount={mineCount}
+              showAll={hasPermission('VIEW_ALL_WORK_ORDERS')}
+            />
             
             <div className="relative w-full md:w-auto flex flex-col md:flex-row gap-2">
               {activeTab !== 'MIS_ORDENES' && (

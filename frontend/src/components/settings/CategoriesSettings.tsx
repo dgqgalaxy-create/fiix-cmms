@@ -14,6 +14,7 @@ import {
 } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 type Kind = 'asset' | 'work_order';
 
@@ -68,7 +69,8 @@ export function CategoriesSettings() {
       setNewName((current) => ({ ...current, [kind]: '' }));
       await load();
       flash('Categoría agregada.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo agregar la categoría.');
     } finally {
       setSaving(false);
@@ -82,7 +84,8 @@ export function CategoriesSettings() {
       if (kind === 'asset') await updateAssetCategory(id, { name });
       else await updateWorkOrderCategory(id, { name });
       flash('Cambios guardados.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo renombrar.');
       await load();
     }
@@ -105,7 +108,8 @@ export function CategoriesSettings() {
       else await deleteWorkOrderCategory(id);
       await load();
       flash('Categoría eliminada.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar la categoría.');
     }
   };

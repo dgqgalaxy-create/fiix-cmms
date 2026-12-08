@@ -12,8 +12,10 @@ import {
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
 import { createDiskUploader, createDocumentUploader } from '../middlewares/upload';
 import path from 'path';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const uploadDir = path.join(__dirname, '../../uploads/inventory');
 const upload = createDiskUploader(uploadDir, { maxFiles: 2 });

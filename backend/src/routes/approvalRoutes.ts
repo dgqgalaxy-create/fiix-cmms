@@ -10,8 +10,10 @@ import {
   getApprovalHistory,
 } from '../controllers/approvalController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

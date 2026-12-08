@@ -13,11 +13,14 @@ import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
 import { PlanLaborBadge } from '../components/maintenance/PlanLaborBadge';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 export const MaintenancePlansPage = () => {
   const { hasPermission } = useAuth();
   const canManagePlans = hasPermission('MANAGE_MAINTENANCE_PLANS');
   const [plans, setPlans] = useState<MaintenancePlan[]>([]);
+  // Referencia fija para «vence en 7 días» mientras la pantalla está abierta.
+  const [now] = useState(() => Date.now());
   const [assets, setAssets] = useState<Asset[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [search, setSearch] = useState('');
@@ -66,7 +69,8 @@ export const MaintenancePlansPage = () => {
     try {
       await updateMaintenancePlan(plan.id, { is_active: next });
       await loadData();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo actualizar el plan.');
     }
   };
@@ -77,7 +81,8 @@ export const MaintenancePlansPage = () => {
     try {
       await deleteMaintenancePlan(plan.id);
       await loadData();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo eliminar el plan.');
     }
   };
@@ -169,7 +174,7 @@ export const MaintenancePlansPage = () => {
             </div>
           ) : (
             sortedPlans.map((plan) => {
-              const isDueSoon = new Date(plan.next_due_date).getTime() <= Date.now() + 7 * 24 * 60 * 60 * 1000;
+              const isDueSoon = new Date(plan.next_due_date).getTime() <= now + 7 * 24 * 60 * 60 * 1000;
               return (
                 <button
                   key={plan.id}
@@ -240,7 +245,7 @@ export const MaintenancePlansPage = () => {
                 </tr>
               ) : (
                 sortedPlans.map(plan => {
-                  const isDueSoon = new Date(plan.next_due_date).getTime() <= Date.now() + 7 * 24 * 60 * 60 * 1000;
+                  const isDueSoon = new Date(plan.next_due_date).getTime() <= now + 7 * 24 * 60 * 60 * 1000;
 
                   return (
                     <tr

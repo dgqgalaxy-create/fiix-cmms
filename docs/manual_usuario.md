@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.132.0 - 7 de Diciembre, 2026)*
+*(Versión 1.133.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,10 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.133.0 — 8 de diciembre de 2026
+
+Versión de mantenimiento: más estabilidad, sin cambios en la forma de trabajar. Las ventanas de código QR ya no fallan al abrirlas y cerrarlas varias veces, y un enlace a una orden, equipo o artículo que no existe muestra «no encontrado» en lugar de un error.
 
 ## Novedades v1.132.0 — 8 de diciembre de 2026
 

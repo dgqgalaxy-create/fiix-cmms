@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
+import { asApiError } from '../utils/apiError';
 type ModuleKey = 'orders' | 'assets' | 'inventory' | 'purchases' | 'personnel' | 'checklists' | 'analytics' | 'files' | 'settings';
 
 const MODULES: { key: ModuleKey; label: string; icon: React.ReactNode }[] = [
@@ -143,7 +144,8 @@ export const PermissionsPage = () => {
       setRoles((prev) => prev.map((item) => (item.id === role.id ? { ...item, ...updated } : item)));
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1500);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'Error al guardar los permisos.');
       await load(true);
     } finally {
@@ -181,7 +183,8 @@ export const PermissionsPage = () => {
       setCreating(false);
       setNewName('');
       setNewBase('TECNICO');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo crear el rol.');
     }
   };
@@ -193,7 +196,8 @@ export const PermissionsPage = () => {
       setRoles((prev) => prev.filter((item) => item.id !== deleteTarget.id));
       if (selectedId === deleteTarget.id) setSelectedId(null);
       setDeleteTarget(null);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar el rol.');
       setDeleteTarget(null);
     }

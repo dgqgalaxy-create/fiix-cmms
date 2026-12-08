@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { InfoTip } from '../components/common/InfoTip';
 import { DetailSkeleton } from '../components/common/Skeleton';
 import { notify } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 export default function DailyChecklistsPage() {
   const [history, setHistory] = useState<DailyChecklist[]>([]);
@@ -29,10 +30,6 @@ export default function DailyChecklistsPage() {
     return 'Ver';
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
   const fetchData = async (background = false) => {
     try {
       if (!background) setIsLoading(true);
@@ -48,6 +45,10 @@ export default function DailyChecklistsPage() {
       if (!background) setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   useSocketRefresh('refresh_checklists', () => fetchData(true));
 
@@ -67,7 +68,8 @@ export default function DailyChecklistsPage() {
         return;
       }
       navigate(`/checklists/${newChecklist.id}`);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'Error creando checklist');
     }
   };

@@ -10,6 +10,7 @@ import { poTaxBreakdown } from '../utils/poTax';
 import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const ORDERS_PER_PAGE = 20;
 
@@ -84,7 +85,8 @@ export const PurchaseOrdersPage = () => {
     try {
       await updatePurchaseOrderStatus(order.id, 'APROBADA');
       await fetchOrders(true);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo aprobar la orden.');
     }
   };
@@ -95,7 +97,8 @@ export const PurchaseOrdersPage = () => {
     try {
       await updatePurchaseOrderStatus(order.id, 'CANCELADA');
       await fetchOrders(true);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo cancelar la orden.');
     }
   };

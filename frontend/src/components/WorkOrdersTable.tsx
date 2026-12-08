@@ -46,7 +46,7 @@ const formatFriendlyDate = (dateString: string) => {
       hour: '2-digit', 
       minute: '2-digit' 
     });
-  } catch(e) {
+  } catch {
     return '-';
   }
 };
@@ -196,11 +196,12 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
         case 'asset':
           cmp = a.asset.name.localeCompare(b.asset.name);
           break;
-        case 'date':
+        case 'date': {
           const dateA = a.scheduled_date ? new Date(a.scheduled_date).getTime() : 0;
           const dateB = b.scheduled_date ? new Date(b.scheduled_date).getTime() : 0;
           cmp = dateA - dateB;
           break;
+        }
         case 'status':
           cmp = a.status.localeCompare(b.status);
           break;
@@ -675,7 +676,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                 return (
                 <tr
                   key={wo.id} 
-                  onClick={() => { setOpeningId(wo.id); onRowClick && onRowClick(wo); }}
+                  onClick={() => { setOpeningId(wo.id); onRowClick?.(wo); }}
                   onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, wo }); }}
                   className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group print:break-inside-avoid ${
                     rowPhotoUrl ? 'wo-photo-row' : ''

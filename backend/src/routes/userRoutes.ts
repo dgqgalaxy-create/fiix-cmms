@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { getUsers, createUser, updateUser, deleteUser, heartbeat, getOnlineUsers, updateMyPreferences, getMe } from '../controllers/userController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 // Heartbeat for online status
 router.post('/heartbeat', authenticate, heartbeat);

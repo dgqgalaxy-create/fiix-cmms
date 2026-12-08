@@ -13,8 +13,10 @@ import {
   deletePurchaseOrderDocument,
 } from '../controllers/purchaseOrderController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const uploadDir = path.join(__dirname, '../../uploads/purchase-orders');
 if (!fs.existsSync(uploadDir)) {

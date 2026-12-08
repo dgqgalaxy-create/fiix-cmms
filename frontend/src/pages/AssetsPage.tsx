@@ -19,10 +19,12 @@ import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { zoneNeedsSections } from '../utils/assetSection';
-import { PageLoadError, PageLoadingState, isLikelyServerUnreachable } from '../components/PageLoadState';
+import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
+import { isLikelyServerUnreachable } from '../utils/network';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const ASSETS_PER_PAGE = 20;
 
@@ -89,7 +91,8 @@ export const AssetsPage = () => {
       setAssetsTotal(page.total);
       setAssetsTotalPages(Math.max(1, page.totalPages));
       setLoadError(false);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') return;
       console.error('Error fetching assets', error);
       if (!background) setLoadError(isLikelyServerUnreachable(error));
@@ -265,7 +268,8 @@ export const AssetsPage = () => {
       try {
         await deleteAsset(id);
         await fetchAssets();
-      } catch (error: any) {
+      } catch (caught) {
+        const error = asApiError(caught);
         notify(error.response?.data?.error || 'No se pudo eliminar el activo.');
       }
     }
@@ -282,7 +286,8 @@ export const AssetsPage = () => {
     try {
       await updateAsset(asset.id, { is_obsolete: next });
       await fetchAssets();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo actualizar el activo.');
     }
   };

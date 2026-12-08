@@ -43,6 +43,7 @@ import {
   type Vendor,
 } from '../api/inventory';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 interface PODetailModalProps {
   order: PurchaseOrder;
@@ -146,7 +147,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
       }
       setSelectedItem(found);
       setItemModalOpen(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al abrir el artículo');
     }
   };
@@ -157,7 +159,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     if (isDraft) {
       try {
         await updatePurchaseOrderLineCosts(order.id, { sync_from_inventory: true });
-      } catch (err: any) {
+      } catch (caught) {
+        const err = asApiError(caught);
         setError(err.response?.data?.error || 'No se pudieron sincronizar los precios del borrador');
       }
     }
@@ -170,7 +173,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     try {
       await updatePurchaseOrderLineCosts(order.id, { sync_from_inventory: true });
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al actualizar precios desde inventario');
     } finally {
       setIsSubmitting(false);
@@ -196,7 +200,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     try {
       await updatePurchaseOrderLineCosts(order.id, { items: payload });
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar costos');
     } finally {
       setIsSubmitting(false);
@@ -214,7 +219,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
         iva_percent: normalizeIvaPercent(ivaPercent),
       });
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar datos SAP / fecha / IVA');
     } finally {
       setIsSubmitting(false);
@@ -228,7 +234,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     try {
       await uploadPurchaseOrderDocument(order.id, file, docType);
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al subir el documento');
     } finally {
       setUploadingDoc(false);
@@ -243,7 +250,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     try {
       await deletePurchaseOrderDocument(order.id, docId);
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar el documento');
     } finally {
       setIsSubmitting(false);
@@ -282,7 +290,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     try {
       await updatePurchaseOrderStatus(order.id, newStatus);
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al actualizar el estado');
     } finally {
       setIsSubmitting(false);
@@ -307,7 +316,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
       await updatePurchaseOrderStatus(order.id, 'RECIBIDA', payload, receiptKey.current);
       setReceivingMode(false);
       onUpdate();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al recibir la orden');
     } finally {
       setIsSubmitting(false);

@@ -34,6 +34,7 @@ import type { Item, ItemCategory, ItemLocation, Vendor } from '../api/inventory'
 import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 type PeriodKey = 'THIS_MONTH' | 'LAST_3_MONTHS' | 'THIS_YEAR' | 'CUSTOM';
 
@@ -359,7 +360,8 @@ export const LineCostsExplorer = () => {
     try {
       await updateAsset(asset.id, { is_obsolete: next } as any);
       void loadLineCosts(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       notify(err.response?.data?.error || 'No se pudo actualizar el activo.');
     }
   };
@@ -374,7 +376,8 @@ export const LineCostsExplorer = () => {
       await deleteAsset(asset.id);
       if (selectedAssetId === asset.id) setSelectedAssetId(null);
       void loadLineCosts(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       notify(err.response?.data?.error || 'No se pudo eliminar el activo.');
     }
   };

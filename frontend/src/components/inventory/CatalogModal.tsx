@@ -10,6 +10,7 @@ import {
 } from '../../api/inventory';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -120,7 +121,8 @@ export const CatalogModal = ({ isOpen, onClose, onSaved, type, item, readOnly, a
 
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar el registro');
     } finally {
       setIsSubmitting(false);
@@ -145,7 +147,8 @@ export const CatalogModal = ({ isOpen, onClose, onSaved, type, item, readOnly, a
       }
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar el registro');
     } finally {
       setIsSubmitting(false);

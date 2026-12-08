@@ -27,6 +27,7 @@ import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 type TransactionSortKey = 'date' | 'item' | 'user' | 'amount' | 'reason';
 
@@ -224,7 +225,8 @@ export const InventoryPage = () => {
       setItems(res.data);
       setItemsTotal(res.total);
       setItemsTotalPages(Math.max(1, res.totalPages));
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') return;
       console.error('Error fetching items', error);
       setItems([]);
@@ -506,7 +508,8 @@ export const InventoryPage = () => {
     try {
       await deleteItem(item.id);
       void refreshInventory(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const data = err?.response?.data;
       if (data?.code === 'HAS_MOVEMENTS') {
         const n = data.movementsCount ?? 0;
@@ -517,7 +520,8 @@ export const InventoryPage = () => {
         try {
           await deleteItem(item.id, true);
           void refreshInventory(true);
-        } catch (err2: any) {
+        } catch (caught) {
+          const err2 = asApiError(caught);
           notify(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
         }
         return;
@@ -534,7 +538,8 @@ export const InventoryPage = () => {
     try {
       await deleteTransaction(tx.id);
       void refreshInventory(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       notify(err.response?.data?.error || 'No se pudo eliminar el movimiento.');
     }
   };
@@ -582,7 +587,7 @@ export const InventoryPage = () => {
   // Página del servidor; orden de columnas solo sobre la página actual
   const paginatedItems = useMemo(() => {
     return [...items].sort((a, b) => {
-      let cmp = 0;
+      let cmp: number;
       switch (sortBy) {
         case 'name':
           cmp = (a.name || '').localeCompare(b.name || '');
@@ -649,7 +654,7 @@ export const InventoryPage = () => {
 
   const sortItemsClient = (list: Item[]) => {
     return [...list].sort((a, b) => {
-      let cmp = 0;
+      let cmp: number;
       switch (sortBy) {
         case 'name':
           cmp = (a.name || '').localeCompare(b.name || '');
@@ -788,11 +793,12 @@ export const InventoryPage = () => {
       if ((await confirmAction(message))) {
         navigate('/purchase-orders');
       }
-    } catch (error: any) {
-      const skipped = error.response?.data?.skipped_no_vendor;
+    } catch (caught) {
+      const error = asApiError(caught);
+      const skipped = error.response?.data?.skipped_no_vendor as Array<{ internal_code: string; name: string }> | undefined;
       const base = error.response?.data?.error || 'No se pudieron generar los borradores.';
       notify(skipped?.length
-        ? `${base}\n\nSin proveedor:\n${skipped.map((i: any) => `- ${i.internal_code} ${i.name}`).join('\n')}`
+        ? `${base}\n\nSin proveedor:\n${skipped.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`
         : base);
     } finally {
       setIsCreatingDrafts(false);
@@ -905,7 +911,8 @@ export const InventoryPage = () => {
       try {
         await deleteItem(id);
         deleted++;
-      } catch (err: any) {
+      } catch (caught) {
+        const err = asApiError(caught);
         const data = err?.response?.data;
         if (data?.code === 'HAS_MOVEMENTS') {
           const m = data.movementsCount ?? 0;

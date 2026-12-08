@@ -2,8 +2,10 @@
 import { getAging, getConsumption, getReliability, getCosts, getRequests } from '../controllers/statsController';
 import { getInventoryCompliance } from '../controllers/inventoryComplianceController';
 import { authenticate, requireRole } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

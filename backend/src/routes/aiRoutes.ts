@@ -4,8 +4,10 @@ import { authenticate, AuthRequest } from '../middlewares/authMiddleware';
 import { createRateLimiter } from '../middlewares/rateLimit';
 import { chatWithAI, AIContext } from '../services/aiService';
 import prisma from '../config/prisma';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const MAX_MESSAGES = 15;
 const MAX_MESSAGE_CHARS = 4000;

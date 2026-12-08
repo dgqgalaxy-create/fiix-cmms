@@ -5,6 +5,7 @@ import type { Item } from '../../api/inventory';
 import { useAuth } from '../../context/AuthContext';
 import { qtyStep, isInvalidQty } from '../../utils/qtyMode';
 import { notify } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -100,7 +101,8 @@ export const TransactionModal = ({ isOpen, onClose, onSaved, items, defaultItemI
       // reset
       setFormData({ item_id: '', amount: '', reason: '', type: defaultType });
       setSearchQuery('');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       if (err?.isOfflineHandled || err?.response?.data?.offline) {
         notify(
           `Sin conexión: el movimiento se guardó en el dispositivo y se aplicará al recuperar señal.`

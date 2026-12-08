@@ -8,8 +8,10 @@ import {
   assignCrewToWorkOrder,
 } from '../controllers/crewController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

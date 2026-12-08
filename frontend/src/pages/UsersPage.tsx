@@ -16,11 +16,13 @@ import { UserModal } from '../components/UserModal';
 import { RequestersTable } from '../components/RequestersTable';
 import { RequesterModal } from '../components/RequesterModal';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
-import { PageLoadError, PageLoadingState, isLikelyServerUnreachable } from '../components/PageLoadState';
+import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
+import { isLikelyServerUnreachable } from '../utils/network';
 
 import { usePersonnelRoster } from '../hooks/usePersonnelRoster';
 import { personnelCurrentStatus } from '../utils/personnelRoster';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 type PersonnelReturnState = {
   activeTab?: 'users' | 'requesters';
@@ -188,7 +190,8 @@ export const UsersPage = () => {
     try {
       await updateUser(user.id, { is_active: next });
       await fetchUsers();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error.response?.data?.error || 'No se pudo actualizar el usuario.');
     }
   };

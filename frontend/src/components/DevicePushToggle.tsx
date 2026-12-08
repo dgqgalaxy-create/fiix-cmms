@@ -8,6 +8,7 @@ import {
   getPushSupportInfo,
   refreshPushStatus,
 } from '../utils/webPushClient';
+import { asApiError } from '../utils/apiError';
 
 type Props = {
   /** Clase extra en el contenedor */
@@ -84,7 +85,8 @@ export function DevicePushToggle({ className = '', compact = false }: Props) {
         await persistPref(true);
         setEnabled(true);
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setHint(err?.message || 'No se pudo actualizar la preferencia.');
     } finally {
       setBusy(false);

@@ -1,9 +1,11 @@
 import { Router, Response, NextFunction } from 'express';
 import { authenticate, type AuthRequest } from '../middlewares/authMiddleware';
 import { listLoginEvents, revokeUserSessions } from '../controllers/securityController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 /** Seguridad de cuentas (solo administradores): bitácora de accesos y cierre de sesiones. */
 const router = Router();
+guardUuidParams(router);
 
 const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction): void => {
   if (req.user?.role !== 'ADMINISTRADOR') {

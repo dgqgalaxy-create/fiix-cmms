@@ -11,6 +11,8 @@ import { formatDateTime } from '../utils/dateUtils';
 import { mediaUrl } from '../utils/mediaUrl';
 import { Skeleton } from './common/Skeleton';
 import { confirmAction } from '../utils/feedback';
+import { useLatest } from '../hooks/useLatest';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   isAdmin: boolean;
@@ -31,8 +33,7 @@ export function AnnouncementsPanel({ isAdmin, onChanged }: Props) {
   const [showComposer, setShowComposer] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const markedRef = useRef<Set<string>>(new Set());
-  const onChangedRef = useRef(onChanged);
-  onChangedRef.current = onChanged;
+  const onChangedRef = useLatest(onChanged);
 
   const resetComposer = () => {
     setTitle('');
@@ -49,7 +50,8 @@ export function AnnouncementsPanel({ isAdmin, onChanged }: Props) {
       setError(null);
       const data = await listAnnouncements(isAdmin);
       setItems(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudieron cargar los avisos');
     } finally {
       setLoading(false);
@@ -130,7 +132,8 @@ export function AnnouncementsPanel({ isAdmin, onChanged }: Props) {
       setShowComposer(false);
       await load();
       onChangedRef.current?.();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo publicar el aviso');
     } finally {
       setSaving(false);
@@ -143,7 +146,8 @@ export function AnnouncementsPanel({ isAdmin, onChanged }: Props) {
       await deleteAnnouncement(id);
       await load();
       onChangedRef.current?.();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar');
     }
   };

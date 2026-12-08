@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.132.0, 8 de diciembre de 2026: Trabajo sin conexión: copia por usuario para consultar órdenes sin señal, descarga previa para técnicos, pendientes en palabras y conflictos explicados. [Alcance y despliegue](releases/v1.132.0.md). **Canal estable.**
+v1.133.0, 8 de diciembre de 2026: Calidad: lint con trinquete en el candado, ids inválidos → 404, hooks condicionales corregidos y componentes grandes divididos. [Alcance y despliegue](releases/v1.133.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

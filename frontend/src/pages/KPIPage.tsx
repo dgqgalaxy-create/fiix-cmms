@@ -70,11 +70,8 @@ import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { formatCurrency, formatCurrencyAxis } from '../utils/currency';
-import {
-  PeriodRangeFilter,
-  firstDayOfMonthYmd,
-  todayYmd,
-} from '../components/common/PeriodRangeFilter';
+import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
+import { firstDayOfMonthYmd, todayYmd } from '../utils/dateRange';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getZones } from '../api/zones';

@@ -5,6 +5,7 @@ import type { UnitOfMeasure } from '../api/settings';
 import type { QtyMode } from '../utils/qtyMode';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 export const UomCatalogue = () => {
   const [uoms, setUoms] = useState<UnitOfMeasure[]>([]);
@@ -15,10 +16,6 @@ export const UomCatalogue = () => {
   const [newName, setNewName] = useState('');
   const [newMode, setNewMode] = useState<QtyMode>('INTEGER');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchUoms();
-  }, []);
 
   const fetchUoms = async () => {
     try {
@@ -32,6 +29,10 @@ export const UomCatalogue = () => {
     }
   };
 
+  useEffect(() => {
+    fetchUoms();
+  }, []);
+
   const handleCreate = async () => {
     if (!newName.trim()) return;
     try {
@@ -42,7 +43,8 @@ export const UomCatalogue = () => {
       setNewName('');
       setNewMode('INTEGER');
       setIsCreating(false);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo crear la unidad');
     } finally {
       setIsSaving(false);
@@ -61,7 +63,8 @@ export const UomCatalogue = () => {
       setError(null);
       const updated = await updateUom(id, { default_qty_mode });
       setUoms((list) => list.map((u) => (u.id === id ? updated : u)));
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setUoms((list) =>
         list.map((u) =>
           u.id === id ? { ...u, default_qty_mode: prev.default_qty_mode } : u

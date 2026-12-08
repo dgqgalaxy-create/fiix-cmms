@@ -28,6 +28,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { PerformanceSettingsModal } from '../components/performance/PerformanceSettingsModal';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
+import { asApiError } from '../utils/apiError';
 
 const PERIODS = [
   { value: 7, label: '7 días' },
@@ -129,7 +130,8 @@ export function TeamPerformancePage() {
       ]);
       setConfig(settings.config);
       setReport(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo cargar el desempeño del equipo.');
     } finally {
       setLoading(false);

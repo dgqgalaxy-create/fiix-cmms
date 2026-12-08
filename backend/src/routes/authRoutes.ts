@@ -11,8 +11,10 @@ import {
 import { authenticate } from '../middlewares/authMiddleware';
 import { createRateLimiter } from '../middlewares/rateLimit';
 import { recordLoginEvent } from '../utils/loginEvents';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 /** Pista de credenciales iniciales (pública; solo visible en instalaciones nuevas). */
 router.get('/login-hint', getLoginHint);

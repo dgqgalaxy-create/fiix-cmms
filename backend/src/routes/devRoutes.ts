@@ -48,7 +48,9 @@ import {
   endImportJob,
   isImportJobActive,
 } from '../utils/maintenance';
+import { guardUuidParams } from '../middlewares/uuidParams';
 const router = express.Router();
+guardUuidParams(router);
 
 // Sesión JWT obligatoria: la contraseña maestra NO usa 401 (el interceptor del front cerraría sesión).
 router.use(authenticate);

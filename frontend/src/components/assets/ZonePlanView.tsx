@@ -4,6 +4,7 @@ import { getZones, type Zone } from '../../api/zones';
 import { getAssets, updateAsset, type Asset } from '../../api/assets';
 import api from '../../api/axios';
 import { mediaUrl } from '../../utils/mediaUrl';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   canManage: boolean;
@@ -59,7 +60,8 @@ export function ZonePlanView({ canManage, onOpenAsset }: Props) {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setZones((prev) => prev.map((item) => (item.id === zoneId ? { ...item, plan_image_url: data.plan_image_url } : item)));
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo subir el plano.');
     } finally {
       setUploading(false);
@@ -68,6 +70,18 @@ export function ZonePlanView({ canManage, onOpenAsset }: Props) {
 
 
   // Arrastre: al mover el puntero sobre el plano se actualiza la posición visual.
+  const savePosition = async (assetId: string, x: number, y: number) => {
+    setSavingId(assetId);
+    try {
+      await updateAsset(assetId, { plan_x: x, plan_y: y } as any);
+      setAssets((prev) => prev.map((asset) => (asset.id === assetId ? { ...asset, plan_x: x, plan_y: y } : asset)));
+    } catch {
+      setError('No se pudo guardar la posición.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   useEffect(() => {
     if (!dragId) return;
     const handleMove = (event: PointerEvent) => {
@@ -92,18 +106,6 @@ export function ZonePlanView({ canManage, onOpenAsset }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragId, assets]);
-
-  const savePosition = async (assetId: string, x: number, y: number) => {
-    setSavingId(assetId);
-    try {
-      await updateAsset(assetId, { plan_x: x, plan_y: y } as any);
-      setAssets((prev) => prev.map((asset) => (asset.id === assetId ? { ...asset, plan_x: x, plan_y: y } : asset)));
-    } catch {
-      setError('No se pudo guardar la posición.');
-    } finally {
-      setSavingId(null);
-    }
-  };
 
   if (loading) {
     return (

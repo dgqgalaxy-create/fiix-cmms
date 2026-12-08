@@ -3,6 +3,7 @@ import { Search, X, Download, AlertCircle, Loader2 } from 'lucide-react';
 import { searchImagesWeb } from '../../api/inventory';
 import api from '../../api/axios';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
+import { uniqueId } from '../../utils/uniqueId';
 
 interface ImageSearchModalProps {
   isOpen: boolean;
@@ -24,16 +25,6 @@ export const ImageSearchModal: React.FC<ImageSearchModalProps> = ({ isOpen, onCl
   const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen && initialQuery) {
-      setQuery(initialQuery);
-      handleSearch(initialQuery);
-    } else {
-      setResults([]);
-      setError(null);
-    }
-  }, [isOpen, initialQuery]);
-
   const handleSearch = async (searchQuery: string) => {
     if (!searchQuery.trim()) return;
     
@@ -45,12 +36,22 @@ export const ImageSearchModal: React.FC<ImageSearchModalProps> = ({ isOpen, onCl
       if (images.length === 0) {
         setError('No se encontraron imágenes para esta búsqueda.');
       }
-    } catch (err: any) {
+    } catch {
       setError('Error al buscar imágenes. Intenta con otra palabra.');
     } finally {
       setIsSearching(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && initialQuery) {
+      setQuery(initialQuery);
+      handleSearch(initialQuery);
+    } else {
+      setResults([]);
+      setError(null);
+    }
+  }, [isOpen, initialQuery]);
 
   const handleSelectImage = async (url: string) => {
     setIsDownloading(true);
@@ -68,7 +69,7 @@ export const ImageSearchModal: React.FC<ImageSearchModalProps> = ({ isOpen, onCl
       const contentTypeHeader = response.headers['content-type'];
       const contentType = (typeof contentTypeHeader === 'string' ? contentTypeHeader : 'image/jpeg');
       const extension = contentType.split('/')[1] || 'jpg';
-      const fileName = `web_image_${Date.now()}.${extension}`;
+      const fileName = `${uniqueId('web_image')}.${extension}`;
       
       const file = new File([blob], fileName, { type: contentType });
       

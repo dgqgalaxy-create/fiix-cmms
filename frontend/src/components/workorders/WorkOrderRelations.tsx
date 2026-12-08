@@ -7,6 +7,7 @@ import {
 } from '../../api/woRelations';
 import { formatWorkOrderFolio } from '../../utils/folio';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -110,7 +111,8 @@ export const WorkOrderRelations = ({
       setCancelDuplicate(true);
       setIsFormOpen(false);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo crear la relación.');
     } finally {
       setIsSaving(false);

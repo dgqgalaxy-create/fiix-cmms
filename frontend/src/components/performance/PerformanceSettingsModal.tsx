@@ -5,6 +5,7 @@ import { previewTeamPerformance, resetPerformanceSettings, savePerformanceSettin
 import { FieldHint } from '../common/FieldHint';
 import { useAuth } from '../../context/AuthContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { asApiError } from '../../utils/apiError';
 
 type Props = {
   isOpen: boolean;
@@ -143,7 +144,8 @@ export function PerformanceSettingsModal({ isOpen, onClose, config, onSaved, ini
       setPassword('');
       setSuccess('Parámetros guardados. El tablero se recalcula al cerrar.');
       onSaved(result.config);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const data = err?.response?.data;
       setError(data?.message || data?.error || 'No se pudieron guardar los parámetros.');
     } finally {
@@ -164,7 +166,8 @@ export function PerformanceSettingsModal({ isOpen, onClose, config, onSaved, ini
       setPassword('');
       setSuccess('Valores sugeridos restaurados.');
       onSaved(result.config);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const data = err?.response?.data;
       setError(data?.message || data?.error || 'No se pudieron restaurar los valores.');
     } finally {
@@ -178,7 +181,8 @@ export function PerformanceSettingsModal({ isOpen, onClose, config, onSaved, ini
     try {
       const report = await previewTeamPerformance(draft, { period: draft.period_days, compare: draft.compare });
       setPreview(report);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const data = err?.response?.data;
       setError(data?.message || data?.error || 'No se pudo previsualizar.');
     } finally {

@@ -10,8 +10,10 @@ import {
   updateWorkOrderCategory,
   deleteWorkOrderCategory,
 } from '../controllers/categoryController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

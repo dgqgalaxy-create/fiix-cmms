@@ -28,7 +28,7 @@ export function PlantClock({
   const prefs = getDateTimePreferences();
   const timeZone = prefs.time_zone || PLANT_TZ;
 
-  let time = '';
+  let time: string;
   try {
     time = new Intl.DateTimeFormat('es-MX', {
       timeZone,

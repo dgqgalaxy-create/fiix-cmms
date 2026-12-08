@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { getKits, createKit, updateKit, deleteKit, getKitAvailability, consumeKit } from '../controllers/kitController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

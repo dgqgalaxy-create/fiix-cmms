@@ -12,6 +12,7 @@ import {
   reopenCount,
   submitCount,
 } from '../controllers/inventoryCountController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 /**
  * Conteo físico de inventario. Los permisos finos viven en el controlador:
@@ -19,6 +20,7 @@ import {
  * persona asignada o tener MANAGE_INVENTORY.
  */
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

@@ -37,6 +37,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: las ventanas de código QR (mostrar, imprimir en lote, escanear) ya no fallan al abrirse y cerrarse varias veces.",
+    "Corrección: un enlace a una orden, equipo o artículo con identificador inválido responde «no encontrado» en lugar de un error del servidor.",
+    "Mejora interna: revisión automática de calidad del código antes de cada despliegue y componentes grandes divididos en piezas más pequeñas y probadas.",
     "Nuevo: sin señal, el técnico sigue viendo «Mis Órdenes» y el detalle de sus órdenes abiertas (con aviso de qué tan recientes son los datos). La app las descarga sola mientras hay conexión.",
     "Mejora: «Ver pendientes» describe cada cambio sin enviar en palabras (orden y acción), con «Abrir orden» y una explicación clara cuando otra persona cambió la orden.",
     "Corrección: «Salir» sin conexión ya no cierra después la sesión nueva al volver la red; la marca de «orden vista» ya no cuenta como cambio en espera.",

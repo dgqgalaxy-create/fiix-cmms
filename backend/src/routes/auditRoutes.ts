@@ -1,8 +1,10 @@
 import { Router, Response, NextFunction } from 'express';
 import { authenticate, type AuthRequest } from '../middlewares/authMiddleware';
 import { listAuditLogs, exportAuditLogs } from '../controllers/auditController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction): void => {
   if (req.user?.role !== 'ADMINISTRADOR') {

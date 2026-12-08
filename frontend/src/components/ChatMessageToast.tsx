@@ -5,6 +5,7 @@ import { socket } from '../api/socket';
 import { useAuth } from '../context/AuthContext';
 import type { ChatMessage, ChatReactionPayload } from '../api/chat';
 import { showIncomingChatSystemNotification, vibrateChatAlert, playChatNotifySound } from '../utils/chatNotify';
+import { useLatest } from '../hooks/useLatest';
 
 type ToastItem = {
   key: string;
@@ -42,10 +43,8 @@ export function ChatMessageToast() {
   const location = useLocation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const locationRef = useRef(location);
-  locationRef.current = location;
-  const myIdRef = useRef<string | undefined>(undefined);
-  myIdRef.current = user?.id || user?.userId;
+  const locationRef = useLatest(location);
+  const myIdRef = useLatest<string | undefined>(user?.id || user?.userId);
 
   const dismiss = (key: string) => {
     setToasts((prev) =>

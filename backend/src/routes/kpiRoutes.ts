@@ -14,8 +14,10 @@ import {
   updateResponseTimeZones,
 } from '../controllers/kpiController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

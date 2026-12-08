@@ -5,7 +5,8 @@
 # Si cualquier paso falla, el script termina con error y el despliegue NO se hace.
 #
 #   1. Backend:  dependencias, prisma generate, compilación (tsc) y pruebas unitarias.
-#   2. Frontend: dependencias, compilación (tsc -b), pruebas unitarias y build de producción.
+#   2. Frontend: dependencias, compilación (tsc -b), pruebas unitarias, lint (sin errores nuevos)
+#      y build de producción.
 #   3. Seguridad: npm audit de dependencias de producción (bloquea vulnerabilidades críticas).
 #   4. Opcional: pruebas de integración (CI_INTEGRATION=1; requieren PostgreSQL local).
 #
@@ -44,6 +45,8 @@ npx tsc -b
 ok "frontend compila"
 npm test --silent
 ok "pruebas unitarias del frontend"
+node scripts/lint-ratchet.mjs
+ok "lint sin errores nuevos (trinquete, ver docs/calidad-codigo.md)"
 npx vite build --logLevel warn
 ok "build de producción del frontend"
 

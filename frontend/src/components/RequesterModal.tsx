@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { createRequester, updateRequester } from '../api/requesters';
 import type { Requester } from '../api/requesters';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -59,7 +60,8 @@ export const RequesterModal = ({ isOpen, onClose, onSuccess, requester }: Props)
       
       onSuccess(payload.name);
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Ocurrió un error al guardar');
     } finally {
       setIsSubmitting(false);

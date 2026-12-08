@@ -13,8 +13,10 @@ import {
   markConversationRead,
   reactToMessage,
 } from '../controllers/chatController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

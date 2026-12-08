@@ -40,6 +40,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 type Tab = 'notes' | 'tasks' | 'avisos';
 
 function fromLocalInputValue(local: string): string | null {
@@ -131,7 +132,8 @@ export default function NotesPage() {
         setNotes(n);
         setTasks(t);
         await refreshUnreadAvisos();
-      } catch (err: any) {
+      } catch (caught) {
+        const err = asApiError(caught);
         console.error(err);
         setError(err?.response?.data?.error || 'No se pudo cargar notas/pendientes');
       } finally {
@@ -250,7 +252,8 @@ export default function NotesPage() {
       }
       resetTaskForm();
       await load(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo guardar el pendiente');
     } finally {
       setSaving(false);
@@ -290,7 +293,8 @@ export default function NotesPage() {
       setCompleteTask(null);
       setCompletionNote('');
       await load(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo completar');
     } finally {
       setSaving(false);

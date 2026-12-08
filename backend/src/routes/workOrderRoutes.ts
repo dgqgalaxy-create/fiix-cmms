@@ -36,8 +36,10 @@ import { updateWorkOrderEstimate } from '../controllers/workOrderEstimateControl
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
 import { verifyDevPasswordStrict } from '../middlewares/devPassword';
 import { upload } from '../middlewares/upload';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.get('/', authenticate, getWorkOrders);
 

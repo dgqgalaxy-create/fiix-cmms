@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { useLatest } from './useLatest';
 
 /**
  * Cierra la ventana/panel activo con la tecla Escape.
@@ -11,8 +12,7 @@ import { useEffect, useRef } from 'react';
 const escapeStack: symbol[] = [];
 
 export function useEscapeKey(onEscape: () => void, enabled = true): void {
-  const handlerRef = useRef(onEscape);
-  handlerRef.current = onEscape;
+  const handlerRef = useLatest(onEscape);
 
   useEffect(() => {
     if (!enabled) return;

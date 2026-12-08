@@ -12,8 +12,10 @@ import {
   updateRemedy
 } from '../controllers/rcaController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

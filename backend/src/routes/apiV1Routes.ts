@@ -2,8 +2,10 @@ import { Router } from 'express';
 import prisma from '../config/prisma';
 import { authenticateApiKey, requireScope } from '../middlewares/apiKeyAuth';
 import { emitWebhook } from '../services/webhookService';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticateApiKey);
 

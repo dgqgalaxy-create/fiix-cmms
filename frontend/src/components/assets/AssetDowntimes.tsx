@@ -9,6 +9,7 @@ import {
 import { formatDateTime } from '../../utils/dateUtils';
 import { useAuth } from '../../context/AuthContext';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 const minutesBetween = (start: string, end?: string | null) =>
   Math.max(0, ((end ? new Date(end) : new Date()).getTime() - new Date(start).getTime()) / 60000);
@@ -80,7 +81,8 @@ export const AssetDowntimes = ({ assetId, canManage }: { assetId: string; canMan
       setStartedAt(toLocalInput(new Date()));
       setIsFormOpen(false);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo registrar el paro.');
     } finally {
       setIsSaving(false);
@@ -105,7 +107,8 @@ export const AssetDowntimes = ({ assetId, canManage }: { assetId: string; canMan
     try {
       await deleteDowntime(stop.id);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar el paro.');
     } finally {
       setBusyId(null);

@@ -573,11 +573,10 @@ export const DeveloperOptions = () => {
 
     (async () => {
       try {
-        const setRes = await axios.get('/dev/settings', {
+        // Comprueba que la contraseña sigue siendo válida (la respuesta no se usa aquí).
+        await axios.get('/dev/settings', {
           headers: { 'x-dev-password': pwd },
         });
-        if (!cancelled && setRes.data) {
-        }
       } catch (e) {
         console.error('Error fetching settings', e);
       }

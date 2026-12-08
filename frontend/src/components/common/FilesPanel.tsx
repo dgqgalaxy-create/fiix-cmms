@@ -7,6 +7,7 @@ import { getDocuments, uploadDocument, deleteDocument, type DocumentItem } from 
 import { formatDateTime } from '../../utils/dateUtils';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
@@ -77,7 +78,8 @@ export const FilesPanel = ({
         asset_id: assetId,
       });
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo subir el archivo (PDF, Word, Excel, CSV, TXT o imagen, máx. 20 MB).');
     } finally {
       setIsUploading(false);

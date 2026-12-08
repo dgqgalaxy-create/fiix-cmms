@@ -7,6 +7,7 @@ import type { Item } from '../../api/inventory';
 import { getZones, type Zone } from '../../api/zones';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -85,7 +86,8 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
       }
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar el plan');
     } finally {
       setIsSubmitting(false);
@@ -102,7 +104,8 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
       await deleteMaintenancePlan(plan.id);
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar el plan');
       setIsSubmitting(false);
     }

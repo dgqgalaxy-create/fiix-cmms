@@ -18,5 +18,17 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Parámetros y variables que empiezan con «_» son intencionalmente no usados.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    },
+  },
+  {
+    // Cada contexto exporta su proveedor y su hook (useAuth, useTheme…): patrón estándar; solo
+    // afecta a la recarga en caliente durante el desarrollo.
+    files: ['src/context/**/*.tsx', 'src/i18n/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true, allowExportNames: ['useAuth', 'useMaintenance', 'useTheme', 'useI18n'] }],
+    },
   },
 ])

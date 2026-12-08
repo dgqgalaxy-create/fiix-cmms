@@ -2,8 +2,10 @@ import { Router } from 'express';
 import multer from 'multer';
 import { getTimeDebts, createTimeDebt, getRoster, assignPattern, getPatternHistory, removePattern, addException, removeException, importRosterCalendar } from '../controllers/rosterController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 router.use(authenticate);
 

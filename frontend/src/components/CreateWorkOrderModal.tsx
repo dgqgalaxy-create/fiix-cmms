@@ -12,6 +12,7 @@ import { RequesterModal } from './RequesterModal';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categories';
 import { useAuth } from '../context/AuthContext';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -49,14 +50,6 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-    if (isOpen) {
-      loadAssetsAndTechs();
-    }
-    }
-  }, [isOpen]);
-
   const loadAssetsAndTechs = async () => {
     try {
       setIsLoading(true);
@@ -78,12 +71,20 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setCategories(categoriesData.filter((c) => c.is_active));
       setAssetId('');
       setZoneId('');
-    } catch (err) {
+    } catch {
       setError('Error al cargar datos del formulario');
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+    if (isOpen) {
+      loadAssetsAndTechs();
+    }
+    }
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,7 +152,8 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setDueDate('');
       setEstimatedHours('');
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Ocurrió un error al crear la orden');
     } finally {
       setIsSubmitting(false);

@@ -8,6 +8,7 @@ import {
 } from '../api/woComments';
 import { socket } from '../api/socket';
 import { formatDateTime } from '../utils/dateUtils';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   workOrderId: string;
@@ -32,7 +33,8 @@ export function WorkOrderCommentsPanel({ workOrderId, isOpen, canWrite, onZoomIm
       setError(null);
       const data = await listWorkOrderComments(workOrderId);
       setComments(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudieron cargar los comentarios');
     } finally {
       setLoading(false);
@@ -79,7 +81,8 @@ export function WorkOrderCommentsPanel({ workOrderId, isOpen, canWrite, onZoomIm
       setBody('');
       setFile(null);
       if (fileRef.current) fileRef.current.value = '';
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo enviar');
     } finally {
       setSending(false);

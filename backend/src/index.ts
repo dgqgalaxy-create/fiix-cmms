@@ -203,6 +203,12 @@ app.use('/api/notes', notesRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/ai', aiRoutes);
 
+// Ruta de API inexistente (o id mal formado, ver uuidParams): JSON 404 en lugar de la página
+// HTML de Express, para que la app muestre «no encontrado» y no un error genérico.
+app.use('/api', (req: Request, res: Response) => {
+  res.status(404).json({ error: 'Recurso no encontrado' });
+});
+
 /** Errores de multer (tamaño / tipo) → 400 JSON legible */
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (!err) {

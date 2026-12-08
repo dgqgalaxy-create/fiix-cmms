@@ -125,14 +125,6 @@ export const RequestPortal = () => {
       .catch(() => { /* sin configuración se usa el formulario completo */ });
     return () => { cancelled = true; };
   }, []);
-  // Si el administrador quitó una opción, movemos el valor por defecto a la primera válida.
-  useEffect(() => {
-    if (!portalCfg) return;
-    setPriority((current) => (portalCfg.options.priorities.includes(current) ? current : portalCfg.options.priorities[0]));
-    setMaintenanceType((current) => (portalCfg.options.maintenance_types.includes(current) ? current : portalCfg.options.maintenance_types[0]));
-    setProductionGroup((current) => (portalCfg.options.production_groups.includes(current) ? current : portalCfg.options.production_groups[0]));
-  }, [portalCfg]);
-
   const [zones, setZones] = useState<Zone[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [requesters, setRequesters] = useState<string[]>([]);
@@ -146,6 +138,15 @@ export const RequestPortal = () => {
   const [requesterName, setRequesterName] = useState(saved?.requesterName ?? '');
   const [customRequester, setCustomRequester] = useState(saved?.customRequester ?? '');
   const [productionGroup, setProductionGroup] = useState(saved?.productionGroup ?? 'NA');
+
+  // Si el administrador quitó una opción, movemos el valor por defecto a la primera válida.
+  useEffect(() => {
+    if (!portalCfg) return;
+    setPriority((current) => (portalCfg.options.priorities.includes(current) ? current : portalCfg.options.priorities[0]));
+    setMaintenanceType((current) => (portalCfg.options.maintenance_types.includes(current) ? current : portalCfg.options.maintenance_types[0]));
+    setProductionGroup((current) => (portalCfg.options.production_groups.includes(current) ? current : portalCfg.options.production_groups[0]));
+  }, [portalCfg]);
+
   const [machineStopped, setMachineStopped] = useState(saved?.machineStopped ?? false);
   const [requestImage, setRequestImage] = useState<File | null>(null);
 

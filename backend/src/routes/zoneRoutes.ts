@@ -17,7 +17,9 @@ import {
   requireRole,
   requirePermission,
 } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 const router = Router();
+guardUuidParams(router);
 
 const planUploadDir = path.join(__dirname, '../../uploads/zones');
 const planUpload = createDiskUploader(planUploadDir, { maxFiles: 1 });

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
 import { useNavigate } from 'react-router-dom';
-import { X, Loader2, Save, Trash2, Ban, Clock, Package, GitBranch, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, ZoomIn, StickyNote, Boxes } from 'lucide-react';
+import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes } from 'lucide-react';
 import type { WorkOrder } from '../api/workOrders';
 import { getWorkOrderById } from '../api/workOrders';
 import { useAuth } from '../context/AuthContext';
@@ -26,7 +26,6 @@ import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/currency';
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
 import { InfoTip } from './common/InfoTip';
-import { qtyStep, isInvalidQty } from '../utils/qtyMode';
 import { WorkOrderCommentsPanel } from './WorkOrderCommentsPanel';
 import { WorkOrderTimeline } from './workorders/WorkOrderTimeline';
 import { ConsumeKitModal } from './workorders/ConsumeKitModal';
@@ -40,25 +39,11 @@ import { FilesPanel } from './common/FilesPanel';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
-
-const STATUS_LABELS: Record<string, string> = {
-  PENDIENTE: 'Pendiente',
-  EN_PROCESO: 'En Proceso',
-  EN_ESPERA: 'En Espera',
-  FINALIZADO: 'Finalizado',
-  ANULADO: 'Anulado',
-};
-
-const statusLabel = (status: string) => STATUS_LABELS[status] || status.replace(/_/g, ' ');
-
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
+import { WorkOrderPartsPicker, type UsedItem } from './workOrderDetail/WorkOrderPartsPicker';
+import { EvidenceThumb } from './workOrderDetail/EvidenceThumb';
+import { WorkOrderRcaSection, type RcaProblem } from './workOrderDetail/WorkOrderRcaSection';
+import { statusLabel, initialsOf, workedTimeLabel, pausedTimeLabel } from './workOrderDetail/workOrderTime';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   workOrder: WorkOrder | null;
@@ -75,35 +60,6 @@ interface Props {
   /** Coloca el foco en cerrar al abrir como ventana superpuesta. */
   autoFocusClose?: boolean;
 }
-
-const EvidenceThumb = ({
-  src,
-  alt,
-  label,
-  onZoom,
-}: {
-  src: string;
-  alt: string;
-  label: string;
-  onZoom: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onZoom}
-    className="group relative block w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-    title="Ampliar"
-  >
-    <div className="aspect-[4/3] w-full">
-      <img src={src} alt={alt} className="h-full w-full object-cover" />
-    </div>
-    <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white text-left">
-      {label}
-    </span>
-    <span className="absolute top-2 right-2 rounded-full bg-black/50 p-1.5 text-white opacity-80 group-hover:opacity-100">
-      <ZoomIn size={14} />
-    </span>
-  </button>
-);
 
 export const WorkOrderDetailModal = ({
   workOrder,
@@ -196,13 +152,9 @@ export const WorkOrderDetailModal = ({
   const [showAssignList, setShowAssignList] = useState(false);
 
   const [inventoryItems, setInventoryItems] = useState<Item[]>([]);
-  const [usedItems, setUsedItems] = useState<{item_id: string, name: string, amount: number, uom: string, max_stock: number, qty_mode?: string}[]>([]);
-  const [selectedItemToAdd, setSelectedItemToAdd] = useState<string>('');
-  const [itemSearchText, setItemSearchText] = useState<string>('');
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [amountToAdd, setAmountToAdd] = useState<string>('');
+  const [usedItems, setUsedItems] = useState<UsedItem[]>([]);
 
-  const [rcaTree, setRcaTree] = useState<any[]>([]);
+  const [rcaTree, setRcaTree] = useState<RcaProblem[]>([]);
   const [failureProblemId, setFailureProblemId] = useState<string>('');
   const [failureCauseId, setFailureCauseId] = useState<string>('');
   const [failureRemedyId, setFailureRemedyId] = useState<string>('');
@@ -278,9 +230,6 @@ export const WorkOrderDetailModal = ({
     setBeforeImage(null);
     setAfterImage(null);
     setUsedItems([]);
-    setItemSearchText('');
-    setSelectedItemToAdd('');
-    setAmountToAdd('');
     setError('');
   }, [workOrder?.id]);
 
@@ -438,49 +387,13 @@ export const WorkOrderDetailModal = ({
     try {
       setIsSubmitting(true);
       await generateWorkOrderPDF(workOrder);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       console.error("Error generating PDF:", err);
       setError(`Ocurrió un error al generar el PDF: ${err.message || String(err)}`);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const getDuration = () => {
-    let diffMs = 0;
-
-    if (workOrder.accumulated_time_ms) {
-      diffMs += workOrder.accumulated_time_ms;
-    }
-
-    if (workOrder.status === 'EN_PROCESO' && workOrder.last_resumed_at) {
-       diffMs += new Date().getTime() - new Date(workOrder.last_resumed_at).getTime();
-    }
-
-    if (diffMs === 0 && workOrder.started_at && workOrder.completed_at) {
-      diffMs = new Date(workOrder.completed_at).getTime() - new Date(workOrder.started_at).getTime();
-    }
-
-    if (diffMs <= 0) return '0 min';
-    const minutes = Math.floor(diffMs / 60000);
-    const hours = Math.floor(minutes / 60);
-    const remainingMins = minutes % 60;
-    if (hours > 0) return `${hours}h ${remainingMins}m`;
-    return `${minutes}m`;
-  };
-
-  const getPausedTime = () => {
-    if (!workOrder.started_at || !workOrder.completed_at || !workOrder.accumulated_time_ms) return null;
-    const grossMs = new Date(workOrder.completed_at).getTime() - new Date(workOrder.started_at).getTime();
-    const pausedMs = grossMs - workOrder.accumulated_time_ms;
-
-    if (pausedMs <= 60000) return null;
-
-    const minutes = Math.floor(pausedMs / 60000);
-    const hours = Math.floor(minutes / 60);
-    const remainingMins = minutes % 60;
-    if (hours > 0) return `${hours}h ${remainingMins}m`;
-    return `${minutes}m`;
   };
 
   let finalStatus = status;
@@ -629,7 +542,8 @@ export const WorkOrderDetailModal = ({
         );
       }
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       console.error("Error in handleSubmit:", err);
       if (err.response?.status === 409) {
         try {
@@ -660,7 +574,8 @@ export const WorkOrderDetailModal = ({
     try {
       await onUpdate(workOrder.id, { status: 'ANULADO', resolution_notes: reason.trim() });
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al anular la orden');
     } finally {
       setIsSubmitting(false);
@@ -674,7 +589,8 @@ export const WorkOrderDetailModal = ({
     try {
       await onJoin(workOrder.id);
       // El padre refresca la OT abierta; no cerramos para que pueda operar de inmediato.
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al unirse a la orden');
     } finally {
       setIsSubmitting(false);
@@ -705,10 +621,10 @@ export const WorkOrderDetailModal = ({
             </div>
             <div className="flex flex-wrap gap-2 sm:gap-4 items-center mt-1.5">
               <p className="text-sm text-slate-500 dark:text-slate-400">Orden Creada el {formatDate(workOrder.created_at)}</p>
-              {workOrder.status === 'FINALIZADO' && getDuration() && (
+              {workOrder.status === 'FINALIZADO' && workedTimeLabel(workOrder) && (
                 <div className="flex items-center gap-1 text-sm text-emerald-800 dark:text-emerald-300 bg-blue-50 px-2 py-0.5 rounded-md font-medium border border-blue-100">
                   <Clock size={14} />
-                  <span>Ejecución: {getDuration()}</span>
+                  <span>Ejecución: {workedTimeLabel(workOrder)}</span>
                 </div>
               )}
               {workOrder.status === 'ANULADO' && (
@@ -822,12 +738,12 @@ export const WorkOrderDetailModal = ({
                   </div>
                   <div className="col-span-2 mt-1">
                     <span className="text-slate-500 dark:text-slate-400 block text-xs">Tiempo Neto Trabajado:</span>
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300">{getDuration()}</span>
+                    <span className="font-bold text-emerald-800 dark:text-emerald-300">{workedTimeLabel(workOrder)}</span>
                   </div>
-                  {getPausedTime() && (
+                  {pausedTimeLabel(workOrder) && (
                     <div className="col-span-2">
                       <span className="text-slate-500 dark:text-slate-400 block text-xs">Tiempo en Pausa (Espera):</span>
-                      <span className="font-medium text-amber-600">{getPausedTime()}</span>
+                      <span className="font-medium text-amber-600">{pausedTimeLabel(workOrder)}</span>
                     </div>
                   )}
                 </div>
@@ -1182,92 +1098,21 @@ export const WorkOrderDetailModal = ({
                     />
 
                     {showRcaSection && (
-                      <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900 rounded-xl">
-                        <label className="block text-sm font-bold text-orange-800 dark:text-orange-200 mb-1 flex items-center gap-2">
-                          <GitBranch size={16} /> Árbol de Fallas (RCA) — opcional
-                        </label>
-                        {!isReadOnly ? (
-                          <>
-                        <p className="text-xs text-orange-700/80 dark:text-orange-300/80 mb-3">
-                          Puedes dejarlo vacío y guardar igual. Úsalo solo si el problema/causa/solución ya existen en el catálogo.
-                        </p>
-                        <div className="space-y-3">
-                          <div>
-                            <span className="text-xs font-semibold text-orange-700 dark:text-orange-300 block mb-1">Problema Encontrado</span>
-                            <SearchableSelect
-                              value={failureProblemId}
-                              onChange={(v) => {
-                                setFailureProblemId(v);
-                                setFailureCauseId('');
-                                setFailureRemedyId('');
-                              }}
-                              options={rcaTree.map((p) => ({ value: p.id, label: p.name }))}
-                              allowEmpty
-                              emptyLabel="Sin registrar / no aplica..."
-                              placeholder="Buscar problema…"
-                              inputClassName="w-full px-3 py-2 pr-8 border border-orange-200 dark:border-orange-800 rounded-lg text-sm bg-white dark:bg-slate-900"
-                            />
-                          </div>
-
-                          {failureProblemId && (
-                            <div className="animate-in fade-in duration-200">
-                              <span className="text-xs font-semibold text-orange-700 dark:text-orange-300 block mb-1">Causa Raíz</span>
-                              <SearchableSelect
-                                value={failureCauseId}
-                                onChange={(v) => {
-                                  setFailureCauseId(v);
-                                  setFailureRemedyId('');
-                                }}
-                                options={(rcaTree.find((p) => p.id === failureProblemId)?.causes ?? []).map((c: any) => ({
-                                  value: c.id,
-                                  label: c.name,
-                                }))}
-                                allowEmpty
-                                emptyLabel="Selecciona la Causa..."
-                                placeholder="Buscar causa…"
-                                inputClassName="w-full px-3 py-2 pr-8 border border-orange-200 dark:border-orange-800 rounded-lg text-sm bg-white dark:bg-slate-900"
-                              />
-                            </div>
-                          )}
-
-                          {failureCauseId && (
-                            <div className="animate-in fade-in duration-200">
-                              <span className="text-xs font-semibold text-orange-700 dark:text-orange-300 block mb-1">Solución / Acción Tomada</span>
-                              <SearchableSelect
-                                value={failureRemedyId}
-                                onChange={setFailureRemedyId}
-                                options={(
-                                  rcaTree
-                                    .find((p) => p.id === failureProblemId)
-                                    ?.causes?.find((c: any) => c.id === failureCauseId)
-                                    ?.remedies ?? []
-                                ).map((r: any) => ({
-                                  value: r.id,
-                                  label: r.name,
-                                }))}
-                                allowEmpty
-                                emptyLabel="Selecciona la Solución..."
-                                placeholder="Buscar solución…"
-                                inputClassName="w-full px-3 py-2 pr-8 border border-orange-200 dark:border-orange-800 rounded-lg text-sm bg-white dark:bg-slate-900"
-                              />
-                            </div>
-                          )}
-                        </div>
-                          </>
-                        ) : (
-                          <div className="mt-2 space-y-1.5 text-sm text-orange-900 dark:text-orange-100">
-                            {(displayWO as any).failure_problem || (displayWO as any).failure_cause || (displayWO as any).failure_remedy ? (
-                              <>
-                                <p><span className="font-semibold">Problema:</span> {(displayWO as any).failure_problem?.name || '—'}</p>
-                                <p><span className="font-semibold">Causa:</span> {(displayWO as any).failure_cause?.name || '—'}</p>
-                                <p><span className="font-semibold">Solución:</span> {(displayWO as any).failure_remedy?.name || '—'}</p>
-                              </>
-                            ) : (
-                              <p className="text-orange-700/80 dark:text-orange-300/80 italic">Sin RCA registrado (opcional).</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                      <WorkOrderRcaSection
+                        tree={rcaTree}
+                        value={{ problemId: failureProblemId, causeId: failureCauseId, remedyId: failureRemedyId }}
+                        onChange={(next) => {
+                          setFailureProblemId(next.problemId);
+                          setFailureCauseId(next.causeId);
+                          setFailureRemedyId(next.remedyId);
+                        }}
+                        readOnly={isReadOnly}
+                        recorded={{
+                          problem: (displayWO as { failure_problem?: { name: string } | null }).failure_problem,
+                          cause: (displayWO as { failure_cause?: { name: string } | null }).failure_cause,
+                          remedy: (displayWO as { failure_remedy?: { name: string } | null }).failure_remedy,
+                        }}
+                      />
                     )}
 
                     {isClosed && workOrder.status === 'FINALIZADO' && (
@@ -1311,149 +1156,17 @@ export const WorkOrderDetailModal = ({
                     {!isReadOnly && (
                       <div className="mt-4 space-y-6">
                         {/* SECCION DE REPUESTOS */}
-                        <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl">
-                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <label className="flex items-center gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                              <Package size={16} /> Repuestos a descontar del almacén
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setKitNotice(null);
-                                setIsKitModalOpen(true);
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
-                              title="Descuenta de una vez todos los repuestos de un kit y los liga a esta orden"
-                            >
-                              <Boxes size={14} /> Consumir kit
-                            </button>
-                          </div>
-                          {kitNotice && (
-                            <p className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
-                              {kitNotice}
-                            </p>
-                          )}
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                            Al finalizar, se descontará el stock y el costo quedará ligado a esta OT.
-                          </p>
-
-                          <div className="flex flex-col sm:flex-row gap-2 mb-4">
-                            <div className="flex-1 relative">
-                              <input
-                                type="text"
-                                className="w-full px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
-                                placeholder="Teclea para buscar repuesto..."
-                                value={itemSearchText}
-                                onChange={(e) => {
-                                  setItemSearchText(e.target.value);
-                                  setShowDropdown(true);
-                                  setSelectedItemToAdd('');
-                                }}
-                                onFocus={() => setShowDropdown(true)}
-                                onBlur={() => setShowDropdown(false)}
-                              />
-                              {showDropdown && (
-                                <ul className="absolute z-50 w-full bg-white dark:bg-slate-900 border border-blue-200 rounded-lg shadow-lg mt-1 max-h-48 overflow-y-auto text-xs divide-y divide-slate-100">
-                                  {inventoryItems
-                                    .filter(i => i.is_active && `${i.internal_code} ${i.name}`.toLowerCase().includes(itemSearchText.toLowerCase()))
-                                    .map(item => (
-                                      <li
-                                        key={item.id}
-                                        className="px-3 py-2.5 hover:bg-blue-50 dark:hover:bg-slate-800 cursor-pointer text-slate-700 dark:text-slate-200 transition-colors"
-                                        onMouseDown={(e) => e.preventDefault()}
-                                        onClick={() => {
-                                          setSelectedItemToAdd(item.id);
-                                          setItemSearchText(`${item.internal_code} - ${item.name} (Stock: ${item.stock} ${item.uom})`);
-                                          setShowDropdown(false);
-                                        }}
-                                      >
-                                        <span className="font-semibold text-slate-900 dark:text-slate-100">{item.internal_code}</span> - {item.name} <span className="text-slate-400 font-medium ml-1">(Stock: {item.stock} {item.uom})</span>
-                                      </li>
-                                    ))
-                                  }
-                                  {inventoryItems.filter(i => i.is_active && `${i.internal_code} ${i.name}`.toLowerCase().includes(itemSearchText.toLowerCase())).length === 0 && (
-                                    <li className="px-3 py-3 text-slate-400 text-center italic">No hay resultados</li>
-                                  )}
-                                </ul>
-                              )}
-                            </div>
-                            <input
-                              type="number"
-                              step={qtyStep(inventoryItems.find((i) => i.id === selectedItemToAdd)?.qty_mode)}
-                              min="0.01"
-                              placeholder="Cant."
-                              className="w-full sm:w-24 px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white dark:bg-slate-900"
-                              value={amountToAdd}
-                              onChange={(e) => {
-                                const raw = e.target.value;
-                                if (raw === '' || raw === '.') {
-                                  setAmountToAdd(raw);
-                                  return;
-                                }
-                                const n = parseFloat(raw);
-                                if (!Number.isFinite(n) || n < 0) {
-                                  setAmountToAdd('');
-                                  return;
-                                }
-                                setAmountToAdd(raw);
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!selectedItemToAdd || !amountToAdd) return;
-                                const itemObj = inventoryItems.find(i => i.id === selectedItemToAdd);
-                                if (!itemObj) return;
-                                const qty = parseFloat(amountToAdd);
-                                const qtyErr = isInvalidQty(qty, itemObj.qty_mode);
-                                if (qtyErr) {
-                                  notify(qtyErr);
-                                  return;
-                                }
-                                if (qty > itemObj.stock) {
-                                  notify(`No hay suficiente stock. Stock actual: ${itemObj.stock}`);
-                                  return;
-                                }
-                                setUsedItems([...usedItems, {
-                                  item_id: itemObj.id,
-                                  name: itemObj.name,
-                                  amount: qty,
-                                  uom: itemObj.uom,
-                                  max_stock: itemObj.stock,
-                                  qty_mode: itemObj.qty_mode,
-                                }]);
-                                setSelectedItemToAdd('');
-                                setItemSearchText('');
-                                setAmountToAdd('');
-                              }}
-                              className="px-4 py-2 bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950 rounded-lg text-sm font-medium hover:bg-emerald-700 dark:hover:bg-emerald-400 transition-colors shrink-0"
-                            >
-                              Agregar
-                            </button>
-                          </div>
-
-                          {usedItems.length > 0 && (
-                            <div className="bg-white dark:bg-slate-900 rounded-lg border border-blue-100 overflow-hidden">
-                              <ul className="divide-y divide-blue-50">
-                                {usedItems.map((item, idx) => (
-                                  <li key={idx} className="px-4 py-2.5 flex justify-between items-center text-sm">
-                                    <span className="font-medium text-slate-700 dark:text-slate-200">{item.name}</span>
-                                    <div className="flex items-center gap-3">
-                                      <span className="text-slate-500 dark:text-slate-400">{item.amount} {item.uom}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => setUsedItems(usedItems.filter((_, i) => i !== idx))}
-                                        className="text-red-500 hover:text-red-700 p-1"
-                                      >
-                                        <X size={14} />
-                                      </button>
-                                    </div>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
+                        <WorkOrderPartsPicker
+                          key={workOrder.id}
+                          inventoryItems={inventoryItems}
+                          usedItems={usedItems}
+                          onUsedItemsChange={setUsedItems}
+                          kitNotice={kitNotice}
+                          onOpenKit={() => {
+                            setKitNotice(null);
+                            setIsKitModalOpen(true);
+                          }}
+                        />
 
                         <div className="p-4 bg-emerald-100/50 border border-emerald-200 rounded-xl space-y-4">
                           <div>

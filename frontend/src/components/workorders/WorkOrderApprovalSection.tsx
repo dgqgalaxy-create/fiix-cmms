@@ -7,6 +7,7 @@ import {
   type ApprovalHistoryRow,
 } from '../../api/approvals';
 import { useAuth } from '../../context/AuthContext';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   workOrderId: string;
@@ -63,7 +64,8 @@ export function WorkOrderApprovalSection({ workOrderId, approvalStatus, isOpen =
       setComment('');
       await load();
       onDecided?.();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo registrar la decisión.');
     } finally {
       setBusy(false);

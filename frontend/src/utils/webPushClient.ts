@@ -1,4 +1,5 @@
 import { getVapidPublicKey, subscribePush, unsubscribePush, getPushStatus } from '../api/notifications';
+import { asApiError } from './apiError';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -80,7 +81,8 @@ export async function enableDevicePush(): Promise<{ ok: true } | { ok: false; er
 
     await subscribePush(sub.toJSON(), navigator.userAgent);
     return { ok: true };
-  } catch (err: any) {
+  } catch (caught) {
+    const err = asApiError(caught);
     console.error(err);
     return { ok: false, error: err?.response?.data?.error || err?.message || 'Error al suscribir push' };
   }
@@ -100,7 +102,8 @@ export async function disableDevicePush(): Promise<{ ok: true } | { ok: false; e
       await unsubscribePush().catch(() => {});
     }
     return { ok: true };
-  } catch (err: any) {
+  } catch (caught) {
+    const err = asApiError(caught);
     return { ok: false, error: err?.message || 'Error al desactivar push' };
   }
 }

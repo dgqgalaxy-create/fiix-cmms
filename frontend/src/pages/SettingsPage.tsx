@@ -25,6 +25,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { canUseTechnicianMobileUi, isTechnicianMobileUiPrefOn } from '../hooks/useTechnicianMobileShell';
 import { DevicePushToggle } from '../components/DevicePushToggle';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 type SlaPriorityKey = 'URGENTE' | 'NORMAL' | 'BAJO';
 
@@ -459,7 +460,8 @@ export const SettingsPage = () => {
       setRuleCritical(false);
       setRules(await getApprovalRules());
       setRuleMsg('Regla creada.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setRuleMsg(err?.response?.data?.error || 'No se pudo crear la regla.');
     } finally {
       setIntBusy(false);
@@ -498,7 +500,8 @@ export const SettingsPage = () => {
       setNewKeyName('');
       setApiKeys(await getApiKeys());
       setIntMsg('Llave creada. Cópiala ahora: no se volverá a mostrar.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setIntMsg(err?.response?.data?.error || 'No se pudo crear la llave.');
     } finally {
       setIntBusy(false);
@@ -528,7 +531,8 @@ export const SettingsPage = () => {
       setHookUrl('');
       setWebhooks(await getWebhooks());
       setIntMsg('Webhook creado.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setIntMsg(err?.response?.data?.error || 'No se pudo crear el webhook.');
     } finally {
       setIntBusy(false);
@@ -590,7 +594,8 @@ export const SettingsPage = () => {
       setCfRequired(false);
       setCfFields(await getCustomFields(cfEntity));
       setCfMsg('Campo creado.');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setCfMsg(err?.response?.data?.error || 'No se pudo crear el campo.');
     } finally {
       setCfBusy(false);

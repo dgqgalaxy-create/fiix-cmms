@@ -17,6 +17,7 @@ import { mediaUrl } from '../../utils/mediaUrl';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { useAuth } from '../../context/AuthContext';
 import { notify, confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 type DateFilter = 'all' | 'this_week' | 'last_week' | 'this_month' | 'last_3_months';
 
@@ -334,7 +335,8 @@ export const ItemModal = ({
 
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar el repuesto');
     } finally {
       setIsSubmitting(false);
@@ -352,7 +354,8 @@ export const ItemModal = ({
       await deleteItem(item.id);
       onSaved();
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       const data = err?.response?.data;
       if (data?.code === 'HAS_MOVEMENTS') {
         const n = data.movementsCount ?? 0;
@@ -364,7 +367,8 @@ export const ItemModal = ({
           await deleteItem(item.id, true);
           onSaved();
           onClose();
-        } catch (err2: any) {
+        } catch (caught) {
+          const err2 = asApiError(caught);
           notify(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
         }
         return;

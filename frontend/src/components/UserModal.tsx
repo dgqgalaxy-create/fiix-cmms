@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getRoles, type RoleDefinition } from '../api/roles';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   user: User | null;
@@ -92,7 +93,8 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
 
       await onSubmit(data);
       onClose();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al guardar usuario');
     } finally {
       setIsSubmitting(false);
@@ -110,7 +112,8 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
       try {
         await onDelete(user.id);
         onClose();
-      } catch (err: any) {
+      } catch (caught) {
+        const err = asApiError(caught);
         setError(err.response?.data?.error || 'Error al eliminar usuario');
       } finally {
         setIsSubmitting(false);

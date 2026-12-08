@@ -3,8 +3,10 @@ import path from 'path';
 import { getDocuments, getDocumentFolders, createDocumentFolder, renameDocumentFolder, deleteDocumentFolder, uploadDocument, deleteDocument } from '../controllers/inventoryController';
 import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
 import { createDocumentUploader } from '../middlewares/upload';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const documentsDir = path.join(__dirname, '../../uploads/documents');
 const upload = createDocumentUploader(documentsDir, 1);

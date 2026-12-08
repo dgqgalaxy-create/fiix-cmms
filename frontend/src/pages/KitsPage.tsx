@@ -10,6 +10,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 interface DraftItem {
   item_id: string;
   quantity: number;
@@ -168,7 +169,8 @@ export default function KitsPage() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1600);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo guardar el kit.');
     } finally {
       setSaving(false);
@@ -180,7 +182,8 @@ export default function KitsPage() {
     try {
       await deleteKit(kit.id);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar el kit.');
     }
   };
@@ -221,7 +224,8 @@ export default function KitsPage() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1600);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setConsumeError(err?.response?.data?.error || 'No se pudo consumir el kit.');
     } finally {
       setConsuming(false);

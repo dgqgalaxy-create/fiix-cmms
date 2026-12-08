@@ -9,6 +9,7 @@ import { es } from 'date-fns/locale';
 import { getPatternHistory, assignPattern, removePattern, type TechnicianPattern } from '../api/roster';
 import type { User } from '../api/users';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const shortLabel = (type: string) =>
   type === 'MIXTO' ? 'Mixto' : type === '4X4_FIJO' ? '4x4 fijo' : type === '4X4_ROTATORIO' ? '4x4 rotatorio' : type;
@@ -75,7 +76,8 @@ export const PersonnelShiftModal = ({
       await assignPattern({ user_id: user.id, pattern_type: patternType, start_date: startDate });
       await load();
       onSaved();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo programar el turno.');
     } finally {
       setIsSaving(false);
@@ -88,7 +90,8 @@ export const PersonnelShiftModal = ({
       await removePattern(user.id);
       await load();
       onSaved();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo quitar el turno.');
     }
   };

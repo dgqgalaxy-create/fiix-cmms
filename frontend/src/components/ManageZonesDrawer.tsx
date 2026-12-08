@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 interface Props {
   isOpen: boolean;
@@ -88,7 +89,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       setNewZoneName('');
       setNewZoneHasSections(true);
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al crear la zona');
     } finally {
       setIsSubmitting(false);
@@ -102,7 +104,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       await updateZone(zone.id, { name: renameZoneValue.trim() });
       setRenamingZoneId(null);
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al renombrar la zona');
     }
   };
@@ -113,7 +116,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       setError('');
       await updateZone(zone.id, { has_sections });
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al actualizar la zona');
     }
   };
@@ -127,7 +131,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       setError('');
       await deleteZone(zone.id);
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar la zona');
     }
   };
@@ -140,7 +145,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       await createZoneSection(zoneId, name);
       setSectionDraft((prev) => ({ ...prev, [zoneId]: '' }));
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al crear la sección');
     }
   };
@@ -152,7 +158,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       await updateZoneSection(sectionId, renameSectionValue.trim());
       setRenamingSectionId(null);
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al renombrar la sección');
     }
   };
@@ -164,7 +171,8 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
       setError('');
       await deleteZoneSection(sectionId);
       await fetchZones(true);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al eliminar la sección');
     }
   };

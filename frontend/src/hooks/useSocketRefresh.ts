@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { socket } from '../api/socket';
+import { useLatest } from './useLatest';
 
 /**
  * Escucha uno o varios eventos de socket y ejecuta refetch en background.
@@ -11,8 +12,7 @@ export function useSocketRefresh(
   enabled = true,
   debounceMs = 400
 ) {
-  const refetchRef = useRef(refetch);
-  refetchRef.current = refetch;
+  const refetchRef = useLatest(refetch);
 
   useEffect(() => {
     if (!enabled) return;

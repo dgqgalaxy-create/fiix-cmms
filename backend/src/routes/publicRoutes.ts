@@ -11,8 +11,10 @@ import prisma from '../config/prisma';
 import { isFeatureEnabled } from '../utils/features';
 import { mergePortalConfig, portalOptionsForClient } from '../utils/portalConfig';
 import { getPublicLanguage } from '../controllers/settingsController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 /** Portal público: frena spam de solicitudes y scraping agresivo. */
 const publicPostLimiter = createRateLimiter({

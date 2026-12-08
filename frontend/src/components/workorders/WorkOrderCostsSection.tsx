@@ -5,6 +5,7 @@ import {
   type CostCategory, type WorkOrderCost,
 } from '../../api/workOrderCosts';
 import { confirmAction } from '../../utils/feedback';
+import { asApiError } from '../../utils/apiError';
 
 interface Props {
   workOrderId: string;
@@ -76,7 +77,8 @@ export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite }: 
       setNewCategory('');
       setOpen(false);
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo guardar el costo.');
     } finally {
       setSaving(false);

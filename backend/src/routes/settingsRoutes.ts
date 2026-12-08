@@ -1,8 +1,10 @@
 ﻿import { Router } from 'express';
 import { getSettings, updateSettings, getFeatures, getDateTimePreferences, getUoms, createUom, updateUom, deleteUom } from '../controllers/settingsController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 // Lectura/escritura de ajustes globales del sistema: solo Administrador.
 router.get('/', authenticate, requirePermission('MANAGE_SETTINGS'), getSettings);

@@ -19,6 +19,9 @@ interface Props {
 export const BulkQRPrintModal: React.FC<Props> = ({ isOpen, onClose, items, sheetTitle = 'Etiquetas QR' }) => {
   const printRef = useRef<HTMLDivElement>(null);
 
+  // El hook va antes del «return null»: los hooks se llaman siempre en el mismo orden.
+  const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -67,7 +70,6 @@ export const BulkQRPrintModal: React.FC<Props> = ({ isOpen, onClose, items, shee
     printWindow.document.close();
   };
 
-  const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
   return (
     <div className={`${closing ? 'dialog-closing' : 'animate-in fade-in duration-150'} fixed inset-0 z-50 flex items-center justify-center p-4`}>
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={requestClose} />

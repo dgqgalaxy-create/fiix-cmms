@@ -37,16 +37,6 @@ export const ChecklistCatalogue = () => {
   const [columnMax, setColumnMax] = useState(12);
   const [isSavingColumns, setIsSavingColumns] = useState(false);
 
-  useEffect(() => {
-    fetchActivities();
-    fetchConfig();
-  }, []);
-
-  useSocketRefresh('refresh_checklists', () => {
-    void fetchActivities(true);
-    void fetchConfig();
-  });
-
   const fetchConfig = async () => {
     try {
       const config = await getChecklistConfig();
@@ -86,6 +76,16 @@ export const ChecklistCatalogue = () => {
       if (!background) setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchActivities();
+    fetchConfig();
+  }, []);
+
+  useSocketRefresh('refresh_checklists', () => {
+    void fetchActivities(true);
+    void fetchConfig();
+  });
 
   const handleCreate = async () => {
     if (!newName.trim()) return;

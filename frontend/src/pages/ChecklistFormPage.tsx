@@ -52,6 +52,7 @@ import {
   type ChecklistMissingItem,
 } from '../utils/checklistValidation';
 import { notify, confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 
 const PRINT_BLOCKED_MSG =
   'Solo se puede imprimir cuando el checklist ya está enviado/firmado (o revisado).';
@@ -296,7 +297,8 @@ export default function ChecklistFormPage() {
       const transfer = await transferChecklist(id, selectedTransferUserId);
       setChecklist((prev) => (prev ? { ...prev, pending_transfer: transfer } : prev));
       setIsTransferModalOpen(false);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       setTransferError(error?.response?.data?.error || 'No se pudo iniciar el traspaso.');
     } finally {
       setTransferSaving(false);
@@ -313,7 +315,8 @@ export default function ChecklistFormPage() {
       setTransferActionBusy(true);
       const data = await acceptChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo aceptar el traspaso.');
       await fetchChecklist(id);
     } finally {
@@ -332,7 +335,8 @@ export default function ChecklistFormPage() {
       setTransferActionBusy(true);
       const data = await rejectChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo rechazar el traspaso.');
       await fetchChecklist(id);
     } finally {
@@ -351,7 +355,8 @@ export default function ChecklistFormPage() {
       setTransferActionBusy(true);
       const data = await cancelChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo cancelar el traspaso.');
       await fetchChecklist(id);
     } finally {
@@ -373,7 +378,8 @@ export default function ChecklistFormPage() {
       const data = await assignChecklistTechnician(id, selectedAssignUserId);
       setChecklist(data);
       setSelectedAssignUserId(null);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo asignar el técnico.');
       await fetchChecklist(id);
     } finally {
@@ -394,7 +400,8 @@ export default function ChecklistFormPage() {
       setContinuationBusy(true);
       const request = await requestChecklistContinuation(id);
       setChecklist((prev) => (prev ? { ...prev, pending_continuation: request } : prev));
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo enviar la solicitud.');
       await fetchChecklist(id);
     } finally {
@@ -412,7 +419,8 @@ export default function ChecklistFormPage() {
       setContinuationBusy(true);
       const data = await approveChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo aprobar la continuación.');
       await fetchChecklist(id);
     } finally {
@@ -431,7 +439,8 @@ export default function ChecklistFormPage() {
       setContinuationBusy(true);
       const data = await rejectChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo rechazar la solicitud.');
       await fetchChecklist(id);
     } finally {
@@ -450,7 +459,8 @@ export default function ChecklistFormPage() {
       setContinuationBusy(true);
       const data = await cancelChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       notify(error?.response?.data?.error || 'No se pudo cancelar la solicitud.');
       await fetchChecklist(id);
     } finally {
@@ -464,7 +474,8 @@ export default function ChecklistFormPage() {
       setIsStarting(true);
       const data = await startChecklist(id);
       setChecklist(data);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Error iniciando checklist', error);
       notify(error?.response?.data?.error || 'No se pudo iniciar el checklist.');
       if (id) await fetchChecklist(id);
@@ -564,7 +575,8 @@ export default function ChecklistFormPage() {
         return;
       }
       await fetchChecklist(id);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Error enviando checklist', error);
       if (error?.isOfflineHandled) {
         notify(

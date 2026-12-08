@@ -27,9 +27,10 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react';
-import { PageLoadError, isLikelyServerUnreachable } from '../components/PageLoadState';
+import { PageLoadError } from '../components/PageLoadState';
+import { isLikelyServerUnreachable } from '../utils/network';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
-import { firstDayOfMonthYmd, todayYmd } from '../components/common/PeriodRangeFilter';
+import { firstDayOfMonthYmd, todayYmd } from '../utils/dateRange';
 import {
   Bar,
   CartesianGrid,
@@ -57,6 +58,7 @@ import { personnelCurrentStatus, personnelDayStatus } from '../utils/personnelRo
 import { Modal } from '../components/ui/Modal';
 import { notify } from '../utils/feedback';
 import { MyDayPanel } from '../components/home/MyDayPanel';
+import { asApiError } from '../utils/apiError';
 
 const isOpenWo = (wo: WorkOrder) => wo.status !== 'FINALIZADO' && wo.status !== 'ANULADO';
 const PRODUCTION_LINES: ProductionLine[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
@@ -196,7 +198,8 @@ export const HomePage = () => {
       setLineStoppage(stoppageData);
       setMaintenancePlans(plansData);
       setLoadError(false);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       if (error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') return;
       console.error('Error fetching dashboard summary', error);
       if (!backgroundFetch) setLoadError(isLikelyServerUnreachable(error));

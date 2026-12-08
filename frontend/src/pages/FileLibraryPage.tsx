@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { confirmAction } from '../utils/feedback';
+import { asApiError } from '../utils/apiError';
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
@@ -113,7 +114,8 @@ export const FileLibraryPage = () => {
         await load();
         if (folderFilter && folderFilter !== renamed?.folder) setFolderFilter(renamed?.folder ?? folderFilter);
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setFolderError(err?.response?.data?.error || 'No se pudo guardar la carpeta.');
     }
   };
@@ -126,7 +128,8 @@ export const FileLibraryPage = () => {
       await deleteDocumentFolder(row.id);
       if (folderFilter === row.folder) setFolderFilter('');
       await load();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setFolderError(err?.response?.data?.error || 'No se pudo eliminar la carpeta.');
     }
   };
@@ -476,7 +479,8 @@ const UploadDocumentModal = ({
     try {
       await uploadDocument({ file, folder, title });
       await onSaved();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo subir el archivo.');
       setSaving(false);
     }

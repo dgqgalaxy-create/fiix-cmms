@@ -7,8 +7,10 @@ import {
   migrateRequesters
 } from '../controllers/requesterController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 // Endpoint de migración, solo Admins/Gestionadores
 router.post('/migrate', authenticate, requirePermission('MANAGE_REQUESTERS'), migrateRequesters);

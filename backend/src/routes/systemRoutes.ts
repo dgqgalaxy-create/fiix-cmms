@@ -8,12 +8,14 @@ import {
   setErrorResolved,
   resolveAllErrors,
 } from '../controllers/errorEventsController';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 /**
  * Estado del sistema para el Administrador (sin contraseña de desarrollador):
  * solo lectura. Las acciones (respaldar, probar restauración) siguen en /api/dev.
  */
 const router = Router();
+guardUuidParams(router);
 
 const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction): void => {
   if (req.user?.role !== 'ADMINISTRADOR') {

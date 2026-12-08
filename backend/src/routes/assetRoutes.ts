@@ -4,8 +4,10 @@ import { getAssetHierarchy, moveAssetParent } from '../controllers/assetHierarch
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
 import { createDiskUploader } from '../middlewares/upload';
 import path from 'path';
+import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
+guardUuidParams(router);
 
 const uploadDir = path.join(__dirname, '../../uploads/assets');
 const upload = createDiskUploader(uploadDir, { allowPdf: true, maxFiles: 4 });

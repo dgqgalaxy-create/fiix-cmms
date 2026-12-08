@@ -79,7 +79,7 @@ export const ItemsTable = ({
   canManage,
   emptyMessage = 'No se encontraron repuestos.',
 }: Props) => {
-  const saved = useMemo(loadSaved, []);
+  const saved = useMemo(() => loadSaved(), []);
   const [widths, setWidths] = useState<Record<ColumnKey, number>>(() => {
     const base = Object.fromEntries(COLUMNS.map((c) => [c.key, c.defaultWidth])) as Record<ColumnKey, number>;
     return { ...base, ...(saved.widths ?? {}) };

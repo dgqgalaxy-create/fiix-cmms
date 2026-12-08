@@ -8,6 +8,7 @@ import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
 import { formatDateOnly } from '../utils/dateUtils';
+import { asApiError } from '../utils/apiError';
 
 const DAY_LABELS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
@@ -78,7 +79,8 @@ export function WorkloadPage() {
     try {
       const result = await getWorkload({ days, zoneIds: zoneId ? [zoneId] : [] });
       setData(result);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo cargar la carga de trabajo.');
     } finally {
       setLoading(false);

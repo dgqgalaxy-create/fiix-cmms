@@ -7,6 +7,7 @@ import { ContextMenu } from './common/ContextMenu';
 import type { ContextMenuAction } from './common/ContextMenu';
 import { formatCurrency } from '../utils/currency';
 import { formatDate } from '../utils/dateUtils';
+import { setBodyResizeCursor } from '../utils/bodyCursor';
 
 
 /** «↳ de Bomba 1» / «3 componentes» bajo el nombre del activo. */
@@ -492,8 +493,7 @@ export const AssetsTable = ({
     const onUp = () => {
       if (!resizing.current) return;
       resizing.current = null;
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
+      setBodyResizeCursor(false);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -570,7 +570,7 @@ export const AssetsTable = ({
     list.sort((a, b) => {
       const va = def.sortValue(a);
       const vb = def.sortValue(b);
-      let cmp = 0;
+      let cmp: number;
       if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
       else cmp = String(va ?? '').localeCompare(String(vb ?? ''));
       return sortDirection === 'asc' ? cmp : -cmp;
@@ -686,8 +686,7 @@ export const AssetsTable = ({
       startX: event.clientX,
       startWidth: measured ?? Math.round(cell?.getBoundingClientRect().width ?? 160),
     };
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
+    setBodyResizeCursor(true);
   };
 
   const applySort = (key: ColumnKey, direction?: SortDirection) => {

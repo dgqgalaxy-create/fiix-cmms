@@ -68,7 +68,7 @@ export function resolveCalendarDropDate(
     el.style.pointerEvents = 'none';
   });
 
-  let hit: Element | null = null;
+  let hit: Element | null;
   try {
     hit = document.elementFromPoint(clientX, clientY);
   } finally {

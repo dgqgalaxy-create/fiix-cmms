@@ -44,6 +44,8 @@ import { MessageTicks } from '../components/MessageTicks';
 import { EmojiPicker } from '../components/EmojiPicker';
 import { Skeleton } from '../components/common/Skeleton';
 import { confirmAction } from '../utils/feedback';
+import { useLatest } from '../hooks/useLatest';
+import { asApiError } from '../utils/apiError';
 
 type ComposeMode = null | 'direct' | 'group';
 
@@ -219,8 +221,7 @@ export default function MessagesPage() {
   const longPressRef = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const threadScrollRef = useRef<HTMLDivElement>(null);
-  const conversationsRef = useRef(conversations);
-  conversationsRef.current = conversations;
+  const conversationsRef = useLatest(conversations);
   /** Tras cargar el hilo: ir al fondo o al primer no leído */
   const pendingScrollRef = useRef<'bottom' | { unreadId: string } | null>(null);
   /** Id del primer mensaje no leído (para el separador visual en esta apertura) */
@@ -255,7 +256,8 @@ export default function MessagesPage() {
     try {
       const data = await listConversations();
       setConversations(data);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudieron cargar las conversaciones');
     } finally {
       setLoadingList(false);
@@ -311,7 +313,8 @@ export default function MessagesPage() {
         setConversations((prev) =>
           prev.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c))
         );
-      } catch (err: any) {
+      } catch (caught) {
+        const err = asApiError(caught);
         setError(err?.response?.data?.error || 'No se pudieron cargar los mensajes');
       } finally {
         setLoadingThread(false);
@@ -340,7 +343,8 @@ export default function MessagesPage() {
           scrollEl.scrollTop = scrollEl.scrollHeight - prevHeight + prevTop;
         }
       });
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudieron cargar mensajes anteriores');
     } finally {
       setLoadingOlder(false);
@@ -527,7 +531,8 @@ export default function MessagesPage() {
       const updated = await softDeleteChatMessage(activeId, message.id);
       setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
       await loadConversations();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo eliminar el mensaje');
     } finally {
       setDeletingId(null);
@@ -571,7 +576,8 @@ export default function MessagesPage() {
         return [...withoutTemp, { ...msg, receipt_status: msg.receipt_status || 'sent' }];
       });
       await loadConversations();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setBody(pendingBody);
       setFile(pendingFile);
@@ -710,7 +716,8 @@ export default function MessagesPage() {
       await sendChatMessage(targetId, { body, attachment });
       openConversation(targetId);
       await loadConversations();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo reenviar el mensaje');
     }
   };
@@ -738,7 +745,8 @@ export default function MessagesPage() {
       await loadConversations();
       openConversation(c.id);
       setPickUserId('');
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo crear el chat');
     } finally {
       setCreating(false);
@@ -758,7 +766,8 @@ export default function MessagesPage() {
       openConversation(c.id);
       setGroupTitle('');
       setGroupIds([]);
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err?.response?.data?.error || 'No se pudo crear el grupo');
     } finally {
       setCreating(false);

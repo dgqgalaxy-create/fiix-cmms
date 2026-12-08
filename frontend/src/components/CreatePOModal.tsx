@@ -7,6 +7,7 @@ import { normalizeIvaPercent, poTaxBreakdown } from '../utils/poTax';
 import { useAuth } from '../context/AuthContext';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { asApiError } from '../utils/apiError';
 
 interface CreatePOModalProps {
   isOpen: boolean;
@@ -118,7 +119,8 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
         items: orderItems,
       });
       onSuccess();
-    } catch (err: any) {
+    } catch (caught) {
+      const err = asApiError(caught);
       setError(err.response?.data?.error || 'Error al crear la orden');
     } finally {
       setIsSubmitting(false);

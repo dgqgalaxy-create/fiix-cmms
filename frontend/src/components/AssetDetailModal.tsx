@@ -85,13 +85,6 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
       ? (isDrawer ? 'animate-slide-out-right' : 'animate-zoom-out')
       : (isDrawer ? 'animate-in slide-in-from-right duration-300' : 'animate-in zoom-in-95 duration-200')
   }`;
-  useEffect(() => {
-    if (isOpen && asset) {
-      setActiveTab(initialTab ?? 'info');
-      fetchMetrics();
-    }
-  }, [isOpen, asset]);
-
   const fetchMetrics = async () => {
     if (!asset) return;
     setIsLoadingMetrics(true);
@@ -104,6 +97,13 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
       setIsLoadingMetrics(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && asset) {
+      setActiveTab(initialTab ?? 'info');
+      fetchMetrics();
+    }
+  }, [isOpen, asset]);
 
   const openItemDetail = async (itemId: string) => {
     setOpeningItem(true);
