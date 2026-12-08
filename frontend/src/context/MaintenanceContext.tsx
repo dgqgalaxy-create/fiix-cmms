@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import api from '../api/axios';
 import { socket } from '../api/socket';
+import { hasSession } from '../utils/sessionStore';
 
 interface MaintenanceContextValue {
   isMaintenance: boolean;
@@ -29,7 +30,7 @@ export function MaintenanceProvider({ children }: { children: ReactNode }) {
         message: payload?.message || '',
       });
     };
-    const refresh = () => { if (localStorage.getItem('token')) api.get('/maintenance-state').then(r => onMaintenance(r.data)).catch(() => {}); };
+    const refresh = () => { if (hasSession()) api.get('/maintenance-state').then(r => onMaintenance(r.data)).catch(() => {}); };
     refresh();
     const timer = window.setInterval(refresh, 5000);
     socket.on('connect', refresh);

@@ -1,31 +1,34 @@
 import { io, Socket } from 'socket.io-client';
 import { BACKEND_URL } from './axios';
+import { hasSession, readCachedUser, readLegacyToken } from '../utils/sessionStore';
 
 let socketInstance: Socket | null = null;
 
-function createSocket(token?: string | null): Socket {
+/**
+ * La cookie de sesión viaja en el handshake (withCredentials); no se manda ningún token.
+ */
+function createSocket(connectNow: boolean): Socket {
   return io(BACKEND_URL, {
-    autoConnect: !!token,
+    autoConnect: connectNow,
+    withCredentials: true,
     reconnection: true,
     // Móvil: el SO corta el WebSocket al suspender; no agotar intentos
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 8000,
-    auth: token ? { token } : {},
   });
 }
 
 /** Singleton; call setSocketAuth after login/logout. */
 export const socket: Socket = (() => {
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-  socketInstance = createSocket(token);
+  // Con un token antiguo pendiente de migrar aún no hay cookie: conecta AuthContext al terminar.
+  socketInstance = createSocket(readCachedUser() !== null && !readLegacyToken());
   return socketInstance;
 })();
 
-export function setSocketAuth(token: string | null) {
+export function setSocketAuth(signedIn: boolean) {
   if (!socketInstance) return;
-  socketInstance.auth = token ? { token } : {};
-  if (token) {
+  if (signedIn) {
     if (socketInstance.connected) {
       socketInstance.disconnect();
     }
@@ -38,10 +41,7 @@ export function setSocketAuth(token: string | null) {
 /** Reconectar si hay sesión y el socket está caído (vuelta a la app / red). */
 export function ensureSocketConnected() {
   if (!socketInstance) return;
-  const token =
-    typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-  if (!token) return;
-  socketInstance.auth = { token };
+  if (!hasSession()) return;
   if (!socketInstance.connected) {
     socketInstance.connect();
   }

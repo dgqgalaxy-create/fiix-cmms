@@ -1,4 +1,4 @@
-import { bareAxios } from '../api/axios';
+import { bareAxios, APP_HEADERS } from '../api/axios';
 import {
   getOfflineRequests,
   removeOfflineRequest,
@@ -222,13 +222,11 @@ async function rebuildMultipart(body: {
 }
 
 async function replayRequest(req: QueuedItem) {
-  const token = localStorage.getItem('token');
-  const headers: Record<string, string> = { ...(req.headers || {}) };
-
-  // Auth actual: el token guardado en la cola puede estar vencido.
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+  const headers: Record<string, string> = { ...(req.headers || {}), ...APP_HEADERS };
+  // La sesión la pone la cookie. Un token viejo guardado en la cola (versiones ≤ 1.128)
+  // tendría prioridad sobre la cookie y podría estar vencido: se quita.
+  delete headers.Authorization;
+  delete headers.authorization;
 
   let data: unknown = req.body;
   let blobKeysToClean: string[] = [];

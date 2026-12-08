@@ -37,6 +37,10 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: botón «Sesiones» en la barra lateral. Muestra tus últimos accesos e intentos fallidos y permite «Cerrar sesión en los demás dispositivos»; este dispositivo sigue dentro.",
+    "Nuevo: Configuración → Inicios de sesión (Administrador). Quién entró, desde qué dispositivo y los intentos fallidos, con filtros y búsqueda; «Cerrar sesiones» saca a una persona de todos sus dispositivos. Aviso automático cuando una cuenta acumula 5 intentos fallidos en 15 minutos.",
+    "Seguridad: la sesión ya no se guarda donde un script pueda leerla (cookie protegida), se renueva sola mientras usas la app y pide la contraseña a los 7 días. El token ya no aparece en las direcciones de imágenes y archivos.",
+    "Seguridad: cambiar o restablecer la contraseña y dar de baja una cuenta cierran sus sesiones abiertas en todos los dispositivos.",
     "Nuevo: indicador de respaldos para el Administrador (barra lateral). Verde si hay respaldo reciente, copia fuera del servidor y la restauración se probó; ámbar o rojo si algo falta, con el detalle de qué revisar.",
     "Nuevo: prueba de restauración — cada domingo (o con «Probar restauración ahora») el último respaldo se carga en una base temporal para comprobar que sirve, sin tocar los datos en uso. Si falla, los administradores reciben aviso.",
     "Nuevo: copia de respaldos fuera del servidor (NAS, USB o carpeta de red) configurable en el servidor.",

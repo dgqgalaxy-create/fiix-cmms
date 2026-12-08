@@ -7,7 +7,8 @@ import { mediaUrl } from './mediaUrl';
 const loadImgAsBase64 = (url: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    // use-credentials: el navegador manda la cookie de sesión (/uploads está protegido).
+    img.crossOrigin = 'use-credentials';
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = img.width;

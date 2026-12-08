@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.128.0 - 7 de Diciembre, 2026)*
+*(Versión 1.129.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,19 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.129.0 — 8 de diciembre de 2026
+
+### Mis sesiones (todos los usuarios)
+
+En la barra lateral, junto a **Salir**, está el botón **Sesiones**. Muestra tus últimos accesos (fecha, navegador o dispositivo e IP) y los intentos fallidos con tu cuenta. Si ves uno que no reconoces, pulsa **Cerrar sesión en los demás dispositivos** y cambia tu contraseña: este dispositivo sigue dentro y los demás vuelven al inicio de sesión.
+
+- La sesión se mantiene mientras uses la app; a los 7 días de haber iniciado sesión se pide la contraseña de nuevo.
+- Cambiar tu contraseña cierra la sesión en tus otros dispositivos.
+
+### Inicios de sesión (solo Administrador)
+
+*Configuración → Inicios de sesión* muestra quién entró, desde qué dispositivo y los intentos fallidos (hasta 6 meses). Puedes filtrar por periodo, ver solo los fallidos y buscar por nombre, correo o IP. **Cerrar sesiones** saca a una persona de todos sus dispositivos (por ejemplo, si perdió el teléfono). Si una cuenta tiene 5 intentos fallidos en 15 minutos recibes un aviso. Detalle en [`sesiones-seguras.md`](sesiones-seguras.md).
 
 ## Novedades v1.128.0 — 7 de diciembre de 2026
 

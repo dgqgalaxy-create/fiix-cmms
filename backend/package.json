@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "1.128.0",
+  "version": "1.129.0",
   "description": "",
   "engines": {
     "node": ">=22"
@@ -11,7 +11,7 @@
     "dev": "npx nodemon src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "test:integration": "bash scripts/run-annual-file-test.sh && bash scripts/run-backup-verify-test.sh && bash scripts/run-atomic-close-test.sh && bash scripts/run-audit-changes-test.sh && bash scripts/run-data-quality-test.sh && bash scripts/run-hardening-test.sh && bash scripts/run-import-safety-test.sh && bash scripts/run-inventory-counts-test.sh && bash scripts/run-hierarchy-estimates-test.sh && bash scripts/run-kpi-periods-test.sh && bash scripts/run-notifications-delete-test.sh && bash scripts/run-performance-team-test.sh && bash scripts/run-stability-1640-test.sh && bash scripts/run-stock-purchase-test.sh && bash scripts/run-work-order-delete-test.sh"
+    "test:integration": "bash scripts/run-annual-file-test.sh && bash scripts/run-backup-verify-test.sh && bash scripts/run-session-security-test.sh && bash scripts/run-atomic-close-test.sh && bash scripts/run-audit-changes-test.sh && bash scripts/run-data-quality-test.sh && bash scripts/run-hardening-test.sh && bash scripts/run-import-safety-test.sh && bash scripts/run-inventory-counts-test.sh && bash scripts/run-hierarchy-estimates-test.sh && bash scripts/run-kpi-periods-test.sh && bash scripts/run-notifications-delete-test.sh && bash scripts/run-performance-team-test.sh && bash scripts/run-stability-1640-test.sh && bash scripts/run-stock-purchase-test.sh && bash scripts/run-work-order-delete-test.sh"
   },
   "keywords": [],
   "author": "",

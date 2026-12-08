@@ -693,7 +693,7 @@ export default function MessagesPage() {
     const attUrl = chatAttachmentUrl(m.attachment_url);
     if (attUrl) {
       try {
-        const res = await fetch(attUrl);
+        const res = await fetch(attUrl, { credentials: 'include' });
         if (res.ok) {
           const blob = await res.blob();
           attachment = new File([blob], m.attachment_name || 'adjunto', {

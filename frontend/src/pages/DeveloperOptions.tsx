@@ -896,8 +896,8 @@ export const DeveloperOptions = () => {
       if (!token) {
         throw new Error('No se recibió el token de descarga.');
       }
-      const jwt = localStorage.getItem('token') || '';
-      const url = `${BACKEND_URL}/api/dev/backups/download-native/${encodeURIComponent(file)}?token=${encodeURIComponent(token)}&access_token=${encodeURIComponent(jwt)}`;
+      // El token de un solo uso autoriza la descarga; la cookie de sesión viaja sola.
+      const url = `${BACKEND_URL}/api/dev/backups/download-native/${encodeURIComponent(file)}?token=${encodeURIComponent(token)}`;
       window.location.assign(url);
     } catch (err: unknown) {
       const detail = isAxiosError(err)

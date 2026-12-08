@@ -13,6 +13,8 @@ export function createRateLimiter(options: {
   message?: string;
   /** Extra key material (p. ej. body.email) */
   keyFn?: (req: Request) => string;
+  /** Se llama cuando se rechaza una petición (p. ej. para registrarla en la bitácora). */
+  onLimited?: (req: Request) => void;
 }): RequestHandler {
   const buckets = new Map<string, Bucket>();
   const message = options.message || 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
@@ -50,6 +52,7 @@ export function createRateLimiter(options: {
     if (bucket.count > options.max) {
       const retrySec = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
       res.setHeader('Retry-After', String(retrySec));
+      options.onLimited?.(req);
       res.status(429).json({ error: message, retryAfterSeconds: retrySec });
       return;
     }

@@ -1,4 +1,4 @@
-import { jwtDecode } from 'jwt-decode';
+import { currentUserId } from './sessionStore';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { clearAllOfflinePhotoBlobs, isOfflineMultipartBody, removeOfflinePhotoBlobs } from './offlinePhotoQueue';
 
@@ -51,14 +51,7 @@ async function getDB() {
 /** Id del usuario autenticado para etiquetar/separar la cola offline. */
 export function getOfflineUserId(): string | null {
   if (typeof window === 'undefined') return null;
-  const token = localStorage.getItem('token');
-  if (!token) return null;
-  try {
-    const decoded = jwtDecode<{ userId?: string }>(token);
-    return decoded?.userId || null;
-  } catch {
-    return null;
-  }
+  return currentUserId();
 }
 
 function normalize(entry: OfflineQueuedRequest): OfflineQueuedRequest & { id: number } {

@@ -8,6 +8,7 @@ import { runDbSelfCheck } from './dbHealthCheck';
 import { CHECKLIST_TZ } from './checklistReminder';
 import { runChecklistNonComplianceClose } from './checklistNonCompliance';
 import { runNotesReminders } from './notesReminders';
+import { pruneLoginEvents } from './loginEvents';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -40,6 +41,16 @@ export const initCronJobs = () => {
       await scheduledBackup();
     } catch (error) {
       console.error('Error running scheduled backup:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Bitácora de inicios de sesión: conserva 180 días (4:20 AM).
+  cron.schedule('20 4 * * *', async () => {
+    try {
+      const removed = await pruneLoginEvents();
+      if (removed) console.log(`Login events pruned: ${removed}`);
+    } catch (error) {
+      console.error('Error pruning login events:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

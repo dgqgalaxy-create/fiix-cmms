@@ -122,6 +122,12 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
       updateData.password_hash = await bcrypt.hash(password, 10);
       passwordChanged = true;
     }
+    // Contraseña restablecida por el administrador o cuenta dada de baja: las sesiones
+    // abiertas de esa persona dejan de valer en todos sus dispositivos.
+    const revokeSessions = passwordChanged || (is_active === false && beforeUser.is_active);
+    if (revokeSessions) {
+      updateData.token_version = { increment: 1 };
+    }
 
     const user = await prisma.user.update({
       where: { id },
@@ -180,6 +186,8 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
     if (is_active === false) {
       // Desactivado: forzar cierre de sesión en su navegador.
       emitToUser(id, 'force_logout', { reason: 'deactivated' });
+    } else if (passwordChanged) {
+      emitToUser(id, 'force_logout', { reason: 'password_reset' });
     }
 
     res.json({ id: user.id, name: user.name, email: user.email, role: user.role });

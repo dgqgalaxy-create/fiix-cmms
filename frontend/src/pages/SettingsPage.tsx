@@ -5,9 +5,10 @@ import { useTheme } from '../context/ThemeContext';
 import { Settings, Bell, Palette, Code, Monitor, Sun, Moon, Shield, Timer, Save, RotateCcw, ToggleLeft, Globe, Clock, ListPlus, Trash2, Loader2, Plug, Copy, Plus, ShieldCheck, Languages, Gauge, Tags } from 'lucide-react';
 import { PermissionsPage } from './PermissionsPage';
 import { DeveloperOptions } from './DeveloperOptions';
+import { LoginEventsPanel } from '../components/security/LoginEventsPanel';
 import { ChecklistCatalogue } from '../components/ChecklistCatalogue';
 import { UomCatalogue } from '../components/UomCatalogue';
-import { ListChecks, Scale } from 'lucide-react';
+import { ListChecks, Scale, KeyRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { MODULE_FEATURES } from '../api/features';
 import { savePortalConfig, PORTAL_FIELD_LABELS, PORTAL_OPTION_LABELS, type PortalConfig, type PortalFieldKey } from '../api/portal';
@@ -150,7 +151,7 @@ const mergePolicy = (raw: unknown): SlaPolicy => {
 };
 
 /** Pestañas que se pueden abrir con ?tab= en la URL. */
-const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'datetime', 'developer', 'features', 'integrations', 'language', 'permissions', 'portal', 'sla', 'uom'];
+const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'datetime', 'developer', 'features', 'integrations', 'language', 'permissions', 'portal', 'sessions', 'sla', 'uom'];
 
 export const SettingsPage = () => {
   const { hasPermission, user, updateUserPreferences } = useAuth();
@@ -699,6 +700,7 @@ export const SettingsPage = () => {
             {isAdmin && navBtn('sla', 'SLA', <Timer size={18} />)}
             {navBtn('appearance', 'Apariencia', <Palette size={18} />)}
             {isAdmin && navBtn('developer', 'Opciones de Desarrollador', <Code size={18} />)}
+            {user?.role === 'ADMINISTRADOR' && navBtn('sessions', 'Inicios de sesión', <KeyRound size={18} />)}
             {isAdmin && hasPermission('MANAGE_CHECKLIST_CATALOG') &&
               navBtn('checklist_catalogue', 'Catálogo de Checklist', <ListChecks size={18} />)}
             {isAdmin && navBtn('language', t('settings.language'), <Languages size={18} />)}
@@ -1665,6 +1667,7 @@ export const SettingsPage = () => {
           )}
 
           {isAdmin && activeTab === 'developer' && <DeveloperOptions />}
+          {user?.role === 'ADMINISTRADOR' && activeTab === 'sessions' && <LoginEventsPanel />}
           {isAdmin && activeTab === 'checklist_catalogue' && <ChecklistCatalogue />}
           {isAdmin && activeTab === 'uom' && <UomCatalogue />}
           {isAdmin && activeTab === 'permissions' && <PermissionsPage />}

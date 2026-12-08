@@ -94,6 +94,10 @@ model User {
   role_def             RoleDefinition? @relation(fields: [role_id], references: [id], onDelete: SetNull)
   is_active            Boolean         @default(true)
   must_change_password Boolean         @default(false)
+  /// Se incrementa para invalidar todas las sesiones abiertas (cerrar sesión en todos lados,
+  /// cambio o restablecimiento de contraseña, desactivación).
+  token_version        Int             @default(0)
+  login_events         LoginEvent[]    @relation("UserLoginEvents")
   /// Tarifa por hora (MXN). Alimenta el costo de mano de obra.
   hourly_rate          Float?
   last_active          DateTime?
@@ -1642,4 +1646,26 @@ model InventoryCountLine {
 
   @@unique([count_id, item_id])
   @@index([item_id])
+}
+
+/// Bitácora de inicios de sesión: éxitos, fallos, cierres y revocaciones (se conserva 180 días).
+model LoginEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  user_id    String?  @db.Uuid
+  user       User?    @relation("UserLoginEvents", fields: [user_id], references: [id], onDelete: SetNull)
+  /// Lo que se escribió en «usuario» (recortado); útil para ver intentos a cuentas inexistentes.
+  identifier String?
+  /// LOGIN_OK, BAD_PASSWORD, UNKNOWN_USER, INACTIVE, RATE_LIMITED, LOGOUT, LOGOUT_OTHERS,
+  /// PASSWORD_CHANGED, SESSIONS_REVOKED
+  event      String
+  success    Boolean
+  ip         String?
+  user_agent String?
+  /// Quién hizo la acción si no fue el propio usuario (p. ej. un administrador cerró sus sesiones).
+  actor_id   String?  @db.Uuid
+  created_at DateTime @default(now())
+
+  @@index([created_at])
+  @@index([user_id, created_at])
+  @@index([ip, created_at])
 }

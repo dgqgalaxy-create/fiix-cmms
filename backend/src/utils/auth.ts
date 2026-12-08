@@ -49,8 +49,12 @@ function jwtSecret(): string {
   return cachedSecret;
 }
 
-export const generateToken = (userId: string, role: string) => {
-  return jwt.sign({ userId, role }, jwtSecret(), { expiresIn: '1d' });
+export const generateToken = (
+  userId: string,
+  role: string,
+  extra: { tv?: number; at?: number } = {}
+) => {
+  return jwt.sign({ userId, role, tv: extra.tv ?? 0, at: extra.at ?? Date.now() }, jwtSecret(), { expiresIn: '1d' });
 };
 
 export const verifyToken = (token: string) => {

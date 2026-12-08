@@ -1,6 +1,7 @@
 import { Server, Socket } from 'socket.io';
 import http from 'http';
-import { verifyToken } from './auth';
+import { readCookie, SESSION_COOKIE } from './session';
+import { resolveAuthUser } from '../middlewares/authMiddleware';
 import prisma from '../config/prisma';
 import { ackChatMessageDelivered } from '../services/chatReceipts';
 import { isAllowedOrigin } from './corsOrigins';
@@ -147,24 +148,31 @@ export const initSocket = (server: http.Server) => {
         callback(new Error('Socket CORS: origen no permitido'));
       },
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+      credentials: true,
     },
   });
 
   io.use(async (socket, next) => {
     try {
+      // Navegador: la cookie httpOnly viaja en el handshake. Clientes de API: auth.token / Bearer.
       const token =
         (socket.handshake.auth as { token?: string })?.token ||
         (typeof socket.handshake.headers.authorization === 'string'
           ? socket.handshake.headers.authorization.replace(/^Bearer\s+/i, '')
-          : undefined);
+          : undefined) ||
+        readCookie(socket.handshake.headers.cookie, SESSION_COOKIE) ||
+        undefined;
 
       if (!token) {
         return next(new Error('Unauthorized'));
       }
 
-      const decoded = verifyToken(token) as { userId: string; role: string };
+      const resolved = await resolveAuthUser(token);
+      if ('error' in resolved) {
+        return next(new Error('Unauthorized'));
+      }
       const dbUser = await prisma.user.findUnique({
-        where: { id: decoded.userId },
+        where: { id: resolved.userId },
         select: { id: true, name: true, role: true, is_active: true },
       });
 

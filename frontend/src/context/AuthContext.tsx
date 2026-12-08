@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/axios';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import api, { ensureLegacySessionMigrated } from '../api/axios';
 import { setDateTimePreferences } from '../utils/dateUtils';
 import type { ReactNode } from 'react';
 import { jwtDecode } from 'jwt-decode';
@@ -9,6 +9,13 @@ import { setSocketAuth, socket } from '../api/socket';
 import { syncOfflineQueue } from '../utils/offlineSync';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
 import { MustChangePasswordModal } from '../components/MustChangePasswordModal';
+import {
+  readCachedUser,
+  writeCachedUser,
+  clearCachedSession,
+  readLegacyToken,
+  LEGACY_TOKEN_KEY,
+} from '../utils/sessionStore';
 
 interface User {
   userId: string;
@@ -24,10 +31,11 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
   mustChangePassword: boolean;
-  login: (token: string, userData?: any) => void;
+  /** Tras un login correcto: el servidor ya dejó la cookie de sesión. */
+  login: (userData: any) => void;
+  /** Cierra la sesión en el servidor (borra la cookie) y en este navegador. */
   logout: () => void;
   hasPermission: (permission: string) => boolean;
   /** Perfil Observador: solo consulta + Mensajes. */
@@ -42,26 +50,32 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Mensaje que se muestra en el login cuando el servidor cerró la sesión. */
+const FORCED_LOGOUT_MESSAGES: Record<string, string> = {
+  deactivated: 'Tu cuenta fue desactivada por un administrador.\nInicia sesión con otra cuenta si necesitas acceso.',
+  revoked: 'Un administrador cerró tus sesiones abiertas.\nVuelve a iniciar sesión.',
+  password_reset: 'Un administrador restableció tu contraseña.\nInicia sesión con la contraseña nueva.',
+};
+
+/** Sesión de una versión anterior (token en localStorage): datos para pintar mientras se migra. */
+function userFromLegacyToken(): User | null {
+  const legacy = readLegacyToken();
+  if (!legacy) return null;
+  try {
+    const decoded = jwtDecode<{ userId?: string; role?: string }>(legacy);
+    if (!decoded.userId || !decoded.role) return null;
+    return { userId: decoded.userId, id: decoded.userId, role: decoded.role };
+  } catch {
+    return null;
+  }
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [token, setToken] = useState<string | null>(() => {
-    const storedToken = localStorage.getItem('token');
-    const lastActivity = localStorage.getItem('lastActivity');
-    
-    if (storedToken && lastActivity) {
-      const now = Date.now();
-      const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-      
-      if (now - parseInt(lastActivity, 10) > ONE_WEEK_MS) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('lastActivity');
-        return null;
-      }
-    }
-    return storedToken;
-  });
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => readCachedUser() ?? userFromLegacyToken());
   const [permissions, setPermissions] = useState<Record<string, boolean>>({});
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  /** Identifica la sesión actual: cambia al iniciar/cerrar sesión (no con cada cambio de datos). */
+  const sessionUserId = user?.userId ?? null;
 
   const loadPermissions = async () => {
     try {
@@ -72,9 +86,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const resetLocalSession = useCallback(() => {
+    clearCachedSession();
+    setUser(null);
+    setPermissions({});
+    setSocketAuth(false);
+    setMustChangePassword(false);
+  }, []);
+
+  const logout = useCallback(() => {
+    // Se avisa al servidor para que borre la cookie; aunque falle (sin red) se sale igual.
+    void api.post('/auth/logout').catch(() => {});
+    resetLocalSession();
+  }, [resetLocalSession]);
+
+  // Mantener en el navegador solo lo no sensible (id, rol, nombre).
+  useEffect(() => {
+    if (user) writeCachedUser(user);
+  }, [user]);
+
   // Preferencias globales de fecha y hora (Configuración → Fecha y hora).
   useEffect(() => {
-    if (!token) return;
+    if (!sessionUserId) return;
     let cancelled = false;
     api.get('/settings/preferences')
       .then((response) => {
@@ -82,46 +115,53 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       })
       .catch(() => { /* se usan los valores por defecto */ });
     return () => { cancelled = true; };
-  }, [token]);
+  }, [sessionUserId]);
 
   useEffect(() => {
-    if (token) {
-      try {
-        const decoded = jwtDecode<User>(token);
-        setUser(decoded);
-        loadPermissions();
-        setSocketAuth(token);
-        // Replay de la cola offline del usuario apenas hay sesión (separación por usuario).
-        if (navigator.onLine) {
-          void syncOfflineQueue();
-        }
-        getMe().then((fullUser) => {
-          setUser(prev => prev ? {
-            ...prev,
-            name: fullUser.name || prev.name,
-            preferences: fullUser.preferences,
-            must_change_password: (fullUser as any).must_change_password,
-            sla_enabled: (fullUser as any).sla_enabled,
-            id: fullUser.id,
-          } : prev);
-          if ((fullUser as any).must_change_password) {
-            setMustChangePassword(true);
-          }
-        }).catch(err => console.error("Error fetching me", err));
-      } catch (error) {
-        console.error('Invalid token', error);
-        logout();
-      }
-    } else {
-      setUser(null);
-      setPermissions({});
-      setSocketAuth(null);
-      setMustChangePassword(false);
+    if (!sessionUserId) {
+      // Los permisos ya los limpió resetLocalSession; aquí solo se suelta el socket.
+      setSocketAuth(false);
+      return;
     }
-  }, [token]);
+    let cancelled = false;
+    const start = async () => {
+      // Versiones ≤ 1.128 guardaban el token en localStorage: se cambia por la cookie.
+      const ok = await ensureLegacySessionMigrated();
+      if (!ok) {
+        if (!cancelled) resetLocalSession();
+        return;
+      }
+      if (cancelled) return;
+      void loadPermissions();
+      setSocketAuth(true);
+      // Replay de la cola offline del usuario apenas hay sesión (separación por usuario).
+      if (navigator.onLine) {
+        void syncOfflineQueue();
+      }
+      getMe().then((fullUser) => {
+        if (cancelled) return;
+        setUser(prev => prev ? {
+          ...prev,
+          name: fullUser.name || prev.name,
+          email: (fullUser as any).email || prev.email,
+          role: (fullUser as any).role || prev.role,
+          preferences: fullUser.preferences,
+          must_change_password: (fullUser as any).must_change_password,
+          sla_enabled: (fullUser as any).sla_enabled,
+          id: fullUser.id,
+        } : prev);
+        if ((fullUser as any).must_change_password) {
+          setMustChangePassword(true);
+        }
+      }).catch(err => console.error("Error fetching me", err));
+    };
+    void start();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionUserId]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!sessionUserId) return;
     const onUserRefresh = () => {
       getMe()
         .then((fullUser) => {
@@ -141,12 +181,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       socket.off('refresh_settings', onUserRefresh);
     };
-  }, [token]);
+  }, [sessionUserId]);
 
   // Cambios de rol/permisos aplicados por un administrador: se reflejan al
   // momento sin cerrar sesión (rol nuevo + permisos recargados).
   useEffect(() => {
-    if (!token) return;
+    if (!sessionUserId) return;
     const onSessionRefresh = (payload: {
       id?: string; name?: string; email?: string; role?: string;
     }) => {
@@ -168,55 +208,50 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
       void loadPermissions();
     };
-    const onForceLogout = () => {
+    const onForceLogout = (payload?: { reason?: string }) => {
       try {
         sessionStorage.setItem(
           POST_WIPE_MESSAGE_KEY,
-          'Tu cuenta fue desactivada por un administrador.\nInicia sesión con otra cuenta si necesitas acceso.'
+          FORCED_LOGOUT_MESSAGES[payload?.reason || ''] || FORCED_LOGOUT_MESSAGES.deactivated
         );
       } catch {
         /* ignore */
       }
       logout();
     };
+    // Otra sesión de esta cuenta cerró las demás o cambió la contraseña: comprobar si esta
+    // sigue valiendo (si no, el 401 de /users/me la cierra y lleva al login).
+    const onSessionCheck = () => {
+      getMe().catch(() => {});
+    };
     socket.on('user_session_refresh', onSessionRefresh);
     socket.on('force_logout', onForceLogout);
+    socket.on('session_check', onSessionCheck);
     return () => {
       socket.off('user_session_refresh', onSessionRefresh);
       socket.off('force_logout', onForceLogout);
+      socket.off('session_check', onSessionCheck);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [sessionUserId]);
 
-  const login = (newToken: string, userData?: any) => {
-    localStorage.setItem('token', newToken);
-    localStorage.setItem('lastActivity', Date.now().toString());
-    setToken(newToken);
-    if (userData) {
-      setUser({
-        userId: userData.id || userData.userId,
-        role: userData.role,
-        name: userData.name,
-        preferences: userData.preferences,
-        must_change_password: userData.must_change_password,
-        sla_enabled: userData.sla_enabled,
-        id: userData.id,
-      });
-      if (userData.must_change_password) {
-        setMustChangePassword(true);
-      }
+  const login = (userData: any) => {
+    try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch { /* ignore */ }
+    const next: User = {
+      userId: userData.id || userData.userId,
+      role: userData.role,
+      name: userData.name,
+      email: userData.email,
+      preferences: userData.preferences,
+      must_change_password: userData.must_change_password,
+      sla_enabled: userData.sla_enabled,
+      id: userData.id,
+    };
+    writeCachedUser(next);
+    setUser(next);
+    if (userData.must_change_password) {
+      setMustChangePassword(true);
     }
-    setSocketAuth(newToken);
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('lastActivity');
-    setToken(null);
-    setUser(null);
-    setPermissions({});
-    setSocketAuth(null);
-    setMustChangePassword(false);
   };
 
   const hasPermission = (permission: string): boolean => {
@@ -243,8 +278,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     <AuthContext.Provider
       value={{
         user,
-        token,
-        isAuthenticated: !!token,
+        isAuthenticated: !!user,
         mustChangePassword,
         login,
         logout,
@@ -258,7 +292,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     >
       {children}
       <MustChangePasswordModal
-        isOpen={!!token && mustChangePassword}
+        isOpen={!!user && mustChangePassword}
         onSuccess={clearMustChangePassword}
       />
     </AuthContext.Provider>

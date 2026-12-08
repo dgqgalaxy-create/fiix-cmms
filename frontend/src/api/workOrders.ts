@@ -291,9 +291,7 @@ async function queueOfflineWorkOrderWithPhotos(id: string, data: any) {
     files,
   };
 
-  const token = localStorage.getItem('token');
   const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
 
   await addOfflineRequest(`${BACKEND_URL}/api/work-orders/${id}`, 'PATCH', headers, body);
   if (typeof window !== 'undefined') {

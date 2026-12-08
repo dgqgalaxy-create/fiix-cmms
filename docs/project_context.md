@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.128.0, 7 de diciembre de 2026: respaldos comprobados: copia fuera del servidor (carpeta espejo), prueba de restauración semanal en base temporal, indicador de respaldos para el Administrador y avisos cuando algo falla. [Alcance y despliegue](releases/v1.128.0.md). **Canal estable.**
+v1.129.0, 7 de diciembre de 2026: Sesiones seguras: cookie httpOnly, cierre de sesiones a distancia, bitácora de inicios de sesión y aviso por intentos fallidos. [Alcance y despliegue](releases/v1.129.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

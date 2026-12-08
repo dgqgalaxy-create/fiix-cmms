@@ -1,5 +1,6 @@
 ﻿import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../api/axios';
+import { hasSession } from '../utils/sessionStore';
 import { dictionaries, LANGUAGE_LABELS, type Language } from './translations';
 import { enApp } from './en-app';
 import { syncDomTranslation } from './domTranslate';
@@ -55,8 +56,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Sincroniza con lo configurado en el servidor (sin sesión usa el endpoint público).
   useEffect(() => {
     let cancelled = false;
-    const token = localStorage.getItem('token');
-    const request = token
+    const request = hasSession()
       ? api.get('/settings/preferences').then((response) => response.data?.language)
       : api.get('/public/language').then((response) => response.data?.language);
     request

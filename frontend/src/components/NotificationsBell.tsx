@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Bell, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { socket } from '../api/socket';
-import { BACKEND_URL } from '../api/axios';
+import api from '../api/axios';
 import { parseWorkOrderFolio } from '../utils/folio';
 import { formatDateTime } from '../utils/dateUtils';
 import { DevicePushToggle } from './DevicePushToggle';
@@ -15,14 +15,8 @@ export const NotificationsBell = () => {
 
   const fetchNotifications = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${BACKEND_URL}/api/notifications`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setNotifications(data);
-      }
+      const res = await api.get('/notifications');
+      setNotifications(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error(err);
     }
@@ -55,11 +49,7 @@ export const NotificationsBell = () => {
 
   const handleMarkAsRead = async (id: string) => {
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/notifications/${id}/read`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      await api.patch(`/notifications/${id}/read`);
       fetchNotifications();
     } catch (err) {
       console.error(err);
@@ -68,11 +58,7 @@ export const NotificationsBell = () => {
 
   const handleMarkAllAsRead = async () => {
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/notifications/read-all`, {
-        method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      await api.patch('/notifications/read-all');
       fetchNotifications();
     } catch (err) {
       console.error(err);
@@ -81,11 +67,7 @@ export const NotificationsBell = () => {
 
   const handleDeleteOne = async (id: string) => {
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/notifications/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      await api.delete(`/notifications/${id}`);
       fetchNotifications();
     } catch (err) {
       console.error(err);
@@ -95,11 +77,7 @@ export const NotificationsBell = () => {
   const handleDeleteRead = async () => {
     if (!notifications.some((n) => n.is_read)) return;
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/notifications/read`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      await api.delete('/notifications/read');
       fetchNotifications();
     } catch (err) {
       console.error(err);
@@ -110,11 +88,7 @@ export const NotificationsBell = () => {
     if (notifications.length === 0) return;
     if (!window.confirm(`¿Borrar las ${notifications.length} notificación(es)? Esta acción no se puede deshacer.`)) return;
     try {
-      const token = localStorage.getItem('token');
-      await fetch(`${BACKEND_URL}/api/notifications`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
+      await api.delete('/notifications');
       fetchNotifications();
     } catch (err) {
       console.error(err);

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { syncOfflineQueue } from './utils/offlineSync';
+import { hasSession } from './utils/sessionStore';
 import { AuthProvider } from './context/AuthContext';
 import { I18nProvider } from './i18n/I18nProvider';
 import { ThemeProvider } from './context/ThemeContext';
@@ -73,13 +74,13 @@ function App() {
     const isNewSession = !sessionStorage.getItem('session_initialized');
     if (isNewSession) {
       sessionStorage.setItem('session_initialized', 'true');
-      const token = localStorage.getItem('token');
+      const signedIn = hasSession();
       const path = window.location.pathname;
       const search = window.location.search;
       const isPublic = path === '/request' || path === '/request/status' || path === '/manual';
       const isDeepLink = path === '/weekly-report' ||
         /[?&](wo|folio|asset|item)=/.test(search);
-      if (token && !isPublic && !isDeepLink && path !== '/home') {
+      if (signedIn && !isPublic && !isDeepLink && path !== '/home') {
         window.location.replace('/home');
       }
     }

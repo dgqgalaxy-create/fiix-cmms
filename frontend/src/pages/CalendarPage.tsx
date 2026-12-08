@@ -60,7 +60,8 @@ function prefersTouchScheduling(): boolean {
 }
 
 export const CalendarPage = () => {
-  const { token, hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const sessionUserId = user?.userId ?? null;
   const location = useLocation();
   const navigate = useNavigate();
   const canManageCalendar = hasPermission('MANAGE_CALENDAR');
@@ -158,7 +159,7 @@ export const CalendarPage = () => {
 
   useEffect(() => {
     fetchOrders();
-  }, [token, currentDate, currentView]);
+  }, [sessionUserId, currentDate, currentView]);
 
   useSocketRefresh('refresh_work_orders', () => { void fetchOrders(); });
 

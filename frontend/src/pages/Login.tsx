@@ -53,7 +53,7 @@ export const Login = () => {
 
     try {
       const response = await api.post('/auth/login', { email, password });
-      login(response.data.token, response.data.user);
+      login(response.data.user);
       navigate('/home');
     } catch (err: any) {
       const status = err.response?.status;

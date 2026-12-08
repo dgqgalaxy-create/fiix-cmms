@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, GitBranch, Settings, Calendar, ClipboardCheck, Clock, Moon, Sun, GripVertical, Settings2, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, Gauge, FolderOpen, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, GitBranch, Settings, Calendar, ClipboardCheck, Clock, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, Gauge, FolderOpen, BarChart3 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import { getFeatures, isFeatureEnabled } from '../api/features';
@@ -7,6 +7,7 @@ import { APP_VERSION } from '../version';
 import { PlantClock } from './PlantClock';
 import { OnlineUsersBadge } from './common/OnlineUsersBadge';
 import { BackupStatusBadge } from './system/BackupStatusBadge';
+import { MySessionsModal } from './security/MySessionsModal';
 import { updateMyPreferences } from '../api/users';
 import { canUseTechnicianMobileUi, isTechnicianMobileUiPrefOn, useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
@@ -144,6 +145,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const { theme, setTheme } = useTheme();
   const isTechMobileShell = useTechnicianMobileShell();
   const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
+  const [isSessionsOpen, setIsSessionsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [orderedItems, setOrderedItems] = useState<NavItem[]>([]);
   const { t } = useI18n();
@@ -511,6 +513,16 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
               {theme === 'dark' ? 'Claro' : 'Oscuro'}
             </button>
 
+            <button
+              type="button"
+              onClick={() => setIsSessionsOpen(true)}
+              className="flex items-center justify-center flex-1 gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors"
+              title="Mis sesiones: accesos recientes y cerrar sesión en otros dispositivos"
+            >
+              <KeyRound size={15} />
+              Sesiones
+            </button>
+
             <button 
               onClick={logout}
               className="flex items-center justify-center flex-1 gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
@@ -545,6 +557,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           />
         </Suspense>
       )}
+      {isSessionsOpen && <MySessionsModal onClose={() => setIsSessionsOpen(false)} />}
     </>
   );
 };
