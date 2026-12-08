@@ -1669,3 +1669,37 @@ model LoginEvent {
   @@index([user_id, created_at])
   @@index([ip, created_at])
 }
+
+/// Errores del sistema agrupados: el mismo error repetido suma en `count` en lugar de crear filas.
+model ErrorEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  /// Huella estable (origen + mensaje normalizado + primera línea útil de la pila).
+  fingerprint   String    @unique
+  /// server | client
+  source        String
+  /// Tipo: exception, http_500, unhandled_rejection, uncaught_exception, window_error, react_render…
+  kind          String
+  message       String
+  stack         String?
+  /// Ruta de la API (servidor) o pantalla (navegador) donde ocurrió por última vez.
+  path          String?
+  method        String?
+  status        Int?
+  count         Int       @default(1)
+  /// Usuarios distintos afectados (aprox.: ids guardados hasta 50).
+  user_ids      String[]  @default([])
+  last_user_id  String?   @db.Uuid
+  user_agent    String?
+  /// Versión de la app la última vez que ocurrió.
+  release       String?
+  first_seen    DateTime  @default(now())
+  last_seen     DateTime  @default(now())
+  resolved      Boolean   @default(false)
+  resolved_at   DateTime?
+  resolved_by   String?   @db.Uuid
+  /// Último aviso a administradores (evita repetirlos).
+  alerted_at    DateTime?
+
+  @@index([resolved, last_seen])
+  @@index([last_seen])
+}

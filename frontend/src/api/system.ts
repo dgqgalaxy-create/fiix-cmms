@@ -62,3 +62,54 @@ export const getBackupHealth = async (): Promise<BackupHealth> => {
   const { data } = await api.get<BackupHealth>('/system/backup-status');
   return data;
 };
+
+export interface ErrorEventRow {
+  id: string;
+  fingerprint: string;
+  source: 'server' | 'client';
+  kind: string;
+  message: string;
+  stack: string | null;
+  path: string | null;
+  method: string | null;
+  status: number | null;
+  count: number;
+  users_affected: number;
+  last_user_id: string | null;
+  last_user_name: string | null;
+  user_agent: string | null;
+  release: string | null;
+  first_seen: string;
+  last_seen: string;
+  resolved: boolean;
+  resolved_at: string | null;
+}
+
+export interface ErrorEventsPage {
+  page: number;
+  pageSize: number;
+  total: number;
+  release: string;
+  summary: { open: number; last24h: number; newLast24h: number };
+  errors: ErrorEventRow[];
+}
+
+/** Errores del sistema agrupados (solo Administrador). */
+export const getErrorEvents = async (params: {
+  status: 'open' | 'resolved' | 'all';
+  source?: 'server' | 'client' | '';
+  q?: string;
+  page: number;
+}): Promise<ErrorEventsPage> =>
+  (
+    await api.get<ErrorEventsPage>('/system/errors', {
+      params: { status: params.status, source: params.source || undefined, q: params.q || undefined, page: params.page },
+    })
+  ).data;
+
+export const setErrorResolved = async (id: string, resolved: boolean): Promise<void> => {
+  await api.post(`/system/errors/${id}/${resolved ? 'resolve' : 'reopen'}`);
+};
+
+export const resolveAllErrors = async (): Promise<number> =>
+  (await api.post<{ count: number }>('/system/errors/resolve-all')).data.count;

@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
+import { reportClientError } from '../utils/errorReporter';
 
 interface Props {
   children?: ReactNode;
@@ -24,6 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+    reportClientError('react_render', error, errorInfo.componentStack);
     this.setState({
       error: error,
       errorInfo: errorInfo
@@ -39,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <span className="text-3xl">⚠️</span> Algo salió mal en la aplicación
             </h1>
             <p className="text-slate-600 mb-6 font-medium">
-              Ocurrió un error inesperado. Por favor, copia el texto de abajo y envíaselo a tu asistente para solucionarlo de inmediato:
+              Ocurrió un error inesperado. Ya se avisó automáticamente al administrador del sistema. Puedes volver al inicio o recargar la página; si se repite, comparte también el texto de abajo:
             </p>
             <div className="bg-slate-900 rounded-xl p-4 overflow-x-auto mb-6">
               <pre className="text-red-400 text-sm whitespace-pre-wrap font-mono">

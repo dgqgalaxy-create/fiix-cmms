@@ -5,6 +5,10 @@ import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { registerSW } from 'virtual:pwa-register'
 import { vibrateChatAlert } from './utils/chatNotify'
+import { installGlobalErrorReporting } from './utils/errorReporter'
+
+// Errores no capturados → «Errores del sistema» (Administrador).
+installGlobalErrorReporting()
 
 // autoUpdate + skipWaiting/clientsClaim: al desplegar, el SW nuevo toma control.
 // onNeedRefresh: avisa a UpdateBanner; si el soft-update falla, el banner hace hard reload

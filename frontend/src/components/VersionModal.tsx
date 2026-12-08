@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: Configuración → Errores del sistema (Administrador). Los fallos del servidor y de la app en los navegadores se registran solos, agrupados (cuántas veces, a cuántos usuarios, desde cuándo) y con su detalle técnico. Aviso a la campana cuando aparece uno nuevo o vuelve uno resuelto.",
+    "Mejora: si una pantalla falla («Algo salió mal»), el administrador recibe el aviso automáticamente; ya no hace falta copiar y enviar el error.",
     "Nuevo: botón «Sesiones» en la barra lateral. Muestra tus últimos accesos e intentos fallidos y permite «Cerrar sesión en los demás dispositivos»; este dispositivo sigue dentro.",
     "Nuevo: Configuración → Inicios de sesión (Administrador). Quién entró, desde qué dispositivo y los intentos fallidos, con filtros y búsqueda; «Cerrar sesiones» saca a una persona de todos sus dispositivos. Aviso automático cuando una cuenta acumula 5 intentos fallidos en 15 minutos.",
     "Seguridad: la sesión ya no se guarda donde un script pueda leerla (cookie protegida), se renueva sola mientras usas la app y pide la contraseña a los 7 días. El token ya no aparece en las direcciones de imágenes y archivos.",

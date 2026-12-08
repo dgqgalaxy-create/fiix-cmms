@@ -13,8 +13,16 @@ import { assertJwtConfigured } from './utils/auth';
 import { corsOriginDelegate } from './utils/corsOrigins';
 import { authenticate, requireUploadAccess } from './middlewares/authMiddleware';
 import { getSharedMaintenanceState } from './utils/maintenance';
+import {
+  patchConsoleError,
+  errorCaptureMiddleware,
+  captureRequestException,
+  captureProcessError,
+} from './utils/errorMonitor';
 
 assertJwtConfigured();
+// Monitor de errores: recuerda la pila de los console.error de cada petición (ver errorMonitor.ts).
+patchConsoleError();
 
 // La columna "WorkOrder".accumulated_time_ms es int64 (BigInt) desde la migración a
 // 64 bits: sin esto, JSON.stringify lanzaría con valores bigint al responder órdenes.
@@ -46,6 +54,8 @@ app.use(
     credentials: true,
   })
 );
+// Registra en «Errores del sistema» toda respuesta 5xx (con su pila si la hubo).
+app.use(errorCaptureMiddleware);
 app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '2mb' }));
 app.use(
   '/uploads',
@@ -214,8 +224,9 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
 });
 
 /** Errores no capturados → JSON (respeta status 404 de express.static fallthrough:false). */
-app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) {
+    captureRequestException(err, req);
     next(err);
     return;
   }
@@ -228,14 +239,17 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     return;
   }
   console.error('[GTZ] Unhandled error:', err);
+  captureRequestException(err, req);
   res.status(500).json({ error: 'Error interno del servidor' });
 });
 
 process.on('unhandledRejection', (reason) => {
   console.error('[GTZ] unhandledRejection:', reason);
+  captureProcessError('unhandled_rejection', reason);
 });
 process.on('uncaughtException', (error) => {
   console.error('[GTZ] uncaughtException:', error);
+  captureProcessError('uncaught_exception', error);
 });
 
 // Producción: Express sirve el frontend ya compilado (frontend/dist) en el mismo

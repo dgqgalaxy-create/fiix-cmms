@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.129.0, 7 de diciembre de 2026: Sesiones seguras: cookie httpOnly, cierre de sesiones a distancia, bitácora de inicios de sesión y aviso por intentos fallidos. [Alcance y despliegue](releases/v1.129.0.md). **Canal estable.**
+v1.130.0, 7 de diciembre de 2026: Errores del sistema: monitor propio de errores del servidor y del navegador, con avisos y panel para el Administrador. [Alcance y despliegue](releases/v1.130.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

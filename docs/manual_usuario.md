@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.129.0 - 7 de Diciembre, 2026)*
+*(Versión 1.130.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,12 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.130.0 — 8 de diciembre de 2026
+
+### Errores del sistema (solo Administrador)
+
+Cuando algo falla en el servidor o en la app de alguien, queda registrado solo y te llega un aviso a la campana. En *Configuración → Errores del sistema* ves cada error una sola vez con cuántas veces ocurrió, a cuántos usuarios afectó, cuándo fue la primera y la última vez y el detalle técnico. Al corregirlo, pulsa **Marcar resuelto**; si vuelve a pasar se reabre solo y te avisa. Si a un usuario le aparece la pantalla «Algo salió mal», ya no tiene que reportarlo: el aviso te llega automáticamente. Detalle en [`monitor-errores.md`](monitor-errores.md).
 
 ## Novedades v1.129.0 — 8 de diciembre de 2026
 
