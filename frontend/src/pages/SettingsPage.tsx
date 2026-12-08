@@ -24,6 +24,7 @@ import api from '../api/axios';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { canUseTechnicianMobileUi, isTechnicianMobileUiPrefOn } from '../hooks/useTechnicianMobileShell';
 import { DevicePushToggle } from '../components/DevicePushToggle';
+import { confirmAction } from '../utils/feedback';
 
 type SlaPriorityKey = 'URGENTE' | 'NORMAL' | 'BAJO';
 
@@ -475,7 +476,7 @@ export const SettingsPage = () => {
   };
 
   const removeApprovalRule = async (rule: ApprovalRule) => {
-    if (!window.confirm(`¿Eliminar la regla «${rule.name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar la regla «${rule.name}»?`))) return;
     try {
       await deleteApprovalRule(rule.id);
       setRules(await getApprovalRules());
@@ -505,7 +506,7 @@ export const SettingsPage = () => {
   };
 
   const removeApiKey = async (row: ApiKeyRow) => {
-    if (!window.confirm(`¿Revocar la llave «${row.name}»? Los sistemas que la usen dejarán de funcionar.`)) return;
+    if (!(await confirmAction(`¿Revocar la llave «${row.name}»? Los sistemas que la usen dejarán de funcionar.`))) return;
     try {
       await revokeApiKey(row.id);
       setApiKeys(await getApiKeys());
@@ -544,7 +545,7 @@ export const SettingsPage = () => {
   };
 
   const removeWebhook = async (hook: WebhookRow) => {
-    if (!window.confirm(`¿Eliminar el webhook ${hook.url}?`)) return;
+    if (!(await confirmAction(`¿Eliminar el webhook ${hook.url}?`))) return;
     try {
       await deleteWebhook(hook.id);
       setWebhooks(await getWebhooks());
@@ -606,7 +607,7 @@ export const SettingsPage = () => {
   };
 
   const removeCustomField = async (field: CustomFieldDefinition) => {
-    if (!window.confirm(`¿Eliminar el campo «${field.label}»? Se borrarán los valores capturados.`)) return;
+    if (!(await confirmAction(`¿Eliminar el campo «${field.label}»? Se borrarán los valores capturados.`))) return;
     try {
       await deleteCustomField(field.id);
       setCfFields(await getCustomFields(cfEntity));

@@ -6,6 +6,7 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { ContextMenu } from './common/ContextMenu';
 import type { ContextMenuAction } from './common/ContextMenu';
 import { formatCurrency } from '../utils/currency';
+import { formatDate } from '../utils/dateUtils';
 
 
 /** «↳ de Bomba 1» / «3 componentes» bajo el nombre del activo. */
@@ -60,7 +61,7 @@ interface ColumnDef {
   render: (a: Asset) => ReactNode;
 }
 
-const fmtDate = (v?: string | null) => (v ? new Date(v).toLocaleDateString('es-MX') : '—');
+const fmtDate = (v?: string | null) => (v ? formatDate(v) : '—');
 
 const partsCost = (a: Asset) =>
   (a.parts ?? []).reduce((sum, p) => sum + (p.quantity ?? 0) * (p.item?.purchase_cost ?? 0), 0);
@@ -373,7 +374,7 @@ const COLUMNS: ColumnDef[] = [
       const overdue = due && due.getTime() < Date.now();
       return (
         <span className={`text-xs ${overdue ? 'font-bold text-rose-600 dark:text-rose-400' : ''}`}>
-          {due ? due.toLocaleDateString('es-MX') : <span className="text-slate-400 italic">—</span>}
+          {due ? formatDate(due) : <span className="text-slate-400 italic">—</span>}
         </span>
       );
     },

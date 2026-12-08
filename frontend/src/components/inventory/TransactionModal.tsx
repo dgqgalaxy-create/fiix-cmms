@@ -4,6 +4,7 @@ import { createTransaction } from '../../api/inventory';
 import type { Item } from '../../api/inventory';
 import { useAuth } from '../../context/AuthContext';
 import { qtyStep, isInvalidQty } from '../../utils/qtyMode';
+import { notify } from '../../utils/feedback';
 
 interface Props {
   isOpen: boolean;
@@ -89,7 +90,7 @@ export const TransactionModal = ({ isOpen, onClose, onSaved, items, defaultItemI
       });
 
       if ((result as { offline?: boolean })?.offline) {
-        alert(
+        notify(
           `Sin conexión: la ${formData.type === 'IN' ? 'entrada' : 'salida'} de inventario se guardó en el dispositivo y se aplicará al recuperar señal.`
         );
       }
@@ -101,7 +102,7 @@ export const TransactionModal = ({ isOpen, onClose, onSaved, items, defaultItemI
       setSearchQuery('');
     } catch (err: any) {
       if (err?.isOfflineHandled || err?.response?.data?.offline) {
-        alert(
+        notify(
           `Sin conexión: el movimiento se guardó en el dispositivo y se aplicará al recuperar señal.`
         );
         onSaved();

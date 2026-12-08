@@ -13,6 +13,7 @@ import { PeriodRangeFilter, firstDayOfMonthYmd, todayYmd } from '../components/c
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { buildTechnicianPerformancePdf } from '../utils/technicianPerformancePdf';
+import { formatDateTime } from '../utils/dateUtils';
 
 const periods = [
   ['THIS_MONTH', 'Este mes'], ['LAST_MONTH', 'Mes pasado'], ['THIS_YEAR', 'Este año'],
@@ -27,7 +28,7 @@ const duration = (ms: number | null) => {
 };
 
 const dateTime = (value: string | null) => value
-  ? new Date(value).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })
+  ? formatDateTime(value)
   : '—';
 
 const statusLabel: Record<string, string> = {

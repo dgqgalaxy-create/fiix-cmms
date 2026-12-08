@@ -33,6 +33,7 @@ import { getItemById, getCategories, getLocations, getVendors } from '../api/inv
 import type { Item, ItemCategory, ItemLocation, Vendor } from '../api/inventory';
 import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { notify, confirmAction } from '../utils/feedback';
 
 type PeriodKey = 'THIS_MONTH' | 'LAST_3_MONTHS' | 'THIS_YEAR' | 'CUSTOM';
 
@@ -349,32 +350,32 @@ export const LineCostsExplorer = () => {
   const handleToggleObsolete = async (asset: LineCostAsset) => {
     closeAssetMenu();
     const next = !asset.is_obsolete;
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       next
         ? `¿Marcar «${asset.name}» como obsoleto? Dejará de mostrarse por defecto en los listados.`
         : `¿Quitar la marca de obsoleto a «${asset.name}»? Volverá a aparecer en los listados.`
-    );
+    ));
     if (!ok) return;
     try {
       await updateAsset(asset.id, { is_obsolete: next } as any);
       void loadLineCosts(true);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'No se pudo actualizar el activo.');
+      notify(err.response?.data?.error || 'No se pudo actualizar el activo.');
     }
   };
 
   const handleDeleteAsset = async (asset: LineCostAsset) => {
     closeAssetMenu();
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `¿Eliminar permanentemente «${asset.name}»? No se podrá si tiene órdenes de trabajo asociadas.`
-    );
+    ));
     if (!ok) return;
     try {
       await deleteAsset(asset.id);
       if (selectedAssetId === asset.id) setSelectedAssetId(null);
       void loadLineCosts(true);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'No se pudo eliminar el activo.');
+      notify(err.response?.data?.error || 'No se pudo eliminar el activo.');
     }
   };
 

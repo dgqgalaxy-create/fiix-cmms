@@ -4,6 +4,7 @@ import {
   getCostCategories, getWorkOrderCosts, addWorkOrderCost, deleteWorkOrderCost, createCostCategory,
   type CostCategory, type WorkOrderCost,
 } from '../../api/workOrderCosts';
+import { confirmAction } from '../../utils/feedback';
 
 interface Props {
   workOrderId: string;
@@ -83,7 +84,7 @@ export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite }: 
   };
 
   const remove = async (cost: WorkOrderCost) => {
-    if (!window.confirm(`¿Eliminar el costo de ${money(cost.amount)}?`)) return;
+    if (!(await confirmAction(`¿Eliminar el costo de ${money(cost.amount)}?`))) return;
     try {
       await deleteWorkOrderCost(workOrderId, cost.id);
       await load();

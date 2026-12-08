@@ -11,6 +11,7 @@ import {
 } from '../../api/meters';
 import { formatDateTime } from '../../utils/dateUtils';
 import { ReadingModal } from '../meters/ReadingModal';
+import { confirmAction } from '../../utils/feedback';
 
 const UNIT_OPTIONS: { value: MeterUnit; label: string }[] = [
   { value: 'HORAS', label: 'Horas (horómetro)' },
@@ -76,7 +77,7 @@ export const AssetMeters = ({ assetId, assetName, canManage, canManageTriggers =
   }, [success]);
 
   const handleDeleteMeter = async (meter: Meter) => {
-    if (!window.confirm(`¿Eliminar el medidor «${meter.name}» y todo su historial?`)) return;
+    if (!(await confirmAction(`¿Eliminar el medidor «${meter.name}» y todo su historial?`))) return;
     try {
       await deleteMeter(meter.id);
       await load();
@@ -448,7 +449,7 @@ const TriggersModal = ({
   };
 
   const removeTrigger = async (trigger: MeterTrigger) => {
-    if (!window.confirm(`¿Eliminar el disparador «${trigger.name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar el disparador «${trigger.name}»?`))) return;
     try {
       await deleteMeterTrigger(meter.id, trigger.id);
       await reload();
@@ -458,7 +459,7 @@ const TriggersModal = ({
   };
 
   const removeReading = async (reading: MeterReading) => {
-    if (!window.confirm('¿Eliminar esta lectura? Se recalculará el valor actual del medidor.')) return;
+    if (!(await confirmAction('¿Eliminar esta lectura? Se recalculará el valor actual del medidor.'))) return;
     try {
       await deleteMeterReading(meter.id, reading.id);
       setReadings(await getMeterReadings(meter.id, 20));

@@ -8,6 +8,7 @@ import {
 } from '../../api/downtimes';
 import { formatDateTime } from '../../utils/dateUtils';
 import { useAuth } from '../../context/AuthContext';
+import { confirmAction } from '../../utils/feedback';
 
 const minutesBetween = (start: string, end?: string | null) =>
   Math.max(0, ((end ? new Date(end) : new Date()).getTime() - new Date(start).getTime()) / 60000);
@@ -99,7 +100,7 @@ export const AssetDowntimes = ({ assetId, canManage }: { assetId: string; canMan
   };
 
   const handleDelete = async (stop: AssetDowntime) => {
-    if (!window.confirm('¿Eliminar este paro del historial?')) return;
+    if (!(await confirmAction('¿Eliminar este paro del historial?'))) return;
     setBusyId(stop.id);
     try {
       await deleteDowntime(stop.id);

@@ -55,6 +55,8 @@ import { useControlRoomAlerts } from '../hooks/useControlRoomAlerts';
 import { usePersonnelRoster } from '../hooks/usePersonnelRoster';
 import { personnelCurrentStatus, personnelDayStatus } from '../utils/personnelRoster';
 import { Modal } from '../components/ui/Modal';
+import { notify } from '../utils/feedback';
+import { MyDayPanel } from '../components/home/MyDayPanel';
 
 const isOpenWo = (wo: WorkOrder) => wo.status !== 'FINALIZADO' && wo.status !== 'ANULADO';
 const PRODUCTION_LINES: ProductionLine[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
@@ -298,7 +300,7 @@ export const HomePage = () => {
     if (summaryExporting) return;
     const periodOrders = workOrders.filter(isInSummaryRange);
     if (periodOrders.length === 0) {
-      alert('No hay órdenes en el periodo seleccionado.');
+      notify('No hay órdenes en el periodo seleccionado.');
       return;
     }
     setSummaryExporting(true);
@@ -320,7 +322,7 @@ export const HomePage = () => {
         });
       } catch (error) {
         console.error('Error exporting period summary', error);
-        alert('No se pudo exportar el resumen por periodo.');
+        notify('No se pudo exportar el resumen por periodo.');
       } finally {
         setSummaryExporting(false);
       }
@@ -491,6 +493,10 @@ export const HomePage = () => {
           </button>
         </div>
       </div>
+
+      {user?.role === 'TECNICO' && (user.id || user.userId) && workOrders.length > 0 && (
+        <MyDayPanel workOrders={workOrders} userId={(user.id || user.userId) as string} name={user.name} />
+      )}
 
       {loadError && workOrders.length === 0 && !isLoading && (
         <div className="mb-6">

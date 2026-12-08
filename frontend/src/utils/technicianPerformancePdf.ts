@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import type { TechnicianPerformanceDetail } from '../api/kpis';
 import { formatWorkOrderFolio } from './folio';
+import { formatDate } from './dateUtils';
 
 type Order = TechnicianPerformanceDetail['orders'][number];
 
@@ -51,7 +52,7 @@ export function buildTechnicianPerformancePdf({ data, periodLabel, orders, filte
     text(`${data.technician.role === 'TECNICO' ? 'Técnico' : 'Gestionador'} · ${periodLabel}`, margin, 29, 9, false, colors.muted);
     text(subtitle, pageW - margin, 14, 8, true, colors.muted);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-    doc.text('CMMS · Informe generado el ' + new Date().toLocaleDateString('es-MX'), pageW - margin, 21, { align: 'right' });
+    doc.text('CMMS · Informe generado el ' + formatDate(new Date()), pageW - margin, 21, { align: 'right' });
     doc.setDrawColor(colors.border); doc.line(margin, 34, pageW - margin, 34);
   };
   const footer = () => {

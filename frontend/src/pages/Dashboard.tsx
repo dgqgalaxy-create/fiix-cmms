@@ -27,6 +27,7 @@ import {
 } from '../components/common/PeriodRangeFilter';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { notify } from '../utils/feedback';
 
 const TONE_BLUE =
   'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200';
@@ -473,7 +474,7 @@ export const Dashboard = () => {
       document.body.removeChild(link);
     } catch (err) {
       console.error(err);
-      alert('No se pudo exportar el CSV.');
+      notify('No se pudo exportar el CSV.');
     }
   };
 
@@ -496,7 +497,7 @@ export const Dashboard = () => {
       downloadWorkbook(`ordenes_${excelDateStamp()}.xlsx`, [{ name: 'Ordenes', rows }]);
     } catch (err) {
       console.error(err);
-      alert('No se pudo exportar el Excel.');
+      notify('No se pudo exportar el Excel.');
     }
   };
 
@@ -522,7 +523,7 @@ export const Dashboard = () => {
       });
     } catch (err) {
       console.error(err);
-      alert('No se pudo preparar el PDF.');
+      notify('No se pudo preparar el PDF.');
     }
   };
 
@@ -807,7 +808,11 @@ export const Dashboard = () => {
               }`}
             >
               {hasPermission('VIEW_ALL_WORK_ORDERS') && (
-                <button 
+                // La ⓘ va junto al botón, no dentro: un botón dentro de otro es HTML inválido
+                // (el lector de pantalla y el clic se confunden).
+                <div className="relative w-full md:w-auto md:flex-1">
+                <button
+                  type="button" 
                   onClick={() => {
                     setActiveTab('ACTIVAS');
                     clearListFilters();
@@ -820,13 +825,18 @@ export const Dashboard = () => {
                     next.delete('sla');
                     setSearchParams(next, { replace: true });
                   }}
-                  className={`w-full md:w-auto md:flex-1 px-2 py-2 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'ACTIVAS' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
+                  className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'ACTIVAS' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
                 >
                   Vista General
-                  <span className="hidden md:inline-flex"><InfoTip text="Órdenes abiertas de toda la planta: Pendiente, En proceso y En espera." label="Ayuda: Vista General" /></span>
                 </button>
+                <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
+                  <InfoTip text="Órdenes abiertas de toda la planta: Pendiente, En proceso y En espera." label="Ayuda: Vista General" />
+                </span>
+                </div>
               )}
-              <button 
+              <div className="relative w-full md:w-auto md:flex-1">
+              <button
+                type="button"
                 onClick={() => {
                   setActiveTab('MIS_ORDENES');
                   clearListFilters();
@@ -839,7 +849,7 @@ export const Dashboard = () => {
                   next.delete('sla');
                   setSearchParams(next, { replace: true });
                 }}
-                className={`w-full md:w-auto md:flex-1 px-2 py-2 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'MIS_ORDENES' ? 'bg-amber-100 text-amber-800 shadow-sm border border-amber-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
+                className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'MIS_ORDENES' ? 'bg-amber-100 text-amber-800 shadow-sm border border-amber-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Mis Órdenes
                 {mineCount > 0 && (
@@ -855,9 +865,14 @@ export const Dashboard = () => {
                     {mineCount > 99 ? '99+' : mineCount}
                   </span>
                 )}
-                <span className="hidden md:inline-flex"><InfoTip text="Solo tus órdenes abiertas asignadas. Sin filtros: lista directa." label="Ayuda: Mis Órdenes" /></span>
               </button>
-              <button 
+              <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
+                <InfoTip text="Solo tus órdenes abiertas asignadas. Sin filtros: lista directa." label="Ayuda: Mis Órdenes" />
+              </span>
+              </div>
+              <div className="relative w-full md:w-auto md:flex-1">
+              <button
+                type="button"
                 onClick={() => {
                   setActiveTab('HISTORIAL');
                   clearListFilters();
@@ -870,11 +885,14 @@ export const Dashboard = () => {
                   next.delete('sla');
                   setSearchParams(next, { replace: true });
                 }}
-                className={`w-full md:w-auto md:flex-1 px-2 py-2 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'HISTORIAL' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
+                className={`w-full px-2 py-2 md:pr-8 text-xs sm:text-sm md:px-4 md:py-2.5 font-semibold rounded-lg transition-all duration-200 inline-flex items-center justify-center gap-1 text-center ${activeTab === 'HISTORIAL' ? 'bg-white text-emerald-700 shadow-sm border border-emerald-100/50' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'}`}
               >
                 Cerradas
-                <span className="hidden md:inline-flex"><InfoTip text="Órdenes Finalizadas o Anuladas (archivo de cierre)." label="Ayuda: Cerradas" /></span>
               </button>
+              <span className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex">
+                <InfoTip text="Órdenes Finalizadas o Anuladas (archivo de cierre)." label="Ayuda: Cerradas" />
+              </span>
+              </div>
             </div>
             
             <div className="relative w-full md:w-auto flex flex-col md:flex-row gap-2">

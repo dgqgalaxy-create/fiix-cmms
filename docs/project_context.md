@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.130.0, 7 de diciembre de 2026: Errores del sistema: monitor propio de errores del servidor y del navegador, con avisos y panel para el Administrador. [Alcance y despliegue](releases/v1.130.0.md). **Canal estable.**
+v1.131.0, 8 de diciembre de 2026: Interfaz: avisos y confirmaciones propios, botón Atrás cierra ventanas, panel Mi día para técnicos y fechas uniformes. [Alcance y despliegue](releases/v1.131.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

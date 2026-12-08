@@ -4,6 +4,7 @@ import type { Zone } from '../api/zones';
 import { useAuth } from '../context/AuthContext';
 import { Plus, Trash2, MapPin, Loader2 } from 'lucide-react';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { confirmAction } from '../utils/feedback';
 
 export const ZonesPage = () => {
   const { hasPermission } = useAuth();
@@ -49,7 +50,7 @@ export const ZonesPage = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta zona?')) return;
+    if (!(await confirmAction('¿Estás seguro de eliminar esta zona?'))) return;
     try {
       setError('');
       await deleteZone(id);

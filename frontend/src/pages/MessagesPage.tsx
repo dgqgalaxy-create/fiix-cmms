@@ -43,6 +43,7 @@ import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { MessageTicks } from '../components/MessageTicks';
 import { EmojiPicker } from '../components/EmojiPicker';
 import { Skeleton } from '../components/common/Skeleton';
+import { confirmAction } from '../utils/feedback';
 
 type ComposeMode = null | 'direct' | 'group';
 
@@ -519,7 +520,7 @@ export default function MessagesPage() {
 
   const handleSoftDelete = async (message: ChatMessage) => {
     if (!activeId || !canAuthorSoftDelete(message, user?.id)) return;
-    if (!window.confirm('¿Eliminar este mensaje? Quedará como «Mensaje eliminado».')) return;
+    if (!(await confirmAction('¿Eliminar este mensaje? Quedará como «Mensaje eliminado».'))) return;
     setDeletingId(message.id);
     setError(null);
     try {

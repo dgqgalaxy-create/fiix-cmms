@@ -23,6 +23,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { InfoTip } from '../components/common/InfoTip';
 
 import { RosterHoursModal, type HoursAssignment } from '../components/RosterHoursModal';
+import { notify, confirmAction } from '../utils/feedback';
 
 const locales = { 'es': es };
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek, getDay, locales });
@@ -156,14 +157,14 @@ export const RosterPage = () => {
   /** Quita el patrón del todo (los turnos explícitos e incidencias se conservan). */
   const handleRemovePattern = async () => {
     if (!selectedUser) return;
-    if (!window.confirm('¿Quitar el patrón de turno de esta persona? Los turnos explícitos e incidencias se conservan.')) return;
+    if (!(await confirmAction('¿Quitar el patrón de turno de esta persona? Los turnos explícitos e incidencias se conservan.'))) return;
     try {
       await removePattern(selectedUser);
       setShowPatternModal(false);
       fetchData();
     } catch (err) {
       console.error(err);
-      window.alert('No se pudo quitar el patrón. Intenta de nuevo.');
+      notify('No se pudo quitar el patrón. Intenta de nuevo.');
     }
   };
 
@@ -219,7 +220,7 @@ export const RosterPage = () => {
   const handleSelectEvent = async (event: RosterEvent) => {
     if (!canManageShifts) return;
     if (event.isException) {
-      if (window.confirm(`¿Deseas eliminar la incidencia '${event.shiftTitle}' de ${event.title.split(' - ')[0]} para regresar al turno regular?`)) {
+      if ((await confirmAction(`¿Deseas eliminar la incidencia '${event.shiftTitle}' de ${event.title.split(' - ')[0]} para regresar al turno regular?`))) {
         removeException(event.exceptionId!).then(() => fetchData());
       }
     }
@@ -1006,7 +1007,7 @@ export const RosterPage = () => {
                         {event.isException ? (
                           <button 
                             onClick={async () => {
-                              if (window.confirm('¿Eliminar incidencia?')) {
+                              if ((await confirmAction('¿Eliminar incidencia?'))) {
                                 await removeException(event.exceptionId!);
                                 fetchData();
                               }
@@ -1029,7 +1030,7 @@ export const RosterPage = () => {
                                   exception_type: v,
                                   date: format(selectedDay, 'yyyy-MM-dd')
                                 });
-                                window.alert('Incidencia añadida correctamente');
+                                notify('Incidencia añadida correctamente');
                                 fetchData();
                               }
                             }}

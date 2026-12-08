@@ -1,11 +1,13 @@
 ﻿import { useAnimatedClose } from '../hooks/useAnimatedClose';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect } from 'react';
 import { X, Loader2, Save, Trash2, Eye, EyeOff } from 'lucide-react';
 import type { User } from '../api/users';
 import { useAuth } from '../context/AuthContext';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getRoles, type RoleDefinition } from '../api/roles';
+import { confirmAction } from '../utils/feedback';
 
 interface Props {
   user: User | null;
@@ -18,6 +20,7 @@ interface Props {
 export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   const { user: currentUser } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -102,7 +105,7 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
        setError('No puedes eliminar tu propia cuenta.');
        return;
     }
-    if (confirm(`¿Estás seguro de que deseas eliminar permanentemente a ${user.name}?`)) {
+    if ((await confirmAction(`¿Estás seguro de que deseas eliminar permanentemente a ${user.name}?`))) {
       setIsSubmitting(true);
       try {
         await onDelete(user.id);

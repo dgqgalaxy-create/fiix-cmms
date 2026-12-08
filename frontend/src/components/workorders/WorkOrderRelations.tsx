@@ -6,6 +6,7 @@ import {
   type WorkOrderRelationRow, type WorkOrderRelationType, type WorkOrderSearchRow,
 } from '../../api/woRelations';
 import { formatWorkOrderFolio } from '../../utils/folio';
+import { confirmAction } from '../../utils/feedback';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -117,7 +118,7 @@ export const WorkOrderRelations = ({
   };
 
   const handleDelete = async (row: WorkOrderRelationRow) => {
-    if (!window.confirm(`¿Quitar la relación con ${formatWorkOrderFolio(row.work_order.folio)}?`)) return;
+    if (!(await confirmAction(`¿Quitar la relación con ${formatWorkOrderFolio(row.work_order.folio)}?`))) return;
     try {
       await deleteWorkOrderRelation(workOrderId, row.id);
       await load();

@@ -4,6 +4,7 @@ import { getUoms, createUom, updateUom, deleteUom } from '../api/settings';
 import type { UnitOfMeasure } from '../api/settings';
 import type { QtyMode } from '../utils/qtyMode';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { confirmAction } from '../utils/feedback';
 
 export const UomCatalogue = () => {
   const [uoms, setUoms] = useState<UnitOfMeasure[]>([]);
@@ -73,7 +74,7 @@ export const UomCatalogue = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta unidad de medida?')) return;
+    if (!(await confirmAction('¿Estás seguro de eliminar esta unidad de medida?'))) return;
     try {
       await deleteUom(id);
       setUoms(uoms.filter((u) => u.id !== id));

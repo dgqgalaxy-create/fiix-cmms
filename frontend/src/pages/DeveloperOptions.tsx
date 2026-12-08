@@ -43,6 +43,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
 import { BackupVerifyPanel } from '../components/system/BackupVerifyPanel';
+import { confirmAction } from '../utils/feedback';
 
 type AuditLogRow = {
   id: string;
@@ -456,7 +457,7 @@ export const DeveloperOptions = () => {
   };
 
   const applyStockFix = async (itemId: string) => {
-    if (!window.confirm('Alinear el stock con el saldo de movimientos (corrección auditada)?')) return;
+    if (!(await confirmAction('Alinear el stock con el saldo de movimientos (corrección auditada)?'))) return;
     setQualityBusyId(itemId);
     setQualityError(null);
     try {
@@ -2691,7 +2692,7 @@ export const DeveloperOptions = () => {
                     {qualityLoading ? 'Analizando…' : 'Actualizar análisis'}
                   </button>
                   <span className="text-[11px] text-slate-400">
-                    {qualityReport ? `generado ${new Date(qualityReport.generatedAt).toLocaleString()}` : 'sin análisis aún'}
+                    {qualityReport ? `generado ${formatDateTime(qualityReport.generatedAt)}` : 'sin análisis aún'}
                   </span>
                 </div>
                 {qualityError && (

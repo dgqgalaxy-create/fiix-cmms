@@ -6,6 +6,7 @@ import {
 import { getItemFiles, uploadItemFile, deleteItemFile, type ItemFile } from '../../api/inventory';
 import { formatDateTime } from '../../utils/dateUtils';
 import { mediaUrl } from '../../utils/mediaUrl';
+import { confirmAction } from '../../utils/feedback';
 
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
@@ -67,7 +68,7 @@ export const ItemFilesTab = ({ itemId, canManage }: { itemId: string; canManage:
   };
 
   const handleDelete = async (file: ItemFile) => {
-    if (!window.confirm(`¿Eliminar el archivo «${file.file_name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar el archivo «${file.file_name}»?`))) return;
     try {
       await deleteItemFile(itemId, file.id);
       await load();

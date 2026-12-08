@@ -3,6 +3,8 @@ import { HardHat, Plus, Pencil, Trash2, Loader2, X, Search, CheckCircle2 } from 
 import { getContractors, createContractor, updateContractor, deleteContractor, type Contractor } from '../api/contractors';
 import { useAuth } from '../context/AuthContext';
 import { useExitAnimation } from '../hooks/useExitAnimation';
+import { formatDate } from '../utils/dateUtils';
+import { confirmAction } from '../utils/feedback';
 interface Draft {
   id?: string;
   name: string;
@@ -113,7 +115,7 @@ export default function ContractorsPage() {
   };
 
   const remove = async (contractor: Contractor) => {
-    if (!window.confirm(`¿Eliminar a «${contractor.name}»? Sus órdenes quedarán sin contratista.`)) return;
+    if (!(await confirmAction(`¿Eliminar a «${contractor.name}»? Sus órdenes quedarán sin contratista.`))) return;
     try {
       await deleteContractor(contractor.id);
       await load();
@@ -211,7 +213,7 @@ export default function ContractorsPage() {
                 {contractor.visit_rate != null && <p>Visita: {money(contractor.visit_rate)}</p>}
                 {contractor.contract_end && (
                   <p className={new Date(contractor.contract_end) < new Date() ? 'font-semibold text-rose-600' : ''}>
-                    Contrato hasta {new Date(contractor.contract_end).toLocaleDateString('es-MX')}
+                    Contrato hasta {formatDate(contractor.contract_end)}
                   </p>
                 )}
               </div>

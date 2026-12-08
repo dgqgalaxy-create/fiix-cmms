@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useBackToClose } from '../../hooks/useBackToClose';
 
 interface ModalProps {
   isOpen: boolean;
@@ -29,6 +30,8 @@ export const Modal = ({
   size = 'md',
   icon,
 }: ModalProps) => {
+  // «Atrás» del teléfono cierra la ventana en lugar de salir de la pantalla.
+  useBackToClose(onClose, isOpen);
   if (!isOpen) return null;
 
   return (

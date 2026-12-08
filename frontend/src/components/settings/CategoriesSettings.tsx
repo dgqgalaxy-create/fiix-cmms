@@ -13,6 +13,7 @@ import {
   type WorkOrderCategory,
 } from '../../api/categories';
 import { useAuth } from '../../context/AuthContext';
+import { confirmAction } from '../../utils/feedback';
 
 type Kind = 'asset' | 'work_order';
 
@@ -98,7 +99,7 @@ export function CategoriesSettings() {
   };
 
   const handleDelete = async (kind: Kind, id: string, name: string) => {
-    if (!window.confirm(`¿Eliminar la categoría «${name}»? Si está en uso, se pedirá desactivarla.`)) return;
+    if (!(await confirmAction(`¿Eliminar la categoría «${name}»? Si está en uso, se pedirá desactivarla.`))) return;
     try {
       if (kind === 'asset') await deleteAssetCategory(id);
       else await deleteWorkOrderCategory(id);

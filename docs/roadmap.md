@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.131.0 (8 de diciembre de 2026) — Estable
+
+- Interfaz: avisos y confirmaciones propios, botón Atrás cierra ventanas, panel «Mi día» para técnicos y fechas uniformes.
+
+[Detalle de la versión](releases/v1.131.0.md).
+
 ### Novedades en v1.130.0 (8 de diciembre de 2026) — Estable
 
 - Errores del sistema: monitor propio de errores del servidor y del navegador, agrupados, con aviso a los administradores y panel en Configuración.

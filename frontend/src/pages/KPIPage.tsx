@@ -66,6 +66,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { formatCurrency, formatCurrencyAxis } from '../utils/currency';
@@ -77,6 +78,7 @@ import {
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { getZones } from '../api/zones';
+import { notify } from '../utils/feedback';
 import type { Zone } from '../api/zones';
 import { Skeleton } from '../components/common/Skeleton';
 
@@ -339,7 +341,7 @@ export const KPIPage = () => {
       await fetchData();
     } catch (error) {
       console.error(error);
-      alert('Error al guardar las metas');
+      notify('Error al guardar las metas');
       setIsLoading(false);
     }
   };
@@ -352,7 +354,7 @@ export const KPIPage = () => {
       setFailureOrders(await getAssetFailureOrders(assetId, periodQuery, machineStoppedOnly));
     } catch (error) {
       console.error(error);
-      alert('Error al obtener el detalle de fallas');
+      notify('Error al obtener el detalle de fallas');
     } finally {
       setIsFetchingOrders(false);
     }
@@ -399,7 +401,7 @@ export const KPIPage = () => {
       await fetchData();
     } catch (error) {
       console.error(error);
-      alert('Error al guardar las zonas del tiempo de respuesta');
+      notify('Error al guardar las zonas del tiempo de respuesta');
     } finally {
       setIsSavingZones(false);
     }
@@ -504,7 +506,7 @@ export const KPIPage = () => {
 
   const handleExportExcel = () => {
     if (!data) {
-      alert('No hay datos de KPIs para exportar. Espera a que cargue el periodo.');
+      notify('No hay datos de KPIs para exportar. Espera a que cargue el periodo.');
       return;
     }
     const periodLabel = formatPeriodLabel();
@@ -699,7 +701,7 @@ export const KPIPage = () => {
         </div>
         <div className="text-right text-sm text-slate-600">
           <p className="font-bold">Generado:</p>
-          <p>{new Date().toLocaleString('es-MX')}</p>
+          <p>{formatDateTime(new Date())}</p>
         </div>
       </div>
 
@@ -1853,7 +1855,7 @@ export const KPIPage = () => {
                         <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{order.title}</td>
                         <td className="px-3 py-2 text-slate-500 dark:text-slate-400">{order.status}</td>
                         <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
-                          {new Date(order.created_at).toLocaleDateString('es-MX')}
+                          {formatDate(order.created_at)}
                         </td>
                       </tr>
                     ))}

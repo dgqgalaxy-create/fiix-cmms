@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
+import { confirmAction } from '../utils/feedback';
 interface Draft {
   id?: string;
   name: string;
@@ -123,7 +124,7 @@ export default function CrewsPage() {
   };
 
   const remove = async (crew: Crew) => {
-    if (!window.confirm(`¿Eliminar la cuadrilla «${crew.name}»? Sus ${crew.work_orders_count} orden(es) quedarán sin cuadrilla.`)) return;
+    if (!(await confirmAction(`¿Eliminar la cuadrilla «${crew.name}»? Sus ${crew.work_orders_count} orden(es) quedarán sin cuadrilla.`))) return;
     try {
       await deleteCrew(crew.id);
       await load();

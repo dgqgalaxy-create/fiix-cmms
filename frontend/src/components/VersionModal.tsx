@@ -37,6 +37,11 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: avisos y confirmaciones propios de la app (aviso flotante de color y cuadro de confirmación) en lugar de las ventanas del navegador.",
+    "Mejora: el botón Atrás del celular o del navegador cierra la ventana abierta y te deja en la misma página.",
+    "Nuevo: panel «Mi día» en Inicio para técnicos: asignadas, en proceso, vencidas, urgentes y la siguiente orden sugerida.",
+    "Mejora: fechas en formato dd/mm/aaaa en carga de trabajo, desempeño, KPIs, contratistas, equipos y PDFs.",
+    "Corrección: Escape en la ventana de artículo y de turnos del personal; la ⓘ de las pestañas de órdenes ya no está dentro del botón.",
     "Nuevo: Configuración → Errores del sistema (Administrador). Los fallos del servidor y de la app en los navegadores se registran solos, agrupados (cuántas veces, a cuántos usuarios, desde cuándo) y con su detalle técnico. Aviso a la campana cuando aparece uno nuevo o vuelve uno resuelto.",
     "Mejora: si una pantalla falla («Algo salió mal»), el administrador recibe el aviso automáticamente; ya no hace falta copiar y enviar el error.",
     "Nuevo: botón «Sesiones» en la barra lateral. Muestra tus últimos accesos e intentos fallidos y permite «Cerrar sesión en los demás dispositivos»; este dispositivo sigue dentro.",

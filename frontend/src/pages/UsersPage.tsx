@@ -20,6 +20,7 @@ import { PageLoadError, PageLoadingState, isLikelyServerUnreachable } from '../c
 
 import { usePersonnelRoster } from '../hooks/usePersonnelRoster';
 import { personnelCurrentStatus } from '../utils/personnelRoster';
+import { notify, confirmAction } from '../utils/feedback';
 
 type PersonnelReturnState = {
   activeTab?: 'users' | 'requesters';
@@ -182,13 +183,13 @@ export const UsersPage = () => {
 
   const handleToggleActive = async (user: User) => {
     const next = !user.is_active;
-    const ok = confirm(next ? `¿Dar de baja a «${user.name}»?` : `¿Reactivar a «${user.name}»?`);
+    const ok = (await confirmAction(next ? `¿Dar de baja a «${user.name}»?` : `¿Reactivar a «${user.name}»?`));
     if (!ok) return;
     try {
       await updateUser(user.id, { is_active: next });
       await fetchUsers();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo actualizar el usuario.');
+      notify(error.response?.data?.error || 'No se pudo actualizar el usuario.');
     }
   };
 
@@ -386,7 +387,7 @@ export const UsersPage = () => {
                 setIsUserModalOpen(true);
               } : undefined}
               onToggleActive={hasPermission('MANAGE_USERS') ? handleToggleActive : undefined}
-              onDelete={hasPermission('MANAGE_USERS') ? (u) => { if (confirm(`¿Eliminar permanentemente a ${u.name}?`)) handleDelete(u.id); } : undefined}
+              onDelete={hasPermission('MANAGE_USERS') ? async (u) => { if ((await confirmAction(`¿Eliminar permanentemente a ${u.name}?`))) handleDelete(u.id); } : undefined}
             />
           )}
         </>

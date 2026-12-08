@@ -9,6 +9,8 @@ import {
 } from '../utils/offlineQueue';
 import { syncOfflineQueue } from '../utils/offlineSync';
 import { getOfflinePhotoBlob, isOfflineMultipartBody } from '../utils/offlinePhotoQueue';
+import { formatDateTime } from '../utils/dateUtils';
+import { confirmAction } from '../utils/feedback';
 
 type ParkedItem = OfflineQueuedRequest & { id: number };
 
@@ -141,7 +143,7 @@ export const OfflinePendingTray = ({ open, onClose }: { open: boolean; onClose: 
     const label = isOfflineMultipartBody(item.body)
       ? `¿Descartar este cambio pendiente y SUS FOTOS asociadas? No se enviarán al servidor.`
       : `¿Descartar este cambio pendiente? No se enviará al servidor.`;
-    if (!window.confirm(label)) return;
+    if (!(await confirmAction(label))) return;
     setBusyId(item.id);
     setError(null);
     try {
@@ -157,7 +159,7 @@ export const OfflinePendingTray = ({ open, onClose }: { open: boolean; onClose: 
   };
 
   const handleClearAll = async () => {
-    if (!window.confirm(`¿Descartar TODOS (${items.length}) los pendientes fallidos y sus fotos?`)) return;
+    if (!(await confirmAction(`¿Descartar TODOS (${items.length}) los pendientes fallidos y sus fotos?`))) return;
     setBusyAll(true);
     setError(null);
     try {
@@ -238,7 +240,7 @@ export const OfflinePendingTray = ({ open, onClose }: { open: boolean; onClose: 
                         </p>
                       )}
                       <p className="mt-0.5 text-[11px] text-slate-400">
-                        {new Date(item.timestamp).toLocaleString()} · {photoCount(item)} foto
+                        {formatDateTime(new Date(item.timestamp))} · {photoCount(item)} foto
                         {photoCount(item) === 1 ? '' : 's'}
                       </p>
                     </div>

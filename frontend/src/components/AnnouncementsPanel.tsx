@@ -10,6 +10,7 @@ import {
 import { formatDateTime } from '../utils/dateUtils';
 import { mediaUrl } from '../utils/mediaUrl';
 import { Skeleton } from './common/Skeleton';
+import { confirmAction } from '../utils/feedback';
 
 interface Props {
   isAdmin: boolean;
@@ -137,7 +138,7 @@ export function AnnouncementsPanel({ isAdmin, onChanged }: Props) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('¿Archivar este aviso? Dejará de mostrarse a todos.')) return;
+    if (!(await confirmAction('¿Archivar este aviso? Dejará de mostrarse a todos.'))) return;
     try {
       await deleteAnnouncement(id);
       await load();

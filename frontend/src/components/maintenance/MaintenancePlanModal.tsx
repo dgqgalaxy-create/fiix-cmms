@@ -6,6 +6,7 @@ import type { Asset } from '../../api/assets';
 import type { Item } from '../../api/inventory';
 import { getZones, type Zone } from '../../api/zones';
 import { SearchableSelect } from '../ui/SearchableSelect';
+import { confirmAction } from '../../utils/feedback';
 
 interface Props {
   isOpen: boolean;
@@ -93,7 +94,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
 
   const handleDelete = async () => {
     if (!plan) return;
-    const confirmDelete = window.confirm('¿Estás seguro de que deseas eliminar este plan?');
+    const confirmDelete = (await confirmAction('¿Estás seguro de que deseas eliminar este plan?'));
     if (!confirmDelete) return;
 
     setIsSubmitting(true);

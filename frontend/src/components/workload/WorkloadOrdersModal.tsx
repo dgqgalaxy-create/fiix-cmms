@@ -1,6 +1,7 @@
 import { CalendarClock, ChevronRight, Loader2, Trophy, X } from 'lucide-react';
 import type { WorkloadOrder, WorkloadRow } from '../../api/workload';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import { formatHours } from '../../utils/laborHours';
 
 type Props = {
@@ -47,6 +48,7 @@ const formatDate = (value: string | null): string => {
  */
 export function WorkloadOrdersModal({ row, onClose, onOpenOrder, onOpenPerformance, loadingOrderId }: Props) {
   useEscapeKey(onClose, true);
+  useBackToClose(onClose, true);
 
   const orders = row.orders ?? [];
 

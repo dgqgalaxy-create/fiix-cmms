@@ -7,6 +7,7 @@ import { WorkloadOrdersModal } from '../components/workload/WorkloadOrdersModal'
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
+import { formatDateOnly } from '../utils/dateUtils';
 
 const DAY_LABELS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
@@ -211,7 +212,7 @@ export function WorkloadPage() {
           <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
             <CalendarDays size={14} />
             {data
-              ? `${new Date(data.from).toLocaleDateString()} — ${new Date(data.to).toLocaleDateString()}`
+              ? `${formatDateOnly(data.from)} — ${formatDateOnly(data.to)}`
               : 'Cargando periodo…'}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">

@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.130.0 - 7 de Diciembre, 2026)*
+*(Versión 1.131.0 - 7 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,20 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.131.0 — 8 de diciembre de 2026
+
+### Avisos y confirmaciones
+
+Los mensajes de la app («Guardado», «Error al…») aparecen ahora como un aviso flotante de color (verde, rojo, ámbar o azul) que se quita solo o con la ✕. Cuando algo pide confirmación (por ejemplo, eliminar) aparece un cuadro de la app con **Cancelar** y el botón de la acción; Escape o Atrás cancelan.
+
+### Botón Atrás
+
+En el celular, el botón o gesto **Atrás** cierra la ventana que tengas abierta (detalle de orden, equipo, artículo…) y te deja en la misma página; antes te sacaba de la pantalla.
+
+### Mi día (técnicos)
+
+Al entrar a **Inicio** ves tus órdenes asignadas, en proceso, vencidas y urgentes; toca cualquiera para ver la lista. La tarjeta **Siguiente sugerida** abre la orden que conviene atender primero (primero la que ya está en proceso, luego las vencidas y las de mayor prioridad).
 
 ## Novedades v1.130.0 — 8 de diciembre de 2026
 

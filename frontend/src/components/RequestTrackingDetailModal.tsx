@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useBackToClose } from '../hooks/useBackToClose';
 import axios from 'axios';
 import { X, Loader2, CalendarDays, User, MapPin, Package, Wrench, AlertTriangle, Image as ImageIcon, Clock } from 'lucide-react';
 import { BACKEND_URL } from '../api/axios';
@@ -102,6 +103,7 @@ function EvidenceImage({ src, label }: { src: string; label: string }) {
 
 export function RequestTrackingDetailModal({ folio, onClose }: Props) {
   useEscapeKey(onClose, true);
+  useBackToClose(onClose, true);
   const [detail, setDetail] = useState<PublicRequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

@@ -6,6 +6,7 @@ import { getChatUnreadSummary } from '../api/chat';
 import { getMineOpenCount } from '../api/workOrders';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useAuth } from '../context/AuthContext';
+import { notify } from '../utils/feedback';
 
 // Carga bajo demanda: la librería del escáner QR (html5-qrcode, ~650 KB)
 // solo se descarga cuando el usuario toca «Escanear», no en la primera carga.
@@ -78,7 +79,7 @@ export const TechnicianBottomNav = () => {
   const handleScan = (code: string) => {
     const parsed = parseFiixQr(code);
     if (!parsed.id) {
-      alert('No se leyó ningún código QR.');
+      notify('No se leyó ningún código QR.');
       return;
     }
 

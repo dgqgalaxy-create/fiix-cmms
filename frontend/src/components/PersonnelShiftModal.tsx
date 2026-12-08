@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Skeleton } from './common/Skeleton';
 import { useAnimatedClose } from '../hooks/useAnimatedClose';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { X, Loader2, CalendarClock, Trash2, AlertTriangle, Check } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { getPatternHistory, assignPattern, removePattern, type TechnicianPattern } from '../api/roster';
 import type { User } from '../api/users';
+import { confirmAction } from '../utils/feedback';
 
 const shortLabel = (type: string) =>
   type === 'MIXTO' ? 'Mixto' : type === '4X4_FIJO' ? '4x4 fijo' : type === '4X4_ROTATORIO' ? '4x4 rotatorio' : type;
@@ -30,8 +32,10 @@ export const PersonnelShiftModal = ({
   canManage: boolean;
   onSaved: () => void;
 }) => {
-  const { closing, requestClose } = useAnimatedClose(onClose, true);
-  useEscapeKey(requestClose, true && !closing);
+  const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
+  // Está montada siempre en Personal: solo debe tomar Escape/Atrás mientras está abierta.
+  useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   const [history, setHistory] = useState<TechnicianPattern[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +83,7 @@ export const PersonnelShiftModal = ({
   };
 
   const handleRemove = async () => {
-    if (!window.confirm(`¿Quitar el turno vigente de ${user.name}? El historial se conserva.`)) return;
+    if (!(await confirmAction(`¿Quitar el turno vigente de ${user.name}? El historial se conserva.`))) return;
     try {
       await removePattern(user.id);
       await load();

@@ -39,6 +39,7 @@ import { PersonalNotesBoard } from '../components/notes/PersonalNotesBoard';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
+import { confirmAction } from '../utils/feedback';
 type Tab = 'notes' | 'tasks' | 'avisos';
 
 function fromLocalInputValue(local: string): string | null {
@@ -730,8 +731,8 @@ export default function NotesPage() {
                             <button
                               type="button"
                               title="Eliminar"
-                              onClick={() => {
-                                if (!window.confirm('¿Eliminar este pendiente?')) return;
+                              onClick={async () => {
+                                if (!(await confirmAction('¿Eliminar este pendiente?'))) return;
                                 void deleteOperationalTask(task.id).then(() => load(true));
                               }}
                               className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"

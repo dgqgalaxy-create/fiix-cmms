@@ -14,6 +14,7 @@ import type { ChecklistActivity, ChecklistFieldType } from '../api/checklists';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { InfoTip } from './common/InfoTip';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { notify, confirmAction } from '../utils/feedback';
 
 const FIELD_TYPE_OPTIONS: { value: ChecklistFieldType; label: string; hint: string; icon: typeof CheckSquare }[] = [
   { value: 'CHECKBOX', label: 'Check', hint: 'OK / Falla / N/A', icon: CheckSquare },
@@ -68,7 +69,7 @@ export const ChecklistCatalogue = () => {
     } catch (error) {
       console.error('Error saving column count:', error);
       setColumnCount(previous);
-      alert('No se pudo guardar el número de columnas.');
+      notify('No se pudo guardar el número de columnas.');
     } finally {
       setIsSavingColumns(false);
     }
@@ -128,14 +129,14 @@ export const ChecklistCatalogue = () => {
     } catch (error) {
       console.error('Error updating field type:', error);
       setActivities((current) => current.map((a) => (a.id === id ? previous : a)));
-      alert('No se pudo cambiar el tipo de campo.');
+      notify('No se pudo cambiar el tipo de campo.');
     } finally {
       setUpdatingTypeId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('¿Estás seguro de eliminar esta actividad? Los checklists históricos no se verán afectados, pero ya no aparecerá en los nuevos.')) return;
+    if (!(await confirmAction('¿Estás seguro de eliminar esta actividad? Los checklists históricos no se verán afectados, pero ya no aparecerá en los nuevos.'))) return;
     try {
       await deleteChecklistActivity(id);
       setActivities(activities.filter(a => a.id !== id));
@@ -171,7 +172,7 @@ export const ChecklistCatalogue = () => {
   };
 
   const handleRestoreDefaults = async () => {
-    if (!confirm('¿Estás seguro de restaurar el checklist por defecto? Se borrarán las preguntas actuales.')) return;
+    if (!(await confirmAction('¿Estás seguro de restaurar el checklist por defecto? Se borrarán las preguntas actuales.'))) return;
     try {
       setIsSaving(true);
       const restored = await restoreDefaultChecklistActivities();

@@ -2,6 +2,7 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { useState } from 'react';
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { createPersonalNote, updatePersonalNote, deletePersonalNote, type PersonalNote } from '../../api/notes';
+import { confirmAction } from '../../utils/feedback';
 
 function personalNoteText(note: PersonalNote): string {
   return [note.title, note.body].filter(Boolean).join('\n\n');
@@ -34,7 +35,7 @@ function NoteCard({ note, canWrite, onChanged }: { note?: PersonalNote; canWrite
       {note && canWrite && !editing && <div className="flex gap-1">
         <button type="button" aria-label="Editar nota" title="Editar nota" disabled={busy} onClick={() => { setText(personalNoteText(note)); setEditing(true); }} className="rounded p-2 hover:bg-black/5"><Pencil size={15} /></button>
         <button type="button" aria-label={note.is_done ? 'Restaurar nota' : 'Archivar nota'} title={note.is_done ? 'Restaurar nota' : 'Archivar nota'} disabled={busy} onClick={() => void run(() => updatePersonalNote(note.id, { is_done: !note.is_done }))} className="rounded p-2 hover:bg-black/5">{note.is_done ? <RotateCcw size={15} /> : <Check size={15} />}</button>
-        <button type="button" aria-label="Eliminar nota" title="Eliminar nota" disabled={busy} onClick={() => { if (window.confirm('¿Eliminar esta nota?')) void run(() => deletePersonalNote(note.id)); }} className="rounded p-2 hover:bg-black/5"><Trash2 size={15} /></button>
+        <button type="button" aria-label="Eliminar nota" title="Eliminar nota" disabled={busy} onClick={async () => { if ((await confirmAction('¿Eliminar esta nota?'))) void run(() => deletePersonalNote(note.id)); }} className="rounded p-2 hover:bg-black/5"><Trash2 size={15} /></button>
       </div>}
     </div>
     {editing ? <>

@@ -9,6 +9,7 @@ import { MaintenanceProvider } from './context/MaintenanceContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FeedbackHost } from './components/feedback/FeedbackHost';
 import { Login } from './pages/Login';
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -410,6 +411,8 @@ function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
           </Suspense>
+          {/* Avisos y confirmaciones de toda la app (reemplazan alert/confirm del navegador). */}
+          <FeedbackHost />
         </BrowserRouter>
         </MaintenanceProvider>
       </ThemeProvider>

@@ -51,6 +51,7 @@ import {
   rowHasFailAnomaly,
   type ChecklistMissingItem,
 } from '../utils/checklistValidation';
+import { notify, confirmAction } from '../utils/feedback';
 
 const PRINT_BLOCKED_MSG =
   'Solo se puede imprimir cuando el checklist ya está enviado/firmado (o revisado).';
@@ -94,7 +95,7 @@ export default function ChecklistFormPage() {
     } catch (error) {
       console.error('Error fetching checklist', error);
       if (!background) {
-        alert('Error cargando el checklist.');
+        notify('Error cargando el checklist.');
         navigate('/checklists');
       }
     } finally {
@@ -144,7 +145,7 @@ export default function ChecklistFormPage() {
     const onBeforePrint = () => {
       if (!isChecklistPrintable(status)) {
         document.body.classList.add('checklist-print-blocked');
-        window.alert(PRINT_BLOCKED_MSG);
+        notify(PRINT_BLOCKED_MSG);
         return;
       }
       document.getElementById(STYLE_ID)?.remove();
@@ -172,7 +173,7 @@ export default function ChecklistFormPage() {
 
   const handlePrint = useCallback(() => {
     if (!isChecklistPrintable(checklist?.status)) {
-      window.alert(PRINT_BLOCKED_MSG);
+      notify(PRINT_BLOCKED_MSG);
       return;
     }
     window.print();
@@ -255,7 +256,7 @@ export default function ChecklistFormPage() {
 
   const openTransferModal = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('El traspaso requiere conexión a internet.');
+      notify('El traspaso requiere conexión a internet.');
       return;
     }
     setIsTransferModalOpen(true);
@@ -305,7 +306,7 @@ export default function ChecklistFormPage() {
   const handleAcceptTransfer = async () => {
     if (!pendingTransfer || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Aceptar el traspaso requiere conexión.');
+      notify('Aceptar el traspaso requiere conexión.');
       return;
     }
     try {
@@ -313,7 +314,7 @@ export default function ChecklistFormPage() {
       const data = await acceptChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo aceptar el traspaso.');
+      notify(error?.response?.data?.error || 'No se pudo aceptar el traspaso.');
       await fetchChecklist(id);
     } finally {
       setTransferActionBusy(false);
@@ -323,16 +324,16 @@ export default function ChecklistFormPage() {
   const handleRejectTransfer = async () => {
     if (!pendingTransfer || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Rechazar el traspaso requiere conexión.');
+      notify('Rechazar el traspaso requiere conexión.');
       return;
     }
-    if (!window.confirm('¿Rechazar la responsabilidad de este checklist?')) return;
+    if (!(await confirmAction('¿Rechazar la responsabilidad de este checklist?'))) return;
     try {
       setTransferActionBusy(true);
       const data = await rejectChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo rechazar el traspaso.');
+      notify(error?.response?.data?.error || 'No se pudo rechazar el traspaso.');
       await fetchChecklist(id);
     } finally {
       setTransferActionBusy(false);
@@ -342,16 +343,16 @@ export default function ChecklistFormPage() {
   const handleCancelTransfer = async () => {
     if (!pendingTransfer || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Cancelar el traspaso requiere conexión.');
+      notify('Cancelar el traspaso requiere conexión.');
       return;
     }
-    if (!window.confirm('¿Cancelar el traspaso pendiente?')) return;
+    if (!(await confirmAction('¿Cancelar el traspaso pendiente?'))) return;
     try {
       setTransferActionBusy(true);
       const data = await cancelChecklistTransfer(pendingTransfer.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo cancelar el traspaso.');
+      notify(error?.response?.data?.error || 'No se pudo cancelar el traspaso.');
       await fetchChecklist(id);
     } finally {
       setTransferActionBusy(false);
@@ -360,11 +361,11 @@ export default function ChecklistFormPage() {
 
   const handleAssignTechnician = async () => {
     if (!id || !selectedAssignUserId) {
-      alert('Selecciona un técnico para asignar');
+      notify('Selecciona un técnico para asignar');
       return;
     }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Asignar técnico requiere conexión.');
+      notify('Asignar técnico requiere conexión.');
       return;
     }
     try {
@@ -373,7 +374,7 @@ export default function ChecklistFormPage() {
       setChecklist(data);
       setSelectedAssignUserId(null);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo asignar el técnico.');
+      notify(error?.response?.data?.error || 'No se pudo asignar el técnico.');
       await fetchChecklist(id);
     } finally {
       setAssignSaving(false);
@@ -383,10 +384,10 @@ export default function ChecklistFormPage() {
   const handleRequestContinuation = async () => {
     if (!id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Solicitar continuación requiere conexión.');
+      notify('Solicitar continuación requiere conexión.');
       return;
     }
-    if (!window.confirm('¿Solicitar al administrador continuar este checklist en incumplimiento?')) {
+    if (!(await confirmAction('¿Solicitar al administrador continuar este checklist en incumplimiento?'))) {
       return;
     }
     try {
@@ -394,7 +395,7 @@ export default function ChecklistFormPage() {
       const request = await requestChecklistContinuation(id);
       setChecklist((prev) => (prev ? { ...prev, pending_continuation: request } : prev));
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo enviar la solicitud.');
+      notify(error?.response?.data?.error || 'No se pudo enviar la solicitud.');
       await fetchChecklist(id);
     } finally {
       setContinuationBusy(false);
@@ -404,7 +405,7 @@ export default function ChecklistFormPage() {
   const handleApproveContinuation = async () => {
     if (!pendingContinuation || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Aprobar requiere conexión.');
+      notify('Aprobar requiere conexión.');
       return;
     }
     try {
@@ -412,7 +413,7 @@ export default function ChecklistFormPage() {
       const data = await approveChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo aprobar la continuación.');
+      notify(error?.response?.data?.error || 'No se pudo aprobar la continuación.');
       await fetchChecklist(id);
     } finally {
       setContinuationBusy(false);
@@ -422,16 +423,16 @@ export default function ChecklistFormPage() {
   const handleRejectContinuation = async () => {
     if (!pendingContinuation || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Rechazar requiere conexión.');
+      notify('Rechazar requiere conexión.');
       return;
     }
-    if (!window.confirm('¿Rechazar la solicitud de continuación?')) return;
+    if (!(await confirmAction('¿Rechazar la solicitud de continuación?'))) return;
     try {
       setContinuationBusy(true);
       const data = await rejectChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo rechazar la solicitud.');
+      notify(error?.response?.data?.error || 'No se pudo rechazar la solicitud.');
       await fetchChecklist(id);
     } finally {
       setContinuationBusy(false);
@@ -441,16 +442,16 @@ export default function ChecklistFormPage() {
   const handleCancelContinuation = async () => {
     if (!pendingContinuation || !id) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert('Cancelar requiere conexión.');
+      notify('Cancelar requiere conexión.');
       return;
     }
-    if (!window.confirm('¿Cancelar tu solicitud de continuación?')) return;
+    if (!(await confirmAction('¿Cancelar tu solicitud de continuación?'))) return;
     try {
       setContinuationBusy(true);
       const data = await cancelChecklistContinuation(pendingContinuation.id);
       setChecklist(data);
     } catch (error: any) {
-      alert(error?.response?.data?.error || 'No se pudo cancelar la solicitud.');
+      notify(error?.response?.data?.error || 'No se pudo cancelar la solicitud.');
       await fetchChecklist(id);
     } finally {
       setContinuationBusy(false);
@@ -465,7 +466,7 @@ export default function ChecklistFormPage() {
       setChecklist(data);
     } catch (error: any) {
       console.error('Error iniciando checklist', error);
-      alert(error?.response?.data?.error || 'No se pudo iniciar el checklist.');
+      notify(error?.response?.data?.error || 'No se pudo iniciar el checklist.');
       if (id) await fetchChecklist(id);
     } finally {
       setIsStarting(false);
@@ -549,7 +550,7 @@ export default function ChecklistFormPage() {
     setIncompleteMissing([]);
     setShowIncompleteFeedback(false);
 
-    if (!window.confirm('¿Estás seguro de enviar este checklist? Ya no podrás editarlo. Las observaciones vacías (sin fallas) se guardarán como N/A; si hay una cruz, la observación ya debe estar escrita.')) {
+    if (!(await confirmAction('¿Estás seguro de enviar este checklist? Ya no podrás editarlo. Las observaciones vacías (sin fallas) se guardarán como N/A; si hay una cruz, la observación ya debe estar escrita.'))) {
       return;
     }
 
@@ -557,7 +558,7 @@ export default function ChecklistFormPage() {
       setIsSaving(true);
       const result = await submitChecklist(id);
       if ((result as { offline?: boolean })?.offline) {
-        alert(
+        notify(
           'Sin conexión: el envío del checklist se guardó en el dispositivo y se completará al recuperar señal.'
         );
         return;
@@ -566,19 +567,19 @@ export default function ChecklistFormPage() {
     } catch (error: any) {
       console.error('Error enviando checklist', error);
       if (error?.isOfflineHandled) {
-        alert(
+        notify(
           'Sin conexión: el envío del checklist se guardó en el dispositivo y se completará al recuperar señal.'
         );
         return;
       }
-      alert(error?.response?.data?.error || 'Error al enviar el checklist.');
+      notify(error?.response?.data?.error || 'Error al enviar el checklist.');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleReview = async () => {
-    if (!id || !window.confirm('¿Aprobar este checklist?')) return;
+    if (!id || !(await confirmAction('¿Aprobar este checklist?'))) return;
 
     try {
       setIsSaving(true);
@@ -586,7 +587,7 @@ export default function ChecklistFormPage() {
       await fetchChecklist(id);
     } catch (error) {
       console.error('Error aprobando checklist', error);
-      alert('Error al aprobar el checklist.');
+      notify('Error al aprobar el checklist.');
     } finally {
       setIsSaving(false);
     }

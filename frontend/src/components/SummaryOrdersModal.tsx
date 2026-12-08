@@ -4,6 +4,7 @@ import { getWorkOrdersPage, updateWorkOrder, type WorkOrder, type Paginated } fr
 import { WorkOrderDetailModal } from './WorkOrderDetailModal';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { Skeleton } from './common/Skeleton';
+import { formatDateTime } from '../utils/dateUtils';
 const labels: Record<string, string> = { PENDIENTE: 'Pendientes', EN_PROCESO: 'En proceso', EN_ESPERA: 'Pausadas', FINALIZADO: 'Finalizadas', ANULADO: 'Invalidadas', TOTAL: 'Total recibidas' };
 export function SummaryOrdersModal({ status, startDate, endDate, title, priority, unassigned, openOnly, maintenanceType, onClose, onChanged }: {
   status: string;
@@ -66,7 +67,7 @@ export function SummaryOrdersModal({ status, startDate, endDate, title, priority
               <button type="button" onClick={() => setSelected(order)} className="w-full rounded-lg p-3 text-left hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-slate-800">
                 <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">{formatWorkOrderFolio(order.folio)} · {labels[order.status]}</span>
                 <span className="block break-words font-semibold">{order.title}</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{new Date(order.created_at).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })} · Abrir detalle</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{formatDateTime(order.created_at)} · Abrir detalle</span>
               </button>
             </li>)}</ul> : <p className="p-4">No hay solicitudes para este estado y periodo.</p>}
         </div>

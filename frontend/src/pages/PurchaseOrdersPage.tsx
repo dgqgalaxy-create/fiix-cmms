@@ -9,6 +9,7 @@ import { formatCurrency } from '../utils/currency';
 import { poTaxBreakdown } from '../utils/poTax';
 import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
+import { notify, confirmAction } from '../utils/feedback';
 
 const ORDERS_PER_PAGE = 20;
 
@@ -78,24 +79,24 @@ export const PurchaseOrdersPage = () => {
   };
 
   const handleApprove = async (order: PurchaseOrder) => {
-    const ok = confirm(`¿Aprobar la orden PO-${order.folio.toString().padStart(4, '0')}?`);
+    const ok = (await confirmAction(`¿Aprobar la orden PO-${order.folio.toString().padStart(4, '0')}?`));
     if (!ok) return;
     try {
       await updatePurchaseOrderStatus(order.id, 'APROBADA');
       await fetchOrders(true);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo aprobar la orden.');
+      notify(error.response?.data?.error || 'No se pudo aprobar la orden.');
     }
   };
 
   const handleCancel = async (order: PurchaseOrder) => {
-    const ok = confirm(`¿Cancelar la orden PO-${order.folio.toString().padStart(4, '0')}?`);
+    const ok = (await confirmAction(`¿Cancelar la orden PO-${order.folio.toString().padStart(4, '0')}?`));
     if (!ok) return;
     try {
       await updatePurchaseOrderStatus(order.id, 'CANCELADA');
       await fetchOrders(true);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo cancelar la orden.');
+      notify(error.response?.data?.error || 'No se pudo cancelar la orden.');
     }
   };
 

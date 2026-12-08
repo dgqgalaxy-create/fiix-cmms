@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { addException, createTimeDebt, getTimeDebts, removeException, type TimeDebt } from '../api/roster';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { confirmAction } from '../utils/feedback';
 
 export interface HoursAssignment { user_id: string; date: string; exception_type: string }
 const hours = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
@@ -70,7 +71,7 @@ export function RosterHoursModal({ assignment, name, onClose, onSaved }: { assig
           {selected.payments.map(payment => <div key={payment.id} className="mt-2 flex items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-slate-700">
             <span>{payment.date.slice(0, 10)} · {payment.start_time}–{payment.end_time} · {hours(payment.paid_minutes || 0)}</span>
             <button type="button" disabled={busy} className="text-xs text-red-600" onClick={async () => {
-              if (!confirm('¿Quitar este abono y devolver sus horas al saldo pendiente?')) return;
+              if (!(await confirmAction('¿Quitar este abono y devolver sus horas al saldo pendiente?'))) return;
               setBusy(true); setError('');
               try { await removeException(payment.id); await reload(); onSaved(); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
             }}>Quitar</button>

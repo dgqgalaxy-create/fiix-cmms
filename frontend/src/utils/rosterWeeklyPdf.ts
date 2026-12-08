@@ -5,6 +5,7 @@ import {
   weeklyTotals,
   type WeeklySummaryRow,
 } from './rosterWeeklySummary';
+import { formatDate } from './dateUtils';
 
 /** PDF del Resumen semanal de Horarios (solo lectura). */
 
@@ -86,7 +87,7 @@ export function downloadRosterWeeklyPdf({ startDay, endDay, rows }: RosterWeekly
     doc.setFontSize(7.5);
     doc.setTextColor(colors.muted);
     doc.text(
-      `Generado: ${new Date().toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' })}`,
+      `Generado: ${formatDate(new Date())}`,
       pageW - margin,
       14,
       { align: 'right' },

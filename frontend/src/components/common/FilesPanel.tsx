@@ -6,6 +6,7 @@ import {
 import { getDocuments, uploadDocument, deleteDocument, type DocumentItem } from '../../api/documents';
 import { formatDateTime } from '../../utils/dateUtils';
 import { mediaUrl } from '../../utils/mediaUrl';
+import { confirmAction } from '../../utils/feedback';
 
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
@@ -84,7 +85,7 @@ export const FilesPanel = ({
   };
 
   const handleDelete = async (doc: DocumentItem) => {
-    if (!window.confirm(`¿Eliminar «${doc.title || doc.file_name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar «${doc.title || doc.file_name}»?`))) return;
     try {
       await deleteDocument(doc.id);
       await load();

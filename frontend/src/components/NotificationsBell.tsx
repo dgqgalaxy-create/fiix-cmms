@@ -6,6 +6,7 @@ import api from '../api/axios';
 import { parseWorkOrderFolio } from '../utils/folio';
 import { formatDateTime } from '../utils/dateUtils';
 import { DevicePushToggle } from './DevicePushToggle';
+import { confirmAction } from '../utils/feedback';
 
 export const NotificationsBell = () => {
   const navigate = useNavigate();
@@ -86,7 +87,7 @@ export const NotificationsBell = () => {
 
   const handleDeleteAll = async () => {
     if (notifications.length === 0) return;
-    if (!window.confirm(`¿Borrar las ${notifications.length} notificación(es)? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirmAction(`¿Borrar las ${notifications.length} notificación(es)? Esta acción no se puede deshacer.`))) return;
     try {
       await api.delete('/notifications');
       fetchNotifications();

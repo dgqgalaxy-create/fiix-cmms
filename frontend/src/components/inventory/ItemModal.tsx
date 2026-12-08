@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import { X, Save, Upload, ArrowRightLeft, ChevronLeft, ChevronRight, Loader2, Edit2, Trash2 } from 'lucide-react';
 import { createItem, updateItem, deleteItem, getTransactions } from '../../api/inventory';
 import { getUoms } from '../../api/settings';
@@ -15,6 +16,7 @@ import { qtyStep, isInvalidQty, type QtyMode } from '../../utils/qtyMode';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { useAuth } from '../../context/AuthContext';
+import { notify, confirmAction } from '../../utils/feedback';
 
 type DateFilter = 'all' | 'this_week' | 'last_week' | 'this_month' | 'last_3_months';
 
@@ -127,7 +129,10 @@ export const ItemModal = ({
 
   // Esc cierra el panel, pero no mientras la búsqueda de imágenes (modal encima) está abierta:
   // de lo contrario se cerraba también la edición y se perdía lo capturado.
-  useEscapeKey(requestClose, !closing && !isImageSearchModalOpen);
+  // Solo con la ventana abierta: está montada siempre y, si no, se quedaba con la tecla Escape
+  // aunque estuviera cerrada (Escape no cerraba la ventana de abajo, p. ej. el detalle del activo).
+  useEscapeKey(requestClose, isOpen && !closing && !isImageSearchModalOpen);
+  useBackToClose(requestClose, isOpen);
 
   useEffect(() => {
     getUoms().then(setUoms).catch(console.error);
@@ -338,9 +343,9 @@ export const ItemModal = ({
 
   const handleDelete = async () => {
     if (!item) return;
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `¿Eliminar permanentemente «${item.name}»?\n\nEsta acción no se puede deshacer.`
-    );
+    ));
     if (!ok) return;
     setIsDeleting(true);
     try {
@@ -351,20 +356,20 @@ export const ItemModal = ({
       const data = err?.response?.data;
       if (data?.code === 'HAS_MOVEMENTS') {
         const n = data.movementsCount ?? 0;
-        const confirmMovements = window.confirm(
+        const confirmMovements = (await confirmAction(
           `«${item.name}» tiene ${n} movimiento(s) de inventario registrado(s).\n\n¿Deseas eliminar también esos movimientos?\n\n• Aceptar → elimina el repuesto y sus ${n} movimiento(s).\n• Cancelar → no se elimina nada.`
-        );
+        ));
         if (!confirmMovements) return;
         try {
           await deleteItem(item.id, true);
           onSaved();
           onClose();
         } catch (err2: any) {
-          alert(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
+          notify(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
         }
         return;
       }
-      alert(data?.error || 'No se pudo eliminar el repuesto.');
+      notify(data?.error || 'No se pudo eliminar el repuesto.');
     } finally {
       setIsDeleting(false);
     }

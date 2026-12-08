@@ -1,5 +1,6 @@
 ﻿import { useAnimatedClose } from '../hooks/useAnimatedClose';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect, useMemo } from 'react';
 import { X, Loader2, Trash2 } from 'lucide-react';
 import type { Asset } from '../api/assets';
@@ -30,6 +31,7 @@ interface Props {
 export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defaultParentId }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   const [internalCode, setInternalCode] = useState('');
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');

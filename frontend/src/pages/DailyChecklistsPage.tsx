@@ -10,6 +10,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useAuth } from '../context/AuthContext';
 import { InfoTip } from '../components/common/InfoTip';
 import { DetailSkeleton } from '../components/common/Skeleton';
+import { notify } from '../utils/feedback';
 
 export default function DailyChecklistsPage() {
   const [history, setHistory] = useState<DailyChecklist[]>([]);
@@ -52,7 +53,7 @@ export default function DailyChecklistsPage() {
 
   const handleCreateToday = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      alert(
+      notify(
         'Crear el checklist de hoy requiere conexión. Abre o crea el del día mientras haya señal; luego puedes editarlo y enviarlo sin conexión.'
       );
       return;
@@ -60,14 +61,14 @@ export default function DailyChecklistsPage() {
     try {
       const newChecklist = await createTodayChecklist();
       if (!newChecklist?.id || (newChecklist as { offline?: boolean }).offline) {
-        alert(
+        notify(
           'No se pudo crear el checklist sin conexión o el servidor no devolvió un ID. Conéctate e inténtalo de nuevo.'
         );
         return;
       }
       navigate(`/checklists/${newChecklist.id}`);
     } catch (error: any) {
-      alert(error.response?.data?.error || 'Error creando checklist');
+      notify(error.response?.data?.error || 'Error creando checklist');
     }
   };
 

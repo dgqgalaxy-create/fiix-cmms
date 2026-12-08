@@ -39,6 +39,7 @@ import { WorkOrderApprovalSection } from './workorders/WorkOrderApprovalSection'
 import { FilesPanel } from './common/FilesPanel';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { notify, confirmAction } from '../utils/feedback';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -543,7 +544,7 @@ export const WorkOrderDetailModal = ({
     skipConfirmRef.current = false;
     if (
       !skipConfirm &&
-      !window.confirm('¿Estás seguro de que deseas guardar los cambios realizados en esta orden?')
+      !(await confirmAction('¿Estás seguro de que deseas guardar los cambios realizados en esta orden?'))
     ) {
       return;
     }
@@ -619,7 +620,7 @@ export const WorkOrderDetailModal = ({
 
       const result = await onUpdate(workOrder.id, updateData);
       if (result?.offline) {
-        alert(
+        notify(
           result.offline_images_queued
             ? 'Sin conexión: se guardaron el estado, las notas y las fotos en este dispositivo. Se subirán automáticamente cuando recuperes la señal.'
             : result.offline_images_skipped
@@ -1406,11 +1407,11 @@ export const WorkOrderDetailModal = ({
                                 const qty = parseFloat(amountToAdd);
                                 const qtyErr = isInvalidQty(qty, itemObj.qty_mode);
                                 if (qtyErr) {
-                                  alert(qtyErr);
+                                  notify(qtyErr);
                                   return;
                                 }
                                 if (qty > itemObj.stock) {
-                                  alert(`No hay suficiente stock. Stock actual: ${itemObj.stock}`);
+                                  notify(`No hay suficiente stock. Stock actual: ${itemObj.stock}`);
                                   return;
                                 }
                                 setUsedItems([...usedItems, {

@@ -42,6 +42,7 @@ import {
   type ItemLocation,
   type Vendor,
 } from '../api/inventory';
+import { confirmAction } from '../utils/feedback';
 
 interface PODetailModalProps {
   order: PurchaseOrder;
@@ -236,7 +237,7 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
   };
 
   const handleDeleteDocument = async (docId: string) => {
-    if (!window.confirm('¿Eliminar este documento?')) return;
+    if (!(await confirmAction('¿Eliminar este documento?'))) return;
     setIsSubmitting(true);
     setError('');
     try {

@@ -12,6 +12,7 @@ import { formatDate } from '../utils/dateUtils';
 import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
 import { PlanLaborBadge } from '../components/maintenance/PlanLaborBadge';
+import { notify, confirmAction } from '../utils/feedback';
 
 export const MaintenancePlansPage = () => {
   const { hasPermission } = useAuth();
@@ -60,24 +61,24 @@ export const MaintenancePlansPage = () => {
 
   const handleToggleActive = async (plan: MaintenancePlan) => {
     const next = !plan.is_active;
-    const ok = confirm(next ? `¿Pausar el plan «${plan.title}»?` : `¿Reactivar el plan «${plan.title}»?`);
+    const ok = (await confirmAction(next ? `¿Pausar el plan «${plan.title}»?` : `¿Reactivar el plan «${plan.title}»?`));
     if (!ok) return;
     try {
       await updateMaintenancePlan(plan.id, { is_active: next });
       await loadData();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo actualizar el plan.');
+      notify(error.response?.data?.error || 'No se pudo actualizar el plan.');
     }
   };
 
   const handleDelete = async (plan: MaintenancePlan) => {
-    const ok = confirm(`¿Eliminar permanentemente el plan «${plan.title}»?`);
+    const ok = (await confirmAction(`¿Eliminar permanentemente el plan «${plan.title}»?`));
     if (!ok) return;
     try {
       await deleteMaintenancePlan(plan.id);
       await loadData();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo eliminar el plan.');
+      notify(error.response?.data?.error || 'No se pudo eliminar el plan.');
     }
   };
 

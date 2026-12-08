@@ -26,6 +26,7 @@ import { InfoTip } from '../components/common/InfoTip';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { notify, confirmAction } from '../utils/feedback';
 
 type TransactionSortKey = 'date' | 'item' | 'user' | 'amount' | 'reason';
 
@@ -429,7 +430,7 @@ export const InventoryPage = () => {
           next.delete('location');
           changed = true;
         } else {
-          alert(`No se encontró la ubicación «${locationId}».`);
+          notify(`No se encontró la ubicación «${locationId}».`);
           next.delete('location');
           changed = true;
         }
@@ -446,7 +447,7 @@ export const InventoryPage = () => {
       } else {
         void resolveItemByCode(itemId).then((found) => {
           if (found) openItemDetail(found);
-          else alert(`No se encontró el repuesto «${itemId}».`);
+          else notify(`No se encontró el repuesto «${itemId}».`);
         });
       }
     }
@@ -466,7 +467,7 @@ export const InventoryPage = () => {
         } else {
           void resolveItemByCode(scanCode).then((found) => {
             if (found) openItemDetail(found);
-            else alert(`No se encontró ubicación ni repuesto con el código «${scanCode}».`);
+            else notify(`No se encontró ubicación ni repuesto con el código «${scanCode}».`);
           });
         }
       }
@@ -498,9 +499,9 @@ export const InventoryPage = () => {
   };
 
   const handleDeleteItem = async (item: Item) => {
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `¿Eliminar permanentemente «${item.name}»?\n\nEsta acción no se puede deshacer.`
-    );
+    ));
     if (!ok) return;
     try {
       await deleteItem(item.id);
@@ -509,32 +510,32 @@ export const InventoryPage = () => {
       const data = err?.response?.data;
       if (data?.code === 'HAS_MOVEMENTS') {
         const n = data.movementsCount ?? 0;
-        const confirmMovements = window.confirm(
+        const confirmMovements = (await confirmAction(
           `«${item.name}» tiene ${n} movimiento(s) de inventario registrado(s).\n\n¿Deseas eliminar también esos movimientos?\n\n• Aceptar → elimina el repuesto y sus ${n} movimiento(s).\n• Cancelar → no se elimina nada.`
-        );
+        ));
         if (!confirmMovements) return;
         try {
           await deleteItem(item.id, true);
           void refreshInventory(true);
         } catch (err2: any) {
-          alert(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
+          notify(err2.response?.data?.error || 'No se pudo eliminar el repuesto.');
         }
         return;
       }
-      alert(data?.error || 'No se pudo eliminar el repuesto.');
+      notify(data?.error || 'No se pudo eliminar el repuesto.');
     }
   };
 
   const handleDeleteTransaction = async (tx: InventoryTransaction) => {
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `¿Eliminar este movimiento de «${tx.item?.name || 'repuesto'}» (${tx.amount > 0 ? '+' : ''}${tx.amount})?\n\nSe revertirá el stock actual del repuesto.`
-    );
+    ));
     if (!ok) return;
     try {
       await deleteTransaction(tx.id);
       void refreshInventory(true);
     } catch (err: any) {
-      alert(err.response?.data?.error || 'No se pudo eliminar el movimiento.');
+      notify(err.response?.data?.error || 'No se pudo eliminar el movimiento.');
     }
   };
 
@@ -701,7 +702,7 @@ export const InventoryPage = () => {
       downloadWorkbook(`inventario_${excelDateStamp()}.xlsx`, [{ name: 'Repuestos', rows }]);
     } catch (error) {
       console.error('Error exporting items', error);
-      alert('No se pudo exportar el inventario.');
+      notify('No se pudo exportar el inventario.');
     }
   };
 
@@ -717,7 +718,7 @@ export const InventoryPage = () => {
         endDate: txEndDate || undefined,
       });
       if (list.length === 0) {
-        alert('No hay movimientos que coincidan con los filtros actuales.');
+        notify('No hay movimientos que coincidan con los filtros actuales.');
         return;
       }
       const rows = sortTransactions(list, txSortBy, txSortDirection).map((tx) => ({
@@ -738,7 +739,7 @@ export const InventoryPage = () => {
       downloadWorkbook(`movimientos_${rangeTag}.xlsx`, [{ name: 'Movimientos', rows }]);
     } catch (error) {
       console.error('Error exporting transactions', error);
-      alert('No se pudo exportar el historial de movimientos.');
+      notify('No se pudo exportar el historial de movimientos.');
     } finally {
       setTxExporting(false);
     }
@@ -749,13 +750,13 @@ export const InventoryPage = () => {
   const handleCreateDraftPurchaseOrders = async (event?: MouseEvent) => {
     event?.stopPropagation();
     if (lowStockCount === 0) {
-      alert('No hay repuestos con stock bajo.');
+      notify('No hay repuestos con stock bajo.');
       return;
     }
 
     const withVendor = Math.max(0, lowStockCount - criticalNoVendorTotal);
     if (withVendor === 0) {
-      alert(
+      notify(
         `Hay ${lowStockCount} ítem(s) en stock bajo, pero ninguno tiene proveedor asignado.\n\n` +
         `Ábrelos y asígnales un proveedor antes de generar el borrador:\n` +
         criticalNoVendorItems.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')
@@ -768,7 +769,7 @@ export const InventoryPage = () => {
       confirmMsg += `\n\nSe omitirán ${criticalNoVendorTotal} sin proveedor:\n${criticalNoVendorItems.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`;
     }
     confirmMsg += '\n\n¿Continuar?';
-    if (!confirm(confirmMsg)) {
+    if (!(await confirmAction(confirmMsg))) {
       return;
     }
 
@@ -784,13 +785,13 @@ export const InventoryPage = () => {
         message += `\n\nYa estaban en OC abierta (${result.skipped_already_on_po.length}):\n${result.skipped_already_on_po.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`;
       }
       message += '\n\n¿Ir a Órdenes de Compra para revisarlos?';
-      if (confirm(message)) {
+      if ((await confirmAction(message))) {
         navigate('/purchase-orders');
       }
     } catch (error: any) {
       const skipped = error.response?.data?.skipped_no_vendor;
       const base = error.response?.data?.error || 'No se pudieron generar los borradores.';
-      alert(skipped?.length
+      notify(skipped?.length
         ? `${base}\n\nSin proveedor:\n${skipped.map((i: any) => `- ${i.internal_code} ${i.name}`).join('\n')}`
         : base);
     } finally {
@@ -834,7 +835,7 @@ export const InventoryPage = () => {
     const parsed = parseFiixQr(scanned);
     const code = parsed.id;
     if (!code) {
-      alert('No se leyó ningún código QR.');
+      notify('No se leyó ningún código QR.');
       return;
     }
 
@@ -850,7 +851,7 @@ export const InventoryPage = () => {
       if (location) {
         handleOpenCatalogModal('location', location, true);
       } else {
-        alert('No se encontró ninguna ubicación con el código escaneado.');
+        notify('No se encontró ninguna ubicación con el código escaneado.');
       }
       return;
     }
@@ -860,7 +861,7 @@ export const InventoryPage = () => {
       if (item) {
         handleOpenItemModal(item);
       } else {
-        alert('No se encontró ningún repuesto con el código escaneado.');
+        notify('No se encontró ningún repuesto con el código escaneado.');
       }
       return;
     }
@@ -876,7 +877,7 @@ export const InventoryPage = () => {
       handleOpenItemModal(item);
       return;
     }
-    alert('No se encontró ubicación ni repuesto con el código escaneado.');
+    notify('No se encontró ubicación ni repuesto con el código escaneado.');
   };
 
   const toggleItemSelection = (id: string) => {
@@ -891,9 +892,9 @@ export const InventoryPage = () => {
   const handleBulkDeleteItems = async () => {
     const ids = Array.from(selectedItemIds);
     if (ids.length === 0) return;
-    const ok = window.confirm(
+    const ok = (await confirmAction(
       `¿Eliminar ${ids.length} repuesto(s) seleccionado(s)?\n\nEsta acción no se puede deshacer. Los repuestos con movimientos te preguntarán si también quieres borrarlos; los que tengan planes u órdenes de compra no se eliminarán.`
-    );
+    ));
     if (!ok) return;
 
     let deleted = 0;
@@ -908,9 +909,9 @@ export const InventoryPage = () => {
         const data = err?.response?.data;
         if (data?.code === 'HAS_MOVEMENTS') {
           const m = data.movementsCount ?? 0;
-          const confirmMovements = window.confirm(
+          const confirmMovements = (await confirmAction(
             `«${name}» tiene ${m} movimiento(s). ¿Eliminar también sus movimientos?\n\n• Aceptar → elimina repuesto + movimientos.\n• Cancelar → omitir este repuesto.`
-          );
+          ));
           if (!confirmMovements) {
             failed++;
             continue;
@@ -932,7 +933,7 @@ export const InventoryPage = () => {
     void refreshInventory(true);
 
     if (failed > 0) {
-      alert(`Se eliminaron ${deleted} repuesto(s). ${failed} no se pudieron eliminar (planes/OC o error).`);
+      notify(`Se eliminaron ${deleted} repuesto(s). ${failed} no se pudieron eliminar (planes/OC o error).`);
     }
   };
 

@@ -22,6 +22,7 @@ import {
 } from '../api/zones';
 import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { confirmAction } from '../utils/feedback';
 
 interface Props {
   isOpen: boolean;
@@ -119,7 +120,7 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
 
   const handleDeleteZone = async (zone: Zone) => {
     if (!isAdmin) return;
-    if (!confirm(`¿Eliminar la zona «${zone.name}»? Solo es posible si no tiene activos ni órdenes.`)) {
+    if (!(await confirmAction(`¿Eliminar la zona «${zone.name}»? Solo es posible si no tiene activos ni órdenes.`))) {
       return;
     }
     try {
@@ -158,7 +159,7 @@ export const ManageZonesDrawer = ({ isOpen, onClose }: Props) => {
 
   const handleDeleteSection = async (sectionId: string, name: string) => {
     if (!canManage) return;
-    if (!confirm(`¿Eliminar la sección «${name}»? Solo si ningún activo la usa.`)) return;
+    if (!(await confirmAction(`¿Eliminar la sección «${name}»? Solo si ningún activo la usa.`))) return;
     try {
       setError('');
       await deleteZoneSection(sectionId);

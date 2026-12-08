@@ -27,6 +27,7 @@ import {
 } from '../api/performance';
 import { useAuth } from '../context/AuthContext';
 import { PerformanceSettingsModal } from '../components/performance/PerformanceSettingsModal';
+import { formatDate, formatDateTime } from '../utils/dateUtils';
 
 const PERIODS = [
   { value: 7, label: '7 días' },
@@ -216,7 +217,7 @@ export function TeamPerformancePage() {
     doc.setFontSize(9);
     doc.setTextColor(110);
     doc.text(
-      `Periodo: ${new Date(report.from).toLocaleDateString()} - ${new Date(report.to).toLocaleDateString()} · Comparación: ${
+      `Periodo: ${formatDate(report.from)} - ${formatDate(report.to)} · Comparación: ${
         report.compare === 'shift' ? 'por turno' : 'todo el equipo'
       } · Modo: ${report.config.mode === 'relative' ? 'relativa' : 'fija'}`,
       12,
@@ -277,7 +278,7 @@ export function TeamPerformancePage() {
     doc.setFontSize(7);
     doc.setTextColor(140);
     doc.text(
-      `Generado ${new Date(report.generated_at).toLocaleString()} · muestra mínima ${report.config.min_sample} OT`,
+      `Generado ${formatDateTime(report.generated_at)} · muestra mínima ${report.config.min_sample} OT`,
       12,
       y + 4
     );
@@ -454,7 +455,7 @@ export function TeamPerformancePage() {
           <div className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
             <CalendarDays size={14} />
             {report
-              ? `${new Date(report.from).toLocaleDateString()} — ${new Date(report.to).toLocaleDateString()}`
+              ? `${formatDate(report.from)} — ${formatDate(report.to)}`
               : 'Cargando periodo…'}
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">

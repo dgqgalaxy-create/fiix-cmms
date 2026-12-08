@@ -14,6 +14,7 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { useAuth } from '../context/AuthContext';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
+import { confirmAction } from '../utils/feedback';
 const formatSize = (bytes?: number | null): string => {
   if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
@@ -83,7 +84,7 @@ export const FileLibraryPage = () => {
   };
 
   const handleDelete = async (doc: DocumentItem) => {
-    if (!window.confirm(`¿Eliminar «${doc.title || doc.file_name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar «${doc.title || doc.file_name}»?`))) return;
     try {
       await deleteDocument(doc.id);
       await load();
@@ -119,7 +120,7 @@ export const FileLibraryPage = () => {
 
   const removeFolder = async (row: DocumentFolder) => {
     if (!row.id) return;
-    if (!window.confirm(`¿Eliminar la carpeta «${row.name ?? row.folder}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar la carpeta «${row.name ?? row.folder}»?`))) return;
     try {
       setFolderError(null);
       await deleteDocumentFolder(row.id);

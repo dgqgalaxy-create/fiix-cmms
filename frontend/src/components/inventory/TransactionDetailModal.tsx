@@ -1,6 +1,7 @@
 ﻿import { X } from 'lucide-react';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import type { InventoryTransaction } from '../../api/inventory';
 import { formatDateTime } from '../../utils/dateUtils';
 
@@ -15,6 +16,7 @@ interface Props {
 export const TransactionDetailModal = ({ isOpen, onClose, transaction, variant = 'modal' }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   if (!isOpen || !transaction) return null;
 
   const isDrawer = variant === 'drawer';

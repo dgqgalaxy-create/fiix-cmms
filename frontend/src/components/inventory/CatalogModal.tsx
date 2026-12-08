@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useBackToClose } from '../../hooks/useBackToClose';
 import { X, Save, Trash2, Upload, Building2 } from 'lucide-react';
 import { 
   createCategory, updateCategory, deleteCategory,
@@ -8,6 +9,7 @@ import {
   createVendor, updateVendor, deleteVendor
 } from '../../api/inventory';
 import { mediaUrl } from '../../utils/mediaUrl';
+import { confirmAction } from '../../utils/feedback';
 
 interface Props {
   isOpen: boolean;
@@ -25,6 +27,7 @@ interface Props {
 export const CatalogModal = ({ isOpen, onClose, onSaved, type, item, readOnly, allItems, onSelectItem, variant = 'modal' }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   const [formData, setFormData] = useState<any>({
     internal_id: '',
     name: '',
@@ -126,7 +129,7 @@ export const CatalogModal = ({ isOpen, onClose, onSaved, type, item, readOnly, a
 
   const handleDelete = async () => {
     if (!item) return;
-    const confirmDelete = window.confirm(`¿Estás seguro de que deseas eliminar este registro?\nEsta acción no se puede deshacer.`);
+    const confirmDelete = (await confirmAction(`¿Estás seguro de que deseas eliminar este registro?\nEsta acción no se puede deshacer.`));
     if (!confirmDelete) return;
 
     setIsSubmitting(true);

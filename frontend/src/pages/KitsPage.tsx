@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useExitAnimation } from '../hooks/useExitAnimation';
+import { confirmAction } from '../utils/feedback';
 interface DraftItem {
   item_id: string;
   quantity: number;
@@ -175,7 +176,7 @@ export default function KitsPage() {
   };
 
   const remove = async (kit: Kit) => {
-    if (!window.confirm(`¿Eliminar el kit «${kit.name}»?`)) return;
+    if (!(await confirmAction(`¿Eliminar el kit «${kit.name}»?`))) return;
     try {
       await deleteKit(kit.id);
       await load();

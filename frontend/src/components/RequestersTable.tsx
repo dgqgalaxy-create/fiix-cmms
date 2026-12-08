@@ -5,6 +5,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ContextMenu } from './common/ContextMenu';
 import { DataTable } from './common/DataTable';
+import { confirmAction } from '../utils/feedback';
 
 interface Props {
   requesters: Requester[];
@@ -33,8 +34,8 @@ export const RequestersTable = ({ requesters, onEdit, onDelete, emptyMessage = '
     });
   }, [requesters, sortField, sortDirection]);
 
-  const handleDelete = (requester: Requester) => {
-    if (window.confirm(`¿Estás seguro de eliminar a ${requester.name}?`)) onDelete(requester.id);
+  const handleDelete = async (requester: Requester) => {
+    if ((await confirmAction(`¿Estás seguro de eliminar a ${requester.name}?`))) onDelete(requester.id);
   };
 
   return (

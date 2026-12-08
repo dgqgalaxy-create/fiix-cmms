@@ -3,6 +3,7 @@ import api from '../api/axios';
 import { Plus, GitBranch, AlertTriangle, Lightbulb, ChevronRight, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { notify } from '../utils/feedback';
 
 interface RCAItem {
   id: string;
@@ -221,7 +222,7 @@ export const RCAPage = () => {
         fetchRemedies(selectedCause);
       }
     } catch {
-      alert('Error al guardar');
+      notify('Error al guardar');
     }
   };
 
@@ -235,7 +236,7 @@ export const RCAPage = () => {
       if (type === 'cause' && selectedProblem) fetchCauses(selectedProblem);
       if (type === 'remedy' && selectedCause) fetchRemedies(selectedCause);
     } catch {
-      alert('Error al actualizar');
+      notify('Error al actualizar');
     }
   };
 

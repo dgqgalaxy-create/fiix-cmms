@@ -1,5 +1,6 @@
 import { useAnimatedClose } from '../hooks/useAnimatedClose';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect } from 'react';
 import { X, Database, MapPin, Tag, Activity, Settings, Ban, FileText, Download, Eye, DollarSign, Truck, AlertTriangle, Clock, Wrench, Package, CalendarClock, Layers, Pencil, Loader2 } from 'lucide-react';
 import type { Asset } from '../api/assets';
@@ -50,6 +51,7 @@ const WO_STATUS_LABELS: Record<string, string> = {
 export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, variant = 'modal', initialTab, onChanged }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
   useEscapeKey(requestClose, isOpen && !closing);
+  useBackToClose(requestClose, isOpen);
   const isDrawer = variant === 'drawer';
   const { hasPermission, user } = useAuth();
   const canManageItems = hasPermission('MANAGE_INVENTORY');

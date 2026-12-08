@@ -22,6 +22,7 @@ import { zoneNeedsSections } from '../utils/assetSection';
 import { PageLoadError, PageLoadingState, isLikelyServerUnreachable } from '../components/PageLoadState';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
+import { notify, confirmAction } from '../utils/feedback';
 
 const ASSETS_PER_PAGE = 20;
 
@@ -181,9 +182,9 @@ export const AssetsPage = () => {
             (a.internal_code || '').toLowerCase() === assetId.toLowerCase()
         );
         if (match) setDetailAsset(match);
-        else alert(`No se encontró el activo «${assetId}».`);
+        else notify(`No se encontró el activo «${assetId}».`);
       } catch {
-        alert(`No se encontró el activo «${assetId}».`);
+        notify(`No se encontró el activo «${assetId}».`);
       }
     })();
   }, [searchParams, assets, isLoading, setSearchParams]);
@@ -243,10 +244,10 @@ export const AssetsPage = () => {
         setDetailAsset(match);
         setIsScannerOpen(false);
       } else {
-        alert('No se encontró ningún activo con el código escaneado.');
+        notify('No se encontró ningún activo con el código escaneado.');
       }
     } catch {
-      alert('No se encontró ningún activo con el código escaneado.');
+      notify('No se encontró ningún activo con el código escaneado.');
     }
   };
 
@@ -260,29 +261,29 @@ export const AssetsPage = () => {
   };
 
   const handleDeleteAsset = async (id: string) => {
-    if (confirm('¿Estás seguro de que deseas eliminar este activo? No se podrá si tiene órdenes asociadas.')) {
+    if ((await confirmAction('¿Estás seguro de que deseas eliminar este activo? No se podrá si tiene órdenes asociadas.'))) {
       try {
         await deleteAsset(id);
         await fetchAssets();
       } catch (error: any) {
-        alert(error.response?.data?.error || 'No se pudo eliminar el activo.');
+        notify(error.response?.data?.error || 'No se pudo eliminar el activo.');
       }
     }
   };
 
   const handleToggleObsolete = async (asset: Asset) => {
     const next = !asset.is_obsolete;
-    const ok = confirm(
+    const ok = (await confirmAction(
       next
         ? `¿Marcar «${asset.name}» como obsoleto? Dejará de mostrarse por defecto en los listados.`
         : `¿Quitar la marca de obsoleto a «${asset.name}»? Volverá a aparecer en los listados.`
-    );
+    ));
     if (!ok) return;
     try {
       await updateAsset(asset.id, { is_obsolete: next });
       await fetchAssets();
     } catch (error: any) {
-      alert(error.response?.data?.error || 'No se pudo actualizar el activo.');
+      notify(error.response?.data?.error || 'No se pudo actualizar el activo.');
     }
   };
 
