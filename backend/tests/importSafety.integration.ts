@@ -111,6 +111,8 @@ async function main() {
       { item_id: item2.id, user_id: tech.id, amount: 200, reason: 'Compra', created_at: d0 },
       { item_id: item2.id, user_id: tech.id, amount: 200, reason: 'Compra', created_at: new Date(d0.getTime() + 3 * 3600_000) },
       { item_id: item2.id, user_id: tech.id, amount: 4, reason: 'Ajuste', created_at: d0, external_id: 'INV:S-2' },
+      // Copia vieja con acento/mayúsculas distintos a AppSheet («MÓV» vs «Mov»): también es duplicado.
+      { item_id: item2.id, user_id: tech.id, amount: -1, reason: 'MÓV ', created_at: d0 },
       { item_id: item2.id, user_id: tech.id, amount: -1, reason: 'Borrado en AppSheet', created_at: d0, external_id: 'INV:S-9' },
       ...[1, -1, 1, -1].map((amount, i) => ({
         item_id: item2.id, user_id: tech.id, amount, reason: 'Mov', created_at: d0, external_id: `INV:S-${4 + i}`,
@@ -128,7 +130,7 @@ async function main() {
   const syncBuf = Buffer.from(['Inventory ID,Item ID,DateTime,Amount,User ID,Reason', ...syncRows].join('\n'), 'utf8');
   const sync = await importInventoryTransactionsFile({ originalname: 'Items - Inventory.csv', buffer: syncBuf });
   assert.equal(sync.adopted, 1, 'adopta el movimiento viejo sin ID');
-  assert.equal(sync.duplicatesRemoved, 1, 'elimina la copia duplicada');
+  assert.equal(sync.duplicatesRemoved, 2, 'elimina las copias duplicadas (también con acentos distintos)');
   assert.equal(sync.updated, 1, 'actualiza la fila editada');
   assert.equal(sync.removed, 1, 'quita la fila borrada en AppSheet');
   assert.equal(sync.created, 1, 'crea la fila nueva');

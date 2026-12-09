@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.138.0, 9 de diciembre de 2026: Logo y nombre de la empresa configurables (Configuración → Empresa) [Alcance y despliegue](releases/v1.138.0.md). **Canal estable.**
+v1.138.1, 9 de diciembre de 2026: Corrección: duplicados con acentos distintos en movimientos importados [Alcance y despliegue](releases/v1.138.1.md). **Canal estable.**
 
 ## Versión estable vigente
 

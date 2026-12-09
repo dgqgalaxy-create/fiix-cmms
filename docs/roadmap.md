@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.138.1 (9 de diciembre de 2026) — Estable
+
+- Corrección: al importar movimientos de AppSheet se eliminan las copias viejas que solo cambiaban en acentos o mayúsculas del motivo (p. ej. MTTO-0168 marcaba 29 en vez de 35). Se corrigen todas en la siguiente importación.
+
+[Detalle de la versión](releases/v1.138.1.md).
+
 ### Novedades en v1.138.0 (9 de diciembre de 2026) — Estable
 
 - Nuevo **Configuración → Empresa**: logo y nombre de la empresa que usa la instalación, visibles en el inicio de sesión, el menú, las impresiones (indicadores, órdenes, orden de compra) y las etiquetas QR. Se retira el logo fijo de la planta del código.

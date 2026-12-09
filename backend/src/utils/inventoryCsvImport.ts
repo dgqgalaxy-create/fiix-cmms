@@ -55,6 +55,16 @@ function readImportFileUtf8(file: ImportFileLike): string {
   return '';
 }
 
+/** Motivo comparable: sin acentos, en mayúsculas y con espacios simples. */
+export function normalizeReason(reason: string): string {
+  return reason
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const parseNumber = (val: unknown): number => {
   if (val === null || val === undefined) return 0;
   const cleaned = String(val).replace(/,/g, '').trim();
@@ -161,8 +171,11 @@ export async function importInventoryTransactionsFile(
   const byExternalId = new Map<string, Existing | typeof CLAIMED_IN_FILE>();
   const tupleKey = (itemId: string, userId: string, amount: number, reason: string, date: Date | null) =>
     `${itemId}|${userId}|${amount}|${reason}|${date ? date.getTime() : ''}`;
+  // El motivo se compara sin acentos, mayúsculas ni espacios extra: imports antiguos guardaron
+  // «RAÚL» / «LÍNEA» donde AppSheet hoy dice «RAUL» / «LINEA», y esas copias no se emparejaban
+  // (quedaban duplicadas y el stock salía de menos, p. ej. MTTO-0168: 29 en vez de 35).
   const looseKey = (itemId: string, userId: string, amount: number, reason: string) =>
-    `${itemId}|${userId}|${amount}|${reason}`;
+    `${itemId}|${userId}|${amount}|${normalizeReason(reason)}`;
   const existingTuples = new Set<string>();
   // Movimientos sin ID que pudo crear un import antiguo (no los de la app: OT, offline, conteo).
   const legacyByKey = new Map<string, Existing[]>();

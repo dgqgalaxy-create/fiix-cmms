@@ -37,6 +37,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: al importar movimientos de AppSheet se eliminan las salidas repetidas que solo cambiaban en acentos o mayúsculas del motivo (p. ej. MTTO-0168 marcaba 29 en lugar de 35). Se corrigen en todos los repuestos en la siguiente importación.",
     "Nuevo: Configuración → Empresa. Sube el logo y escribe el nombre de tu empresa; aparecen en el inicio de sesión, el menú, los reportes impresos, la orden de compra y las etiquetas QR. Después de actualizar, sube el logo de tu empresa.",
     "Nuevo: la app ahora se llama Manvik, con logo nuevo (engrane con M) en el inicio de sesión, el menú, la pestaña del navegador y el ícono de la app instalada. Tus datos, usuarios y respaldos no cambian.",
     "Mejora: las etiquetas QR nuevas dicen MANVIK-…; las ya impresas se siguen leyendo. Los cambios sin conexión guardados en los celulares se conservan al actualizar.",
