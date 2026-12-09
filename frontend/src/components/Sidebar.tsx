@@ -32,6 +32,7 @@ import {
   useSortable
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useBranding } from '../context/BrandingContext';
 
 // Carga bajo demanda: la ventana de versión (historial de cambios) no se
 // descarga en la primera carga; solo al tocar la versión en el pie del menú.
@@ -142,6 +143,7 @@ const SortableNavItem = ({
 export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const location = useLocation();
   const { user, logout, hasPermission, updateUserPreferences } = useAuth();
+  const { companyName, logoSrc } = useBranding();
   const { theme, setTheme } = useTheme();
   const isTechMobileShell = useTechnicianMobileShell();
   const [isVersionModalOpen, setIsVersionModalOpen] = useState(false);
@@ -370,7 +372,13 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
       >
         <div className="px-3 pt-3 pb-2 flex flex-col items-center justify-center border-b border-slate-800 relative shrink-0">
           <div className="flex flex-col items-center gap-1">
-            <img src="/lpet.png" alt="Logo de la empresa" className="h-10 object-contain" />
+            {logoSrc ? (
+              <div className="rounded-lg bg-white px-2 py-1">
+                <img src={logoSrc} alt={companyName ?? 'Logo de la empresa'} className="h-9 max-w-[12rem] object-contain" />
+              </div>
+            ) : companyName ? (
+              <span className="max-w-[14rem] truncate text-sm font-bold text-white">{companyName}</span>
+            ) : null}
             <span className="flex items-center gap-1.5 font-bold text-sm text-slate-300 tracking-widest uppercase">
               <img src="/favicon.svg" alt="" className="h-4 w-4" />
               Manvik

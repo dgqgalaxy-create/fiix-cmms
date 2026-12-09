@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.138.0 (9 de diciembre de 2026) — Estable
+
+- Nuevo **Configuración → Empresa**: logo y nombre de la empresa que usa la instalación, visibles en el inicio de sesión, el menú, las impresiones (indicadores, órdenes, orden de compra) y las etiquetas QR. Se retira el logo fijo de la planta del código.
+
+[Detalle de la versión](releases/v1.138.0.md).
+
 ### Novedades en v1.137.0 (9 de diciembre de 2026) — Estable
 
 - Nueva marca **Manvik** (nombre, logo de engrane con M, íconos de la app y del navegador). Se retira el nombre interno anterior de código, scripts y documentos sin perder datos: la base en uso queda fijada en `.env`, los respaldos anteriores se siguen leyendo y los celulares migran solos su cola sin conexión.

@@ -44,6 +44,7 @@ import {
 } from '../api/inventory';
 import { confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
+import { useBranding } from '../context/BrandingContext';
 
 interface PODetailModalProps {
   order: PurchaseOrder;
@@ -62,6 +63,7 @@ function toDateInputValue(iso?: string | null): string {
 }
 
 export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModalProps) => {
+  const { companyName, logoSrc } = useBranding();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [receivingMode, setReceivingMode] = useState(false);
@@ -430,10 +432,12 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
       <div className="po-print-sheet hidden print:block bg-white text-black text-[11px] leading-snug w-full">
         <div className="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-start">
           <div className="flex items-center gap-3">
-            <img src="/lpet.png" alt="Logo" className="h-12 object-contain" />
+            {logoSrc && <img src={logoSrc} alt="Logo" className="h-12 max-w-[10rem] object-contain" />}
             <div>
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">ORDEN DE COMPRA</h1>
-              <p className="text-slate-500 font-medium text-xs">Departamento de Mantenimiento</p>
+              <p className="text-slate-500 font-medium text-xs">
+                {companyName ? `${companyName} · ` : ''}Departamento de Mantenimiento
+              </p>
             </div>
           </div>
           <div className="text-right">

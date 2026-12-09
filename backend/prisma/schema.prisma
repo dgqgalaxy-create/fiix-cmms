@@ -790,6 +790,10 @@ model SystemSettings {
   line_costs_visible_zones    Json?
   /// Zonas incluidas en el KPI «Tiempo de respuesta» (global; editable solo por Admin). null/vacío = todas.
   response_time_zone_ids      Json?
+  /// Empresa que usa esta instalación: nombre y logo (archivo en uploads/branding/). Visibles en
+  /// el inicio de sesión, el menú, reportes y etiquetas QR; Manvik queda como marca del producto.
+  company_name                String?
+  company_logo_file           String?
   updated_at                  DateTime @updatedAt
 }
 

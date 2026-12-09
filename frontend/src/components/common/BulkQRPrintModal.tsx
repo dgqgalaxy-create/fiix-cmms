@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { X, Printer } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
+import { escapeHtml, useBranding } from '../../context/BrandingContext';
 export interface BulkQRItem {
   id: string;
   title: string;
@@ -18,6 +19,7 @@ interface Props {
 
 export const BulkQRPrintModal: React.FC<Props> = ({ isOpen, onClose, items, sheetTitle = 'Etiquetas QR' }) => {
   const printRef = useRef<HTMLDivElement>(null);
+  const { companyName, logoSrc } = useBranding();
 
   // El hook va antes del «return null»: los hooks se llaman siempre en el mismo orden.
   const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
@@ -31,14 +33,23 @@ export const BulkQRPrintModal: React.FC<Props> = ({ isOpen, onClose, items, shee
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
+    const safeTitle = escapeHtml(sheetTitle);
+    const brandHeader =
+      logoSrc || companyName
+        ? `<div class="brand">${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="" />` : ''}${
+            companyName ? `<span>${escapeHtml(companyName)}</span>` : ''
+          }</div>`
+        : '';
     printWindow.document.write(`
       <html>
         <head>
-          <title>${sheetTitle}</title>
+          <title>${safeTitle}</title>
           <style>
             * { box-sizing: border-box; }
             body { font-family: system-ui, sans-serif; margin: 16px; color: #0f172a; }
             h1 { font-size: 18px; margin: 0 0 16px 0; }
+            .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 8px 0; font-size: 13px; font-weight: 700; color: #334155; }
+            .brand img { height: 36px; max-width: 160px; object-fit: contain; }
             .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
             .label {
               border: 1px dashed #94a3b8;
@@ -59,7 +70,8 @@ export const BulkQRPrintModal: React.FC<Props> = ({ isOpen, onClose, items, shee
           </style>
         </head>
         <body>
-          <h1>${sheetTitle} (${items.length})</h1>
+          ${brandHeader}
+          <h1>${safeTitle} (${items.length})</h1>
           ${content.innerHTML}
           <script>
             window.onload = () => { window.print(); };

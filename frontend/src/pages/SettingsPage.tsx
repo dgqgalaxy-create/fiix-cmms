@@ -9,7 +9,8 @@ import { LoginEventsPanel } from '../components/security/LoginEventsPanel';
 import { ErrorEventsPanel } from '../components/system/ErrorEventsPanel';
 import { ChecklistCatalogue } from '../components/ChecklistCatalogue';
 import { UomCatalogue } from '../components/UomCatalogue';
-import { ListChecks, Scale, KeyRound, Bug } from 'lucide-react';
+import { ListChecks, Scale, KeyRound, Bug, Building2 } from 'lucide-react';
+import { CompanyBrandingSettings } from '../components/settings/CompanyBrandingSettings';
 import { useAuth } from '../context/AuthContext';
 import { MODULE_FEATURES } from '../api/features';
 import { savePortalConfig, PORTAL_FIELD_LABELS, PORTAL_OPTION_LABELS, type PortalConfig, type PortalFieldKey } from '../api/portal';
@@ -703,6 +704,7 @@ export const SettingsPage = () => {
       <div className="flex flex-col md:flex-row gap-8">
         <div className="w-full md:w-64 shrink-0">
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-2 shadow-sm space-y-1">
+            {isAdmin && navBtn('company', 'Empresa', <Building2 size={18} />)}
             {isAdmin && navBtn('general', 'Notificaciones', <Bell size={18} />)}
             {isAdmin && navBtn('sla', 'SLA', <Timer size={18} />)}
             {navBtn('appearance', 'Apariencia', <Palette size={18} />)}
@@ -737,6 +739,8 @@ export const SettingsPage = () => {
         </div>
 
         <div className="flex-1 space-y-6">
+          {isAdmin && activeTab === 'company' && <CompanyBrandingSettings />}
+
           {isAdmin && activeTab === 'general' && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">

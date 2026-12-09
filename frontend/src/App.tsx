@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { I18nProvider } from './i18n/I18nProvider';
 import { ThemeProvider } from './context/ThemeContext';
 import { MaintenanceProvider } from './context/MaintenanceContext';
+import { BrandingProvider } from './context/BrandingContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -101,6 +102,7 @@ function App() {
 
   return (
     <I18nProvider>
+    <BrandingProvider>
     <AuthProvider>
       <ThemeProvider>
         <MaintenanceProvider>
@@ -417,6 +419,7 @@ function App() {
         </MaintenanceProvider>
       </ThemeProvider>
     </AuthProvider>
+    </BrandingProvider>
     </I18nProvider>
   );
 }

@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { X, Printer } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAnimatedClose } from '../../hooks/useAnimatedClose';
+import { escapeHtml, useBranding } from '../../context/BrandingContext';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -12,6 +13,7 @@ interface Props {
 
 export const QRDisplayModal: React.FC<Props> = ({ isOpen, onClose, title, subtitle, value }) => {
   const printRef = useRef<HTMLDivElement>(null);
+  const { companyName, logoSrc } = useBranding();
 
   // El hook va antes del «return null»: los hooks se llaman siempre en el mismo orden.
   const { closing, requestClose } = useAnimatedClose(onClose, Boolean(isOpen));
@@ -25,22 +27,33 @@ export const QRDisplayModal: React.FC<Props> = ({ isOpen, onClose, title, subtit
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
 
+    const safeTitle = escapeHtml(title);
+    const safeSubtitle = escapeHtml(subtitle);
+    const brand =
+      logoSrc || companyName
+        ? `<div class="brand">${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="" />` : ''}${
+            companyName ? `<span>${escapeHtml(companyName)}</span>` : ''
+          }</div>`
+        : '';
     printWindow.document.write(`
       <html>
         <head>
-          <title>Imprimir QR - ${title}</title>
+          <title>Imprimir QR - ${safeTitle}</title>
           <style>
             body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
             .container { text-align: center; border: 2px dashed #cbd5e1; padding: 40px; border-radius: 16px; }
             h1 { margin: 0 0 10px 0; font-size: 24px; color: #0f172a; }
             p { margin: 0 0 30px 0; font-size: 16px; color: #64748b; }
+            .brand { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 0 18px 0; font-size: 14px; font-weight: 700; color: #334155; }
+            .brand img { height: 56px; max-width: 220px; object-fit: contain; }
             @page { size: letter portrait; margin: 12mm; }
           </style>
         </head>
         <body>
           <div class="container">
-            <h1>${title}</h1>
-            <p>${subtitle}</p>
+            ${brand}
+            <h1>${safeTitle}</h1>
+            <p>${safeSubtitle}</p>
             ${content.innerHTML}
           </div>
           <script>

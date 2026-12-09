@@ -29,6 +29,7 @@ import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
+import { useBranding } from '../context/BrandingContext';
 
 const TONE_BLUE =
   'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200';
@@ -48,6 +49,7 @@ const EXPORT_FORMATTERS: ExportFormatters = {
 };
 
 export const Dashboard = () => {
+  const { companyName, logoSrc } = useBranding();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, hasPermission } = useAuth();
@@ -647,8 +649,9 @@ export const Dashboard = () => {
       {/* Encabezado exclusivo para impresión (compacto: no restar filas al listado) */}
       <div className="hidden print:flex justify-between items-baseline border-b border-slate-800 pb-0.5 mb-1">
         <div className="flex items-baseline gap-2">
+          {logoSrc && <img src={logoSrc} alt="" className="h-4 max-w-[5rem] self-center object-contain" />}
           <h1 className="text-xs font-bold text-slate-900 tracking-tight">Órdenes de Trabajo</h1>
-          <p className="text-[9px] text-slate-500">Manvik</p>
+          <p className="text-[9px] text-slate-500">{companyName ? `${companyName} · ` : ''}Manvik</p>
         </div>
         <p className="text-[9px] text-slate-600">
           {formatDate(new Date())} · {(exportList?.length ?? historyTotal)} OT

@@ -37,6 +37,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: Configuración → Empresa. Sube el logo y escribe el nombre de tu empresa; aparecen en el inicio de sesión, el menú, los reportes impresos, la orden de compra y las etiquetas QR. Después de actualizar, sube el logo de tu empresa.",
     "Nuevo: la app ahora se llama Manvik, con logo nuevo (engrane con M) en el inicio de sesión, el menú, la pestaña del navegador y el ícono de la app instalada. Tus datos, usuarios y respaldos no cambian.",
     "Mejora: las etiquetas QR nuevas dicen MANVIK-…; las ya impresas se siguen leyendo. Los cambios sin conexión guardados en los celulares se conservan al actualizar.",
     "Corrección: al importar desde Google Sheets el stock de los repuestos queda igual a la suma de sus movimientos, como en AppSheet (antes se quedaba con el valor de la primera importación, p. ej. 204 en lugar de 35).",
@@ -674,8 +675,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
             <X size={20} />
           </button>
           
-          <img src="/lpet.png" alt="GTZ Logo" className="h-16 object-contain mb-3" />
-          <h2 className="text-2xl font-black text-white tracking-widest uppercase">GTZ CMMS</h2>
+          <img src="/favicon.svg" alt="" className="h-16 w-16 mb-3" />
+          <h2 className="text-2xl font-black text-white tracking-widest uppercase">Manvik</h2>
           <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-sm font-bold border border-emerald-500/30">
             <Rocket size={14} />
             Versión {version}

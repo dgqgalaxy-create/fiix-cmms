@@ -78,6 +78,7 @@ import { getZones } from '../api/zones';
 import { notify } from '../utils/feedback';
 import type { Zone } from '../api/zones';
 import { Skeleton } from '../components/common/Skeleton';
+import { useBranding } from '../context/BrandingContext';
 
 type MetricStatus = 'good' | 'warn' | 'bad' | 'neutral';
 
@@ -176,6 +177,7 @@ const progressPct = (metric: KPIMetric, moreIsBetter: boolean) => {
 };
 
 export const KPIPage = () => {
+  const { companyName, logoSrc } = useBranding();
   const location = useLocation();
   const navigate = useNavigate();
   const { hasPermission, user } = useAuth();
@@ -692,9 +694,12 @@ export const KPIPage = () => {
   return (
     <div className="space-y-6">
       <div className="hidden print:flex justify-between items-end border-b-2 border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Reporte de Indicadores</h1>
-          <p className="text-slate-500 mt-1">Manvik — Mantenimiento</p>
+        <div className="flex items-center gap-3">
+          {logoSrc && <img src={logoSrc} alt="" className="h-12 max-w-[10rem] object-contain" />}
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Reporte de Indicadores</h1>
+            <p className="text-slate-500 mt-1">{companyName ? `${companyName} · ` : ''}Mantenimiento · Manvik</p>
+          </div>
         </div>
         <div className="text-right text-sm text-slate-600">
           <p className="font-bold">Generado:</p>

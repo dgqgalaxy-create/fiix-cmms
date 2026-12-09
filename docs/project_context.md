@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.137.0, 9 de diciembre de 2026: Nueva marca Manvik (nombre, logo e íconos); se retira el nombre anterior [Alcance y despliegue](releases/v1.137.0.md). **Canal estable.**
+v1.138.0, 9 de diciembre de 2026: Logo y nombre de la empresa configurables (Configuración → Empresa) [Alcance y despliegue](releases/v1.138.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

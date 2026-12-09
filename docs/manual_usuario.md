@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.137.0 - 9 de Diciembre, 2026)*
+*(Versión 1.138.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,16 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.138.0 — 9 de diciembre de 2026
+
+### Logo y nombre de tu empresa
+
+- Ve a **Configuración → Empresa** (solo Administrador).
+- Escribe el **nombre de la empresa** y pulsa **Guardar**.
+- Pulsa **Subir logo** y elige una imagen PNG, JPG o WebP de hasta 2 MB (se ve mejor horizontal y con fondo blanco o transparente). Con **Cambiar logo** o **Quitar** lo reemplazas o lo retiras.
+- El logo y el nombre aparecen en el inicio de sesión, en el menú lateral, en el reporte de indicadores, el listado de órdenes impreso, la orden de compra y las etiquetas QR. Manvik sigue como nombre de la aplicación.
+- **Después de actualizar a esta versión, sube el logo de tu empresa**: el logo que antes venía fijo ya no está incluido.
 
 ## Novedades v1.137.0 — 9 de diciembre de 2026
 

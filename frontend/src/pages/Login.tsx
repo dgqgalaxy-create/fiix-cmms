@@ -7,8 +7,10 @@ import { Mail, Lock, Loader2, Eye, EyeOff, Info, X } from 'lucide-react';
 import { APP_VERSION } from '../version';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
 import { asApiError } from '../utils/apiError';
+import { useBranding } from '../context/BrandingContext';
 
 export const Login = () => {
+  const { companyName, logoSrc } = useBranding();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -76,13 +78,23 @@ export const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-4">
       <div className="max-w-md w-full bg-white dark:bg-slate-900 p-8 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 relative z-10">
         <div className="text-center mb-8">
-          <img 
-            src="/lpet.png" 
-            alt="Logo de la empresa" 
-            className="mx-auto h-20 md:h-24 object-contain mb-4"
-          />
+          {/* Logo de la empresa que usa la instalación; sin él, el de Manvik. */}
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={companyName ?? 'Logo de la empresa'}
+              className="mx-auto h-20 md:h-24 max-w-[16rem] object-contain mb-4"
+            />
+          ) : (
+            <img src="/favicon.svg" alt="" className="mx-auto h-16 w-16 mb-4" />
+          )}
+          {companyName && (
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+              {companyName}
+            </p>
+          )}
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-2">
-            <img src="/favicon.svg" alt="" className="h-8 w-8" />
+            {logoSrc && <img src="/favicon.svg" alt="" className="h-8 w-8" />}
             Manvik <span className="text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full mt-1">v{APP_VERSION}</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 mt-2">{t('login.subtitle')}</p>
