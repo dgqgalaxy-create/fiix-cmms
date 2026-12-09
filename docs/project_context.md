@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.133.1, 9 de diciembre de 2026: Importación de Sheets: «N/A» en Grupo ya no se guarda como grupo A. [Alcance y despliegue](releases/v1.133.1.md). **Canal estable.**
+v1.134.0, 9 de diciembre de 2026: Inventario: copiar nombre de repuesto con un toque y vista previa ordenada del borrador de OC desde stock bajo. [Alcance y despliegue](releases/v1.134.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

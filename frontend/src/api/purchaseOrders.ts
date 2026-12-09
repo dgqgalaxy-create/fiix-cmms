@@ -130,8 +130,44 @@ export interface LowStockDraftResult {
     drafts: number;
     items_included: number;
     items_skipped: number;
+    total?: number;
   };
 }
+
+export interface LowStockPlanLine {
+  item_id: string;
+  internal_code: string;
+  name: string;
+  uom: string | null;
+  stock: number;
+  minimum_inventory: number;
+  quantity: number;
+  unit_cost: number;
+  line_total: number;
+}
+
+export interface LowStockSkippedItem {
+  id: string;
+  internal_code: string;
+  name: string;
+  uom: string | null;
+  stock: number;
+  minimum_inventory: number;
+  open_po_folios?: number[];
+}
+
+export interface LowStockDraftPlan {
+  drafts: Array<{ vendor: { id: string; name: string }; lines: LowStockPlanLine[]; total: number }>;
+  skipped_no_vendor: LowStockSkippedItem[];
+  skipped_already_on_po: LowStockSkippedItem[];
+  summary: { critical: number; drafts: number; items_included: number; items_skipped: number; total: number };
+}
+
+/** Vista previa de los borradores que se crearían (no crea nada). */
+export const previewDraftsFromLowStock = async (): Promise<LowStockDraftPlan> => {
+  const { data } = await api.get('/purchase-orders/draft-from-low-stock/preview');
+  return data;
+};
 
 export const createDraftsFromLowStock = async (): Promise<LowStockDraftResult> => {
   const { data } = await api.post('/purchase-orders/draft-from-low-stock');

@@ -6,6 +6,7 @@ import {
   getPurchaseOrders,
   createPurchaseOrder,
   createDraftsFromLowStock,
+  previewDraftsFromLowStock,
   updatePurchaseOrderStatus,
   updatePurchaseOrderLineCosts,
   updatePurchaseOrder,
@@ -54,6 +55,7 @@ router.use(authenticate);
 
 router.get('/', getPurchaseOrders);
 router.post('/', requireWritable, requirePermission('MANAGE_PURCHASES'), createPurchaseOrder);
+router.get('/draft-from-low-stock/preview', requirePermission('MANAGE_PURCHASES'), previewDraftsFromLowStock);
 router.post('/draft-from-low-stock', requireWritable, requirePermission('MANAGE_PURCHASES'), createDraftsFromLowStock);
 router.patch('/:id', requireWritable, requirePermission('MANAGE_PURCHASES'), updatePurchaseOrder);
 router.patch('/:id/line-costs', requireWritable, requirePermission('MANAGE_PURCHASES'), updatePurchaseOrderLineCosts);

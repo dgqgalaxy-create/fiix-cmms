@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.134.0 (9 de diciembre de 2026) — Estable
+
+- Inventario: botón para copiar el nombre del repuesto (lista, tarjetas, ficha y clic derecho); en la ficha el nombre y la descripción se pueden seleccionar sin entrar a Editar.
+- «Crear borrador OC desde stock bajo»: vista previa ordenada por proveedor (qué se pide, cantidades, costos y omitidos) antes de crear, y resumen de las OC creadas.
+
+[Detalle de la versión](releases/v1.134.0.md).
+
 ### Novedades en v1.133.1 (9 de diciembre de 2026) — Estable
 
 - Importación de Google Sheets: «N/A» en la columna Grupo ya no se guarda como grupo A.

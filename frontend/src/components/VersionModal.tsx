@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: botón para copiar el nombre de un repuesto en la lista, las tarjetas y la ficha; con clic derecho, «Copiar nombre» y «Copiar código». En la ficha el nombre y la descripción se pueden seleccionar sin entrar a Editar.",
+    "Mejora: «Crear borrador OC desde stock bajo» muestra primero una vista previa ordenada por proveedor (cantidades, costos, importe y omitidos con su motivo) y, al crear, la lista de OC generadas.",
     "Corrección: al importar desde Google Sheets, las solicitudes con «N/A» en Grupo ya no se guardan como GRUPO A (inflaba las estadísticas de ese grupo). Se corrigen solas en la siguiente importación.",
     "Corrección: las ventanas de código QR (mostrar, imprimir en lote, escanear) ya no fallan al abrirse y cerrarse varias veces.",
     "Corrección: un enlace a una orden, equipo o artículo con identificador inválido responde «no encontrado» en lugar de un error del servidor.",

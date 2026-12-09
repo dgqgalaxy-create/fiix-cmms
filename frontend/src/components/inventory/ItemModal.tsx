@@ -18,6 +18,7 @@ import { SearchableSelect } from '../ui/SearchableSelect';
 import { useAuth } from '../../context/AuthContext';
 import { notify, confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
+import { CopyTextButton } from '../common/CopyTextButton';
 
 type DateFilter = 'all' | 'this_week' | 'last_week' | 'this_month' | 'last_3_months';
 
@@ -452,6 +453,7 @@ export const ItemModal = ({
             >
               {item ? item.name : 'Nuevo Repuesto'}
             </h2>
+            {item && <CopyTextButton text={item.name} what="nombre" size={16} />}
             {item && (
               <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                 {item.internal_code}
@@ -619,10 +621,10 @@ export const ItemModal = ({
                 <input
                   type="text"
                   required
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-shadow disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-shadow read-only:bg-slate-100 read-only:text-slate-600 dark:read-only:bg-slate-800 dark:read-only:text-slate-300"
                   placeholder="Ej. Balero SKF 6204"
                 />
               </div>
@@ -631,10 +633,10 @@ export const ItemModal = ({
                 <label title="Detalle opcional para distinguirlo (material, acabado, uso)." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Descripción</label>
                 <textarea
                   rows={2}
-                  disabled={readOnly}
+                  readOnly={readOnly}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-shadow resize-none disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
+                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-shadow resize-none read-only:bg-slate-100 read-only:text-slate-600 dark:read-only:bg-slate-800 dark:read-only:text-slate-300"
                   placeholder="Detalles técnicos, notas..."
                 />
               </div>

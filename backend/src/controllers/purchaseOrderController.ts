@@ -8,6 +8,7 @@ import prisma from '../config/prisma';
 import { emitRefresh } from '../utils/socket';
 import { writeAuditLog } from '../utils/auditLog';
 import { parseDateInput } from '../utils/parseDateInput';
+import { buildLowStockDraftPlan } from '../utils/lowStockDraftPlan';
 
 const poDetailInclude = {
   vendor: true,
@@ -433,6 +434,43 @@ export const updatePurchaseOrderLineCosts = async (req: AuthRequest, res: Respon
 };
 
 /** Crea borradores de OC agrupados por proveedor con ítems bajo stock mínimo. */
+/** Calcula el plan de borradores con los datos actuales (lo usan la vista previa y la creación). */
+async function loadLowStockDraftPlan() {
+  const active = await prisma.item.findMany({
+    where: { is_active: true },
+    include: { vendor: { select: { id: true, name: true } } },
+    orderBy: { name: 'asc' },
+  });
+  const critical = active.filter((item) => item.stock <= item.minimum_inventory);
+  // Evitar duplicar líneas ya presentes en OC abiertas (borrador/aprobada/enviada)
+  const openPoLines = critical.length
+    ? await prisma.purchaseOrderItem.findMany({
+        where: {
+          purchase_order: { status: { in: ['BORRADOR', 'APROBADA', 'ENVIADA'] } },
+          item_id: { in: critical.map((c) => c.id) },
+        },
+        select: { item_id: true, purchase_order: { select: { folio: true } } },
+      })
+    : [];
+  const openPoFoliosByItem = new Map<string, number[]>();
+  for (const line of openPoLines) {
+    const list = openPoFoliosByItem.get(line.item_id) ?? [];
+    if (!list.includes(line.purchase_order.folio)) list.push(line.purchase_order.folio);
+    openPoFoliosByItem.set(line.item_id, list);
+  }
+  return buildLowStockDraftPlan(critical, openPoFoliosByItem);
+}
+
+/** Vista previa: qué borradores se crearían, sin crear nada. */
+export const previewDraftsFromLowStock = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    res.json(await loadLowStockDraftPlan());
+  } catch (error) {
+    console.error('Error previewing draft POs from low stock:', error);
+    res.status(500).json({ error: 'Error al preparar la vista previa de borradores' });
+  }
+};
+
 export const createDraftsFromLowStock = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const user_id = req.user?.userId;
@@ -441,85 +479,39 @@ export const createDraftsFromLowStock = async (req: AuthRequest, res: Response):
       return;
     }
 
-    const critical = (await prisma.item.findMany({
-      where: { is_active: true },
-      include: { vendor: { select: { id: true, name: true } } },
-      orderBy: { name: 'asc' },
-    })).filter((item) => item.stock <= item.minimum_inventory);
+    const plan = await loadLowStockDraftPlan();
 
-    if (critical.length === 0) {
+    if (plan.summary.critical === 0) {
       res.status(400).json({ error: 'No hay ítems activos con stock crítico' });
       return;
     }
 
-    // Evitar duplicar líneas ya presentes en OC abiertas (borrador/aprobada/enviada)
-    const openPoLines = await prisma.purchaseOrderItem.findMany({
-      where: {
-        purchase_order: { status: { in: ['BORRADOR', 'APROBADA', 'ENVIADA'] } },
-        item_id: { in: critical.map((c) => c.id) },
-      },
-      select: { item_id: true },
-    });
-    const alreadyOnOpenPo = new Set(openPoLines.map((l) => l.item_id));
-
-    const skippedAlreadyOnPo: Array<{ id: string; internal_code: string; name: string }> = [];
-    const skippedNoVendor: Array<{ id: string; internal_code: string; name: string }> = [];
-    const byVendor = new Map<string, typeof critical>();
-
-    for (const item of critical) {
-      if (alreadyOnOpenPo.has(item.id)) {
-        skippedAlreadyOnPo.push({
-          id: item.id,
-          internal_code: item.internal_code,
-          name: item.name,
-        });
-        continue;
-      }
-      if (!item.vendor_id) {
-        skippedNoVendor.push({
-          id: item.id,
-          internal_code: item.internal_code,
-          name: item.name,
-        });
-        continue;
-      }
-      const list = byVendor.get(item.vendor_id) || [];
-      list.push(item);
-      byVendor.set(item.vendor_id, list);
-    }
-
-    if (byVendor.size === 0) {
+    if (plan.drafts.length === 0) {
       res.status(400).json({
         error:
-          skippedAlreadyOnPo.length > 0 && skippedNoVendor.length === 0
+          plan.skipped_already_on_po.length > 0 && plan.skipped_no_vendor.length === 0
             ? 'Todos los ítems críticos ya están en una OC abierta (borrador/aprobada/enviada).'
             : 'Los ítems en stock crítico no tienen proveedor asignado o ya están en OC abiertas. Revisa el catálogo e intenta de nuevo.',
-        skipped_no_vendor: skippedNoVendor,
-        skipped_already_on_po: skippedAlreadyOnPo,
+        skipped_no_vendor: plan.skipped_no_vendor,
+        skipped_already_on_po: plan.skipped_already_on_po,
       });
       return;
     }
 
     const created = await prisma.$transaction(async (tx) => {
       const orders = [];
-      for (const [vendorId, items] of byVendor.entries()) {
+      for (const draft of plan.drafts) {
         const order = await tx.purchaseOrder.create({
           data: {
-            vendor_id: vendorId,
+            vendor_id: draft.vendor.id,
             created_by_id: user_id,
             status: 'BORRADOR',
             items: {
-              create: items.map((item) => {
-                let qty = Math.max(item.minimum_inventory - item.stock, 1);
-                if (item.qty_mode === 'INTEGER') {
-                  qty = Math.max(Math.ceil(qty), 1);
-                }
-                return {
-                  item_id: item.id,
-                  quantity: qty,
-                  unit_cost: item.purchase_cost ?? 0,
-                };
-              }),
+              create: draft.lines.map((line) => ({
+                item_id: line.item_id,
+                quantity: line.quantity,
+                unit_cost: line.unit_cost,
+              })),
             },
           },
           include: {
@@ -535,12 +527,13 @@ export const createDraftsFromLowStock = async (req: AuthRequest, res: Response):
     emitRefresh('refresh_purchase_orders');
     res.status(201).json({
       created,
-      skipped_no_vendor: skippedNoVendor,
-      skipped_already_on_po: skippedAlreadyOnPo,
+      skipped_no_vendor: plan.skipped_no_vendor,
+      skipped_already_on_po: plan.skipped_already_on_po,
       summary: {
         drafts: created.length,
         items_included: created.reduce((sum, o) => sum + o.items.length, 0),
-        items_skipped: skippedNoVendor.length + skippedAlreadyOnPo.length,
+        items_skipped: plan.summary.items_skipped,
+        total: plan.summary.total,
       },
     });
   } catch (error) {

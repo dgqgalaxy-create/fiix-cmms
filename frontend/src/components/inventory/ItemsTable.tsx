@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { Item } from '../../api/inventory';
 import { mediaUrl } from '../../utils/mediaUrl';
+import { CopyTextButton } from '../common/CopyTextButton';
 
 /**
  * Tabla de repuestos con columnas redimensionables (arrastrando el borde),
@@ -339,7 +340,10 @@ export const ItemsTable = ({
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate font-semibold text-slate-900 dark:text-slate-100" title={item.name}>{item.name}</div>
+                            <div className="flex min-w-0 items-center gap-0.5">
+                              <div className="truncate font-semibold text-slate-900 dark:text-slate-100" title={item.name}>{item.name}</div>
+                              <CopyTextButton text={item.name} what="nombre" size={13} className="-my-1" />
+                            </div>
                             <div className="flex flex-wrap items-center gap-1">
                               {!item.is_active && (
                                 <span className="inline-flex shrink-0 items-center rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">Descontinuado</span>

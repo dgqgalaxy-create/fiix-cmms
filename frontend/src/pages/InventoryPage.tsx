@@ -1,12 +1,12 @@
 import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid } from 'lucide-react';
+import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy } from 'lucide-react';
 import { 
   getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction
 } from '../api/inventory';
 import type { Item, InventoryTransaction, ItemCategory, ItemLocation, Vendor, InventorySummary, TransactionsSummary } from '../api/inventory';
 import { formatCurrency } from '../utils/currency';
-import { createDraftsFromLowStock } from '../api/purchaseOrders';
+import { LowStockDraftModal } from '../components/inventory/LowStockDraftModal';
 import { useAuth } from '../context/AuthContext';
 import { ItemModal } from '../components/inventory/ItemModal';
 import { ItemsTable } from '../components/inventory/ItemsTable';
@@ -28,6 +28,8 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
+import { copyText } from '../utils/copyText';
+import { CopyTextButton } from '../components/common/CopyTextButton';
 
 type TransactionSortKey = 'date' | 'item' | 'user' | 'amount' | 'reason';
 
@@ -94,7 +96,6 @@ export const InventoryPage = () => {
   const [pickerItems, setPickerItems] = useState<Item[]>([]);
   const [inventorySummary, setInventorySummary] = useState<InventorySummary | null>(null);
   const [criticalTotal, setCriticalTotal] = useState(0);
-  const [criticalNoVendorItems, setCriticalNoVendorItems] = useState<Item[]>([]);
   const [criticalNoVendorTotal, setCriticalNoVendorTotal] = useState(0);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -153,7 +154,7 @@ export const InventoryPage = () => {
   const [locationSelectionMode, setLocationSelectionMode] = useState(false);
   const [selectedLocationIds, setSelectedLocationIds] = useState<Set<string>>(new Set());
   const [bulkLocationPrintOpen, setBulkLocationPrintOpen] = useState(false);
-  const [isCreatingDrafts, setIsCreatingDrafts] = useState(false);
+  const [lowStockDraftOpen, setLowStockDraftOpen] = useState(false);
 
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [preselectedTransactionItemId, setPreselectedTransactionItemId] = useState<string | undefined>(undefined);
@@ -193,10 +194,9 @@ export const InventoryPage = () => {
     try {
       const [critRes, noVendRes] = await Promise.all([
         getItemsPage({ critical: true, page: 1, limit: 200 }),
-        getItemsPage({ critical: true, noVendor: true, page: 1, limit: 200 }),
+        getItemsPage({ critical: true, noVendor: true, page: 1, limit: 1 }),
       ]);
       setCriticalTotal(critRes.total);
-      setCriticalNoVendorItems(noVendRes.data);
       setCriticalNoVendorTotal(noVendRes.total);
     } catch (error) {
       console.error('Error fetching critical items', error);
@@ -752,57 +752,18 @@ export const InventoryPage = () => {
 
   const lowStockCount = criticalTotal || inventorySummary?.low_stock_count || 0;
 
-  const handleCreateDraftPurchaseOrders = async (event?: MouseEvent) => {
+  const copyItemText = async (text: string, what: string) => {
+    if (await copyText(text)) notify(`${what} copiado`, 'success');
+    else notify(`No se pudo copiar el ${what.toLowerCase()}.`, 'error');
+  };
+
+  const handleCreateDraftPurchaseOrders = (event?: MouseEvent) => {
     event?.stopPropagation();
     if (lowStockCount === 0) {
       notify('No hay repuestos con stock bajo.');
       return;
     }
-
-    const withVendor = Math.max(0, lowStockCount - criticalNoVendorTotal);
-    if (withVendor === 0) {
-      notify(
-        `Hay ${lowStockCount} ítem(s) en stock bajo, pero ninguno tiene proveedor asignado.\n\n` +
-        `Ábrelos y asígnales un proveedor antes de generar el borrador:\n` +
-        criticalNoVendorItems.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')
-      );
-      return;
-    }
-
-    let confirmMsg = `Se crearán borradores de Orden de Compra con ${withVendor} ítem(s) bajo mínimo (agrupados por proveedor).`;
-    if (criticalNoVendorTotal > 0) {
-      confirmMsg += `\n\nSe omitirán ${criticalNoVendorTotal} sin proveedor:\n${criticalNoVendorItems.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`;
-    }
-    confirmMsg += '\n\n¿Continuar?';
-    if (!(await confirmAction(confirmMsg))) {
-      return;
-    }
-
-    setIsCreatingDrafts(true);
-    try {
-      const result = await createDraftsFromLowStock();
-      const folioList = result.created.map((o) => `PO-${String(o.folio).padStart(4, '0')} (${o.vendor?.name || 'Proveedor'})`).join('\n');
-      let message = `Se crearon ${result.summary.drafts} borrador(es) con ${result.summary.items_included} ítem(s):\n${folioList}`;
-      if (result.skipped_no_vendor.length > 0) {
-        message += `\n\nOmitidos sin proveedor (${result.skipped_no_vendor.length}):\n${result.skipped_no_vendor.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`;
-      }
-      if (result.skipped_already_on_po && result.skipped_already_on_po.length > 0) {
-        message += `\n\nYa estaban en OC abierta (${result.skipped_already_on_po.length}):\n${result.skipped_already_on_po.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`;
-      }
-      message += '\n\n¿Ir a Órdenes de Compra para revisarlos?';
-      if ((await confirmAction(message))) {
-        navigate('/purchase-orders');
-      }
-    } catch (caught) {
-      const error = asApiError(caught);
-      const skipped = error.response?.data?.skipped_no_vendor as Array<{ internal_code: string; name: string }> | undefined;
-      const base = error.response?.data?.error || 'No se pudieron generar los borradores.';
-      notify(skipped?.length
-        ? `${base}\n\nSin proveedor:\n${skipped.map((i) => `- ${i.internal_code} ${i.name}`).join('\n')}`
-        : base);
-    } finally {
-      setIsCreatingDrafts(false);
-    }
+    setLowStockDraftOpen(true);
   };
 
   const resolveItemByCode = async (code: string): Promise<Item | undefined> => {
@@ -1075,8 +1036,11 @@ export const InventoryPage = () => {
                         </div>
                       )}
                     </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-sm leading-snug">{item.name}</h3>
+                    <div className="min-w-0">
+                      <div className="flex items-start gap-1">
+                        <h3 className="font-bold text-slate-900 text-sm leading-snug">{item.name}</h3>
+                        <CopyTextButton text={item.name} what="nombre" className="-mt-0.5" />
+                      </div>
                       <p className="text-slate-500 text-xs line-clamp-1">{item.description}</p>
                       {!item.vendor_id && item.stock <= item.minimum_inventory && (
                         <span title="Está por debajo del mínimo y no tiene proveedor asignado: no se puede incluir en una compra automática." className="inline-flex mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
@@ -2025,11 +1989,10 @@ export const InventoryPage = () => {
                 <div className="inline-flex w-full sm:w-auto items-center gap-1">
                   <button
                     type="button"
-                    disabled={isCreatingDrafts}
                     onClick={handleCreateDraftPurchaseOrders}
                     className="inline-flex h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60"
                   >
-                    {isCreatingDrafts ? <Loader2 size={16} className="animate-spin" /> : <ShoppingCart size={16} />}
+                    <ShoppingCart size={16} />
                     <span className="sm:hidden">Borrador OC</span>
                     <span className="hidden sm:inline">Crear borrador OC desde stock bajo</span>
                   </button>
@@ -2187,6 +2150,16 @@ export const InventoryPage = () => {
           {renderContent()}
       </div>
 
+      {lowStockDraftOpen && (
+        <LowStockDraftModal
+          onClose={() => setLowStockDraftOpen(false)}
+          onGoToPurchaseOrders={() => {
+            setLowStockDraftOpen(false);
+            navigate('/purchase-orders');
+          }}
+        />
+      )}
+
       {ctxMenu && (
         <ContextMenu
           x={ctxMenu.x}
@@ -2194,6 +2167,8 @@ export const InventoryPage = () => {
           title={ctxMenu.item.name}
           onClose={() => setCtxMenu(null)}
           actions={[
+            { key: 'copy-name', label: 'Copiar nombre', icon: <Copy size={15} />, onClick: () => void copyItemText(ctxMenu.item.name, 'Nombre') },
+            { key: 'copy-code', label: 'Copiar código', icon: <Copy size={15} />, onClick: () => void copyItemText(ctxMenu.item.internal_code, 'Código') },
             ...(canManage ? [{ key: 'edit', label: 'Editar', icon: <Edit2 size={15} />, onClick: () => handleOpenItemModal(ctxMenu.item, { edit: true }) }] : []),
             ...(canWriteOps ? [{ key: 'move', label: 'Registrar movimiento', icon: <ArrowRightLeft size={15} />, onClick: () => handleOpenTransactionModal(ctxMenu.item.id) }] : []),
             ...(canManage ? [{ key: 'qr', label: 'Imprimir QR', icon: <QrCode size={15} />, onClick: () => setQrItem(ctxMenu.item) }] : []),

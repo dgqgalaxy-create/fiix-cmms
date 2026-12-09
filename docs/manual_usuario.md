@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.133.1 - 9 de Diciembre, 2026)*
+*(Versión 1.134.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,24 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.134.0 — 9 de diciembre de 2026
+
+### Copiar el nombre de un repuesto
+
+Junto al nombre de cada repuesto hay un botón **copiar** (dos hojas): en la lista, en las tarjetas del celular y en la ficha del repuesto. Al tocarlo aparece «Nombre copiado» y ya puedes pegarlo donde lo necesites (WhatsApp, correo, una cotización). Con **clic derecho** sobre un repuesto también están **Copiar nombre** y **Copiar código**.
+
+En la ficha, el nombre y la descripción ya se pueden seleccionar directamente, sin entrar a **Editar**.
+
+### Borrador de OC desde stock bajo
+
+El botón **Crear borrador OC desde stock bajo** abre primero una vista previa:
+
+- Arriba, el resumen: cuántos borradores, cuántos repuestos, cuántos se omiten y el importe estimado.
+- Un bloque por proveedor con sus repuestos: código, nombre, stock contra mínimo, cantidad a pedir, costo unitario e importe. Los que no tienen costo dicen «Sin costo».
+- Al final, los que se omiten y por qué: sin proveedor asignado, o porque ya están en una OC abierta (con su folio).
+
+Nada se crea hasta que tocas **Crear N borradores**. Después ves la lista de OC creadas (folio, proveedor, repuestos e importe) y el botón **Ir a Órdenes de Compra**.
 
 ## Novedades v1.133.1 — 9 de diciembre de 2026
 
