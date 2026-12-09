@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.134.0, 9 de diciembre de 2026: Inventario: copiar nombre de repuesto con un toque y vista previa ordenada del borrador de OC desde stock bajo. [Alcance y despliegue](releases/v1.134.0.md). **Canal estable.**
+v1.135.0, 9 de diciembre de 2026: respaldos configurables desde la app: frecuencia, disco externo para el respaldo y la copia de seguridad, días a conservar; falla con aviso si el disco se desconecta. [Alcance y despliegue](releases/v1.135.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

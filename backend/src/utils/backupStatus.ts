@@ -52,6 +52,8 @@ export type BackupHealthLevel = 'ok' | 'warn' | 'error' | 'unknown';
 
 export interface BackupHealth {
   level: BackupHealthLevel;
+  /** Frecuencia configurada, en texto («diario a las 02:15»). */
+  schedule_label: string;
   headline: string;
   issues: string[];
   hours_since_backup: number | null;
@@ -63,6 +65,24 @@ export interface BackupHealth {
 /** Un respaldo diario: más de 30 h sin uno bueno es aviso; más de 50 h (dos noches), error. */
 export const BACKUP_WARN_HOURS = 30;
 export const BACKUP_ERROR_HOURS = 50;
+
+/**
+ * Umbrales según la frecuencia: aviso = intervalo + 6 h; error = dos intervalos + 2 h.
+ * Diario (24 h) → 30 / 50, igual que antes; cada 6 h → 12 / 14; semanal → 174 / 338.
+ */
+export function backupAgeThresholds(expectedGapHours: number): { warn: number; error: number } {
+  const gap = Number.isFinite(expectedGapHours) && expectedGapHours > 0 ? expectedGapHours : 24;
+  return { warn: gap + 6, error: gap * 2 + 2 };
+}
+
+export type HealthScheduleInfo = {
+  /** Horas máximas entre dos respaldos programados. */
+  expected_gap_hours: number;
+  /** «diario a las 02:15», «cada 6 h (desde las 00:15)»… */
+  label: string;
+};
+
+const DEFAULT_SCHEDULE_INFO: HealthScheduleInfo = { expected_gap_hours: 24, label: 'diario a las 02:15' };
 /** La prueba de restauración es semanal: más de 8 días sin una buena es aviso; más de 15, error. */
 export const VERIFY_WARN_DAYS = 8;
 export const VERIFY_ERROR_DAYS = 15;
@@ -106,8 +126,11 @@ const hoursBetween = (from: string | undefined, now: number) =>
 export function evaluateBackupHealth(
   status: BackupStatusFile,
   mirrorConfigured: boolean,
-  now: number = Date.now()
+  now: number = Date.now(),
+  schedule: HealthScheduleInfo = DEFAULT_SCHEDULE_INFO
 ): BackupHealth {
+  const limits = backupAgeThresholds(schedule.expected_gap_hours);
+  const expected = schedule.label;
   const issues: string[] = [];
   let level: BackupHealthLevel = 'ok';
   const raise = (to: BackupHealthLevel) => {
@@ -118,33 +141,33 @@ export function evaluateBackupHealth(
   const hoursSince = hoursBetween(status.last_success_backup?.at, now);
   if (hoursSince === null) {
     raise('unknown');
-    issues.push('Aún no hay registro de un respaldo exitoso (el primero corre a las 2:15 a. m. o con «Crear respaldo»).');
-  } else if (hoursSince > BACKUP_ERROR_HOURS) {
+    issues.push(`Aún no hay registro de un respaldo exitoso (programado: ${expected}; o usa «Crear respaldo»).`);
+  } else if (hoursSince > limits.error) {
     raise('error');
-    issues.push(`El último respaldo bueno es de hace ${Math.floor(hoursSince / 24)} días.`);
-  } else if (hoursSince > BACKUP_WARN_HOURS) {
+    issues.push(`El último respaldo bueno es de hace ${formatAge(hoursSince)} (programado: ${expected}).`);
+  } else if (hoursSince > limits.warn) {
     raise('warn');
-    issues.push(`El último respaldo bueno es de hace ${Math.round(hoursSince)} h (se espera uno diario).`);
+    issues.push(`El último respaldo bueno es de hace ${formatAge(hoursSince)} (programado: ${expected}).`);
   }
   if (status.last_backup && !status.last_backup.success) {
-    raise(hoursSince !== null && hoursSince <= BACKUP_WARN_HOURS ? 'warn' : 'error');
+    raise(hoursSince !== null && hoursSince <= limits.warn ? 'warn' : 'error');
     issues.push(`El último intento de respaldo falló: ${status.last_backup.message}`);
   }
 
   if (mirrorConfigured) {
     if (!status.last_mirror) {
       raise('warn');
-      issues.push('La copia fuera del servidor está configurada pero aún no se ha hecho ninguna.');
+      issues.push('La copia de seguridad en otro disco está activada pero aún no se ha hecho ninguna.');
     } else if (!status.last_mirror.success) {
       raise('warn');
-      issues.push(`La última copia fuera del servidor falló: ${status.last_mirror.message}`);
+      issues.push(`La última copia de seguridad en otro disco falló: ${status.last_mirror.message}`);
     } else if (status.last_mirror.same_disk) {
       raise('warn');
-      issues.push('La carpeta espejo está en el mismo disco que los respaldos: si el disco falla, se pierden ambas.');
+      issues.push('La copia de seguridad está en el mismo disco que los respaldos: si el disco falla, se pierden ambas.');
     }
   } else {
     raise('warn');
-    issues.push('No hay copia fuera del servidor (BACKUP_MIRROR_DIR): si el disco del servidor falla, se pierden los respaldos.');
+    issues.push('No hay copia de seguridad en otro disco: si el disco del servidor falla, se pierden los respaldos. Actívala en «Configurar respaldos».');
   }
 
   const verifyHours = hoursBetween(status.last_success_verify?.at, now);
@@ -171,6 +194,7 @@ export function evaluateBackupHealth(
 
   return {
     level,
+    schedule_label: schedule.label,
     headline,
     issues,
     hours_since_backup: hoursSince === null ? null : Number(hoursSince.toFixed(1)),

@@ -8,7 +8,7 @@ import { formatDateTime } from '../../utils/dateUtils';
 type Health = BackupHealth & { backupDir?: string; mirrorDir?: string | null };
 
 /**
- * Copia fuera del servidor y prueba de restauración, dentro de «Respaldo del servidor»
+ * Copia de seguridad en otro disco y prueba de restauración, dentro de «Respaldo del servidor»
  * (Opciones de Desarrollador). Usa la contraseña de desarrollador ya ingresada.
  */
 export function BackupVerifyPanel({ password, disabled }: { password: string; disabled?: boolean }) {
@@ -55,14 +55,12 @@ export function BackupVerifyPanel({ password, disabled }: { password: string; di
       <div className="flex items-start gap-3">
         <HardDriveUpload size={18} className="mt-0.5 shrink-0 text-slate-500" />
         <div className="min-w-0 text-sm">
-          <p className="font-bold text-slate-800 dark:text-slate-100">Copia fuera del servidor</p>
+          <p className="font-bold text-slate-800 dark:text-slate-100">Copia de seguridad en otro disco</p>
           {!health ? (
             <p className="text-slate-500 dark:text-slate-400">Cargando…</p>
           ) : !health.mirror_configured ? (
             <p className="text-amber-700 dark:text-amber-300">
-              No configurada. Monta un NAS, disco USB o carpeta de red en el servidor y define{' '}
-              <code className="rounded bg-white px-1 dark:bg-slate-900">BACKUP_MIRROR_HOST_DIR</code> en el{' '}
-              <code className="rounded bg-white px-1 dark:bg-slate-900">.env</code>; cada respaldo se copiará ahí.
+              Desactivada. Actívala en «Configurar respaldos» y elige el disco externo; cada respaldo se copiará ahí.
             </p>
           ) : mirror ? (
             <p className={mirror.success ? 'text-slate-600 dark:text-slate-300' : 'text-red-600 dark:text-red-400'}>

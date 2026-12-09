@@ -42,7 +42,7 @@ test('sin copia fuera del servidor o en el mismo disco → aviso', () => {
   const base = { last_success_backup: b, last_success_verify: okVerify(24) };
   const noMirror = evaluateBackupHealth(base, false, NOW);
   assert.equal(noMirror.level, 'warn');
-  assert.ok(noMirror.issues[0].includes('BACKUP_MIRROR_DIR'));
+  assert.ok(noMirror.issues[0].includes('otro disco'));
   const sameDisk = evaluateBackupHealth({ ...base, last_mirror: okMirror(2, true) }, true, NOW);
   assert.ok(sameDisk.issues.some((i) => i.includes('mismo disco')));
 });
@@ -72,4 +72,17 @@ test('edad legible', () => {
   assert.equal(formatAge(0.2), '12 min');
   assert.equal(formatAge(5.4), '5 h');
   assert.equal(formatAge(72), '3 días');
+});
+
+test('umbrales siguen la frecuencia configurada', () => {
+  const { backupAgeThresholds } = require('../src/utils/backupStatus');
+  assert.deepEqual(backupAgeThresholds(24), { warn: 30, error: 50 });
+  assert.deepEqual(backupAgeThresholds(6), { warn: 12, error: 14 });
+  const base = { last_mirror: okMirror(1), last_success_verify: okVerify(24) };
+  const every6 = { expected_gap_hours: 6, label: 'cada 6 h (desde las 00:15)' };
+  assert.equal(evaluateBackupHealth({ ...base, last_success_backup: okBackup(13) }, true, NOW, every6).level, 'warn');
+  const weekly = { expected_gap_hours: 168, label: 'domingo a las 02:15' };
+  const h = evaluateBackupHealth({ ...base, last_success_backup: okBackup(100) }, true, NOW, weekly);
+  assert.equal(h.level, 'ok');
+  assert.equal(h.schedule_label, 'domingo a las 02:15');
 });

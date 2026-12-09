@@ -32,9 +32,10 @@ services:
       PORT: 3000
       JWT_SECRET: ${JWT_SECRET:-cambia_este_secreto_jwt}
       BACKUP_DIR: /backups
-      # Copia espejo FUERA del servidor: pon en .env BACKUP_MIRROR_HOST_DIR con una carpeta
-      # del host montada desde un NAS, disco USB o carpeta de red (p. ej. /mnt/nas/gtz-respaldos).
-      # Vacío = sin copia espejo (el indicador de respaldos lo marca en ámbar).
+      # Copia espejo FUERA del servidor (forma anterior, sigue funcionando): BACKUP_MIRROR_HOST_DIR
+      # en .env con una carpeta del host (p. ej. /mnt/nas/gtz-respaldos). Ahora es más fácil elegir
+      # el disco desde la app (Opciones de Desarrollador → Respaldo del servidor → «Configurar
+      # respaldos»); lo que se guarde ahí tiene prioridad sobre estas variables.
       BACKUP_MIRROR_DIR: ${BACKUP_MIRROR_HOST_DIR:+/backups-mirror}
       BACKUP_MIRROR_KEEP_DAYS: ${BACKUP_MIRROR_KEEP_DAYS:-30}
       # Pon 1 para NO aplicar el esquema al arrancar (p. ej. vas a restaurar un backup).
@@ -92,6 +93,12 @@ services:
       - backups:/backups
       # Sin BACKUP_MIRROR_HOST_DIR se monta una carpeta local vacía que no se usa.
       - ${BACKUP_MIRROR_HOST_DIR:-./.backup-mirror-off}:/backups-mirror
+      # Discos externos del servidor (USB, disco duro externo, NAS montado en /media o /mnt):
+      # la app los muestra en Opciones de Desarrollador → Respaldo del servidor → «Configurar
+      # respaldos» para elegir dónde guardar el respaldo automático y la copia de seguridad.
+      # rslave: un disco que se conecta o monta después de arrancar también aparece aquí.
+      - /media:/host/media:rslave
+      - /mnt:/host/mnt:rslave
 
 volumes:
   pgdata17:

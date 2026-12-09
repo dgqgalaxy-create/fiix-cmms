@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.134.0 - 9 de Diciembre, 2026)*
+*(Versión 1.135.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,24 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.135.0 — 9 de diciembre de 2026
+
+### Configurar respaldos (frecuencia y disco externo)
+
+En **Configuración → Opciones de Desarrollador → Respaldo del servidor** aparece el cuadro **Respaldo automático** con la frecuencia, el próximo respaldo, dónde se guarda y la copia de seguridad. El botón **Configurar respaldos** abre tres pasos:
+
+1. **Frecuencia:** *Diario* (a una hora), *Cada N horas* (2, 3, 4, 6, 8 o 12, empezando a una hora) o *Días de la semana* (toca los días: L M M J V S D, y la hora). Debajo se lee en palabras, por ejemplo «lunes y jueves a las 03:30».
+2. **Dónde se guarda el respaldo automático:** toca el **Disco del servidor** o tu **disco externo** (cada uno muestra cuánto espacio libre tiene). La carpeta se llena sola y la puedes cambiar. **Probar carpeta** revisa que se pueda escribir. Elige los **días a conservar**; la pantalla calcula cuántos respaldos se guardarán y cuánto ocuparán.
+3. **Copia de seguridad en otro disco:** marca la casilla y elige el disco. Si quedaría en el mismo disco que el respaldo, la pantalla te avisa.
+
+Toca **Guardar**: se aplica de inmediato, sin reiniciar.
+
+Si el disco externo se desconecta, el respaldo **no** se guarda en el disco del servidor: falla y llega un aviso a la campana de los administradores. Vuelve a conectarlo (o elige otro disco) y usa **Crear respaldo**.
+
+Si tu disco externo no aparece, abre **¿No aparece tu disco externo?** dentro de la ventana: explica cómo dejarlo montado en el servidor (una sola vez) y tiene el botón **Volver a buscar discos**.
+
+Los respaldos que ya tenías se quedan en la carpeta anterior, siguen apareciendo en **Restaurar respaldo** y se borran solos al pasar los días a conservar.
 
 ## Novedades v1.134.0 — 9 de diciembre de 2026
 

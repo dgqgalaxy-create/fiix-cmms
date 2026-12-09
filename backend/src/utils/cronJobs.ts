@@ -3,7 +3,7 @@ import cron from 'node-cron';
 import prisma from '../config/prisma';
 import { evaluateOpenWorkOrders, silentBackfillSlaEvents } from '../services/SlaService';
 import { emitRefresh } from './socket';
-import { scheduledBackup, scheduledRestoreCheck, checkBackupFreshness } from './backupMonitor';
+import { scheduleAutomaticBackup, scheduledRestoreCheck, checkBackupFreshness } from './backupMonitor';
 import { runDbSelfCheck } from './dbHealthCheck';
 import { CHECKLIST_TZ } from './checklistReminder';
 import { runChecklistNonComplianceClose } from './checklistNonCompliance';
@@ -33,17 +33,10 @@ export const initCronJobs = () => {
     }
   }, { timezone: CHECKLIST_TZ });
 
-  // Respaldo automático diario (BD + uploads) a las 2:15 AM; conserva los últimos 7 días
-  // y, si BACKUP_MIRROR_DIR está configurado, lo copia fuera del servidor. Avisa si falla.
-  cron.schedule('15 2 * * *', async () => {
-    if ((await getSharedMaintenanceState()).active) return;
-    console.log('Running scheduled backup...');
-    try {
-      await scheduledBackup();
-    } catch (error) {
-      console.error('Error running scheduled backup:', error);
-    }
-  }, { timezone: CHECKLIST_TZ });
+  // Respaldo automático (BD + uploads) con la frecuencia, carpeta y días a conservar elegidos en
+  // Opciones de Desarrollador → Respaldo del servidor (por omisión diario 2:15, 7 días) y copia
+  // de seguridad en otro disco si está activada. Avisa si falla.
+  scheduleAutomaticBackup();
 
   // Bitácora de inicios de sesión (180 días) y errores viejos (4:20 AM).
   cron.schedule('20 4 * * *', async () => {

@@ -6,7 +6,12 @@ import fs from 'fs';
 import os from 'os';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
-import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE, verifyLatestBackup, getBackupHealth, BACKUP_MIRROR_DIR } from '../utils/backupService';
+import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE, verifyLatestBackup, getBackupHealth, getPrimaryDir, getMirrorDir, findBackupFile, getBackupSettings, saveBackupSettings } from '../utils/backupService';
+import { normalizeBackupSettings, BackupSettingsError, scheduleToCron, describeSchedule, expectedGapHours, backupsKept, ALLOWED_EVERY_HOURS, type BackupSettings } from '../utils/backupSettings';
+import { listBackupDrives, requiredMountFor, checkDestination, readMounts } from '../utils/backupDrives';
+import { readBackupStatus } from '../utils/backupStatus';
+import { scheduleAutomaticBackup, getNextBackupRun } from '../utils/backupMonitor';
+import { CHECKLIST_TZ } from '../utils/checklistReminder';
 import {
   previewOrphanUploads,
   cleanupOrphanUploads,
@@ -302,7 +307,7 @@ router.post('/change-password', verifyDevPassword, async (req: Request, res: Res
 router.post('/backup', verifyDevPassword, async (req: Request, res: Response): Promise<void> => {
   try {
     const result = await runBackup();
-    res.json({ ...result, backupDir: BACKUP_DIR, progress: getBackupProgress() });
+    res.json({ ...result, backupDir: getPrimaryDir(), progress: getBackupProgress() });
   } catch (error: any) {
     console.error('Error running manual backup:', error);
     res.status(500).json({ success: false, message: 'Error al generar el respaldo.', error: error.message });
@@ -328,7 +333,103 @@ router.post('/backups/verify', verifyDevPassword, async (req: Request, res: Resp
 
 // Estado de respaldos (último, copia espejo, prueba de restauración).
 router.get('/backups/health', verifyDevPassword, (_req: Request, res: Response): void => {
-  res.json({ ...getBackupHealth(), backupDir: BACKUP_DIR, mirrorDir: BACKUP_MIRROR_DIR || null });
+  res.json({ ...getBackupHealth(), backupDir: getPrimaryDir(), mirrorDir: getMirrorDir() || null });
+});
+
+// ---------------------------------------------------------------------------
+// Configurar respaldos: frecuencia, disco/carpeta del respaldo automático y de la copia de seguridad.
+// ---------------------------------------------------------------------------
+function backupSettingsPayload(settings: BackupSettings = getBackupSettings()) {
+  const status = readBackupStatus(BACKUP_DIR);
+  const lastBytes = status.last_success_backup?.total_bytes ?? null;
+  const next = getNextBackupRun();
+  return {
+    settings,
+    home_dir: BACKUP_DIR,
+    primary_dir: settings.primary.dir || BACKUP_DIR,
+    mirror_dir: settings.mirror.enabled ? settings.mirror.dir : null,
+    cron: scheduleToCron(settings.schedule),
+    schedule_label: describeSchedule(settings.schedule),
+    expected_gap_hours: expectedGapHours(settings.schedule),
+    next_run: next ? next.toISOString() : null,
+    timezone: CHECKLIST_TZ,
+    allowed_every_hours: ALLOWED_EVERY_HOURS,
+    last_backup_bytes: lastBytes,
+    primary_kept: backupsKept(settings.schedule, settings.primary.keep_days),
+    mirror_kept: backupsKept(settings.schedule, settings.mirror.keep_days),
+    drives: listBackupDrives(BACKUP_DIR),
+    /** En Docker, los discos externos del servidor se ven aquí (docker-compose monta /media y /mnt). */
+    host_mounts_visible: fs.existsSync('/host/media') || fs.existsSync('/host/mnt'),
+    in_docker: fs.existsSync('/.dockerenv'),
+  };
+}
+
+router.get('/backups/settings', verifyDevPassword, (_req: Request, res: Response): void => {
+  try {
+    res.json(backupSettingsPayload());
+  } catch (error: any) {
+    console.error('Error reading backup settings:', error);
+    res.status(500).json({ message: error?.message || 'No se pudo leer la configuración de respaldos.' });
+  }
+});
+
+/** Prueba una carpeta antes de guardarla: disco montado, permisos de escritura y espacio libre. */
+router.post('/backups/test-destination', verifyDevPassword, (req: Request, res: Response): void => {
+  const dir = typeof req.body?.dir === 'string' ? req.body.dir.trim() : '';
+  if (!dir || !path.isAbsolute(dir)) {
+    res.status(400).json({ ok: false, message: 'Indica una carpeta con ruta completa (p. ej. /host/media/respaldo/gtz-respaldos).' });
+    return;
+  }
+  const mounts = readMounts();
+  const resolved = path.resolve(dir);
+  const result = checkDestination(resolved, { homeDir: BACKUP_DIR, mountPoint: requiredMountFor(resolved, BACKUP_DIR, mounts), mounts });
+  res.json({ ...result, required_mount: requiredMountFor(resolved, BACKUP_DIR, mounts) });
+});
+
+router.put('/backups/settings', verifyDevPassword, (req: Request, res: Response): void => {
+  try {
+    const current = getBackupSettings();
+    const next = normalizeBackupSettings(req.body?.settings ?? req.body, current);
+    const mounts = readMounts();
+    const drives = listBackupDrives(BACKUP_DIR, mounts);
+    const labelFor = (mp: string | null) => (mp ? drives.find((d) => d.mount_point === mp)?.label ?? mp : null);
+
+    // Disco del que depende cada carpeta (se exige montado antes de cada respaldo) y prueba de escritura.
+    const primaryDir = next.primary.dir || BACKUP_DIR;
+    next.primary.mount_point = next.primary.dir ? requiredMountFor(primaryDir, BACKUP_DIR, mounts) : null;
+    next.primary.label = labelFor(next.primary.mount_point);
+    const primaryCheck = checkDestination(primaryDir, { homeDir: BACKUP_DIR, mountPoint: next.primary.mount_point, label: next.primary.label, mounts });
+    if (!primaryCheck.ok) {
+      res.status(400).json({ message: `Respaldo automático: ${primaryCheck.message}` });
+      return;
+    }
+    if (next.mirror.enabled && next.mirror.dir) {
+      if (path.resolve(next.mirror.dir) === path.resolve(primaryDir)) {
+        res.status(400).json({ message: 'La copia de seguridad no puede ir en la misma carpeta que el respaldo automático.' });
+        return;
+      }
+      next.mirror.mount_point = requiredMountFor(next.mirror.dir, BACKUP_DIR, mounts);
+      next.mirror.label = labelFor(next.mirror.mount_point);
+      const mirrorCheck = checkDestination(next.mirror.dir, { homeDir: BACKUP_DIR, mountPoint: next.mirror.mount_point, label: next.mirror.label, mounts });
+      if (!mirrorCheck.ok) {
+        res.status(400).json({ message: `Copia de seguridad: ${mirrorCheck.message}` });
+        return;
+      }
+    }
+    next.updated_at = new Date().toISOString();
+    next.updated_by = (req as AuthRequest).user?.userId ?? null;
+    saveBackupSettings(next);
+    const scheduled = scheduleAutomaticBackup();
+    console.log(`[Backup] Configuración guardada: ${scheduled.label}; respaldo en ${primaryDir}; copia ${next.mirror.enabled ? next.mirror.dir : 'desactivada'}`);
+    res.json({ ...backupSettingsPayload(next), message: 'Configuración de respaldos guardada.' });
+  } catch (error: any) {
+    if (error instanceof BackupSettingsError) {
+      res.status(400).json({ message: error.message });
+      return;
+    }
+    console.error('Error saving backup settings:', error);
+    res.status(500).json({ message: error?.message || 'No se pudo guardar la configuración de respaldos.' });
+  }
 });
 
 // Progreso del respaldo en curso (para barra en Opciones de Desarrollador).
@@ -340,8 +441,8 @@ router.get('/backup/progress', verifyDevPassword, (_req: Request, res: Response)
 router.get('/backups', verifyDevPassword, async (_req: Request, res: Response): Promise<void> => {
   try {
     const backups = listBackups();
-    // Siempre devolver la ruta real (configurada vía BACKUP_DIR).
-    res.json({ backups, backupDir: BACKUP_DIR });
+    // Siempre devolver la ruta real (configurada en «Configurar respaldos» o BACKUP_DIR).
+    res.json({ backups, backupDir: getPrimaryDir() });
   } catch (error: any) {
     console.error('Error listing backups:', error);
     res.status(500).json({ message: 'Error al listar respaldos.', error: error.message });
@@ -395,8 +496,8 @@ router.get('/backups/download/:file', verifyDevPassword, (req: Request, res: Res
     res.status(400).json({ message: 'Nombre de archivo inválido.' });
     return;
   }
-  const filePath = path.join(BACKUP_DIR, base);
-  if (!fs.existsSync(filePath)) {
+  const filePath = findBackupFile(base);
+  if (!filePath) {
     res.status(404).json({ message: 'No se encontró el archivo en la carpeta de respaldos.' });
     return;
   }
@@ -421,8 +522,8 @@ router.post('/backups/download-token', verifyDevPassword, (req: Request, res: Re
     res.status(400).json({ message: 'Nombre de archivo inválido.' });
     return;
   }
-  const filePath = path.join(BACKUP_DIR, base);
-  if (!fs.existsSync(filePath)) {
+  const filePath = findBackupFile(base);
+  if (!filePath) {
     res.status(404).json({ message: 'No se encontró el archivo en la carpeta de respaldos.' });
     return;
   }
@@ -452,8 +553,8 @@ router.get('/backups/download-native/:file', async (req: Request, res: Response)
     return;
   }
   downloadTokens.delete(token); // un solo uso
-  const filePath = path.join(BACKUP_DIR, base);
-  if (!fs.existsSync(filePath)) {
+  const filePath = findBackupFile(base);
+  if (!filePath) {
     res.status(404).json({ message: 'No se encontró el archivo en la carpeta de respaldos.' });
     return;
   }

@@ -19,10 +19,12 @@ import {
   getBackupHealth,
   mirrorBackupFiles,
   BACKUP_DIR,
-  BACKUP_MIRROR_DIR,
+  getMirrorDir,
   restoreCheckDbName,
 } from '../src/utils/backupService';
 import { readBackupStatus } from '../src/utils/backupStatus';
+
+const BACKUP_MIRROR_DIR = getMirrorDir();
 
 async function main() {
   const url = process.env.DATABASE_URL ?? '';

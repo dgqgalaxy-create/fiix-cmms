@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.135.0 (9 de diciembre de 2026) — Estable
+
+- Respaldos configurables desde la app (Opciones de Desarrollador → Respaldo del servidor → «Configurar respaldos»): frecuencia (diario, cada N horas o días de la semana), disco y carpeta del respaldo automático, copia de seguridad en otro disco y días a conservar.
+- Discos externos del servidor detectados con su espacio libre; si el disco se desconecta, el respaldo falla con aviso en lugar de escribir en el disco del servidor.
+
+[Detalle de la versión](releases/v1.135.0.md).
+
 ### Novedades en v1.134.0 (9 de diciembre de 2026) — Estable
 
 - Inventario: botón para copiar el nombre del repuesto (lista, tarjetas, ficha y clic derecho); en la ficha el nombre y la descripción se pueden seleccionar sin entrar a Editar.

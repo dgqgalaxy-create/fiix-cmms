@@ -157,7 +157,7 @@ function BackupStatusModal({
         </ul>
       ) : health ? (
         <p className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-          <CheckCircle2 size={16} /> Todo en orden: respaldo reciente, copia fuera del servidor y restauración probada.
+          <CheckCircle2 size={16} /> Todo en orden: respaldo reciente, copia de seguridad en otro disco y restauración probada.
         </p>
       ) : null}
 
@@ -177,9 +177,9 @@ function BackupStatusModal({
             <span className="text-red-600 dark:text-red-400">Falló el {formatDateTime(s.last_backup.at)}: {s.last_backup.message}</span>
           </Row>
         )}
-        <Row label="Copia fuera del servidor">
+        <Row label="Copia de seguridad">
           {!health?.mirror_configured ? (
-            <span className="text-amber-700 dark:text-amber-300">No configurada (BACKUP_MIRROR_HOST_DIR en el .env del servidor).</span>
+            <span className="text-amber-700 dark:text-amber-300">Desactivada (actívala en Opciones de Desarrollador → Respaldo del servidor → «Configurar respaldos»).</span>
           ) : s.last_mirror ? (
             <span className={s.last_mirror.success ? '' : 'text-red-600 dark:text-red-400'}>
               {s.last_mirror.success ? 'Correcta' : 'Falló'} el {formatDateTime(s.last_mirror.at)} · {s.last_mirror.message}
@@ -201,7 +201,7 @@ function BackupStatusModal({
         </Row>
       </dl>
       <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
-        El respaldo corre cada día a las 2:15 a. m. La prueba de restauración carga el respaldo más reciente en una base
+        El respaldo corre {health?.schedule_label ?? 'según lo configurado'}. La prueba de restauración carga el respaldo más reciente en una base
         temporal, comprueba que tiene datos y la borra: nunca toca la base en uso. Si algo falla, los administradores
         reciben un aviso.
       </p>

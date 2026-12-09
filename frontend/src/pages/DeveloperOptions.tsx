@@ -43,6 +43,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
 import { BackupVerifyPanel } from '../components/system/BackupVerifyPanel';
+import { BackupSettingsPanel } from '../components/system/BackupSettingsPanel';
 import { confirmAction } from '../utils/feedback';
 
 type AuditLogRow = {
@@ -98,6 +99,7 @@ export const DeveloperOptions = () => {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [backupDirHint, setBackupDirHint] = useState<string | null>(null);
+  const [backupSettingsRev, setBackupSettingsRev] = useState(0);
   const [backupProgress, setBackupProgress] = useState<{
     percent: number;
     message: string;
@@ -2079,7 +2081,7 @@ export const DeveloperOptions = () => {
                   <div>
                     <h3 className="font-black text-slate-900 dark:text-white">Respaldo del servidor</h3>
                     <p className="mt-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
-                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code> en el servidor (se conservan los últimos 7 días). También corre automáticamente cada madrugada.
+                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code>. También corre solo con la frecuencia y en el disco que elijas en «Configurar respaldos».
                       {backupDirHint && (
                         <>
                           {' '}Carpeta actual: <code className="break-all text-xs">{backupDirHint}</code>
@@ -2134,7 +2136,19 @@ export const DeveloperOptions = () => {
                 <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   💡 Para migrar a otro servidor: aquí «Crear respaldo» y «Descargar respaldos» (BD y fotos). En el otro servidor entra a esta misma pantalla y usa «Restaurar desde archivo» con los archivos descargados.
                 </p>
-                <BackupVerifyPanel key={isBackingUp ? 'respaldando' : 'listo'} password={password} disabled={isLoading || isRestoring || isBackingUp} />
+                <BackupSettingsPanel
+                  password={password}
+                  disabled={isLoading || isRestoring || isBackingUp}
+                  onSaved={(payload) => {
+                    setBackupDirHint(payload.primary_dir);
+                    setBackupSettingsRev((n) => n + 1);
+                  }}
+                />
+                <BackupVerifyPanel
+                  key={`${isBackingUp ? 'respaldando' : 'listo'}-${backupSettingsRev}`}
+                  password={password}
+                  disabled={isLoading || isRestoring || isBackingUp}
+                />
                 {(isBackingUp || backupProgress) && backupProgress && (
                   <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 dark:border-amber-900/50 dark:bg-amber-950/30">
                     <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">

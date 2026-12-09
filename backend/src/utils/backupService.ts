@@ -11,24 +11,73 @@ import {
   writeBackupStatus,
   evaluateBackupHealth,
   type BackupHealth,
+  type BackupRunStatus,
   type MirrorStatus,
   type VerifyStatus,
 } from './backupStatus';
+import {
+  readBackupSettings,
+  writeBackupSettings,
+  expectedGapHours,
+  describeSchedule,
+  type BackupSettings,
+} from './backupSettings';
+import { checkDestination } from './backupDrives';
 
-// Carpeta de respaldos: BACKUP_DIR del .env, o ~/fiix-backups del usuario del proceso
-// (en Docker configurado como /backups mediante volumen persistente).
+// Carpeta BASE de respaldos: BACKUP_DIR del .env, o ~/fiix-backups del usuario del proceso
+// (en Docker configurado como /backups mediante volumen persistente). Aquí viven siempre el estado
+// (.backup-status.json) y la configuración (.backup-settings.json); los respaldos van a la carpeta
+// elegida en «Configurar respaldos» (por omisión, esta misma).
 export const BACKUP_DIR = path.resolve(
   process.env.BACKUP_DIR || path.join(os.homedir(), 'fiix-backups')
 );
-const RETENTION_DAYS = 7;
-/**
- * Copia espejo fuera del servidor: carpeta montada de un NAS, disco USB o carpeta de red.
- * Vacío = desactivada. En Docker se monta con BACKUP_MIRROR_HOST_DIR (ver docker-compose.yml).
- */
-export const BACKUP_MIRROR_DIR = (process.env.BACKUP_MIRROR_DIR || '').trim()
-  ? path.resolve(process.env.BACKUP_MIRROR_DIR as string)
-  : '';
-const MIRROR_KEEP_DAYS = Math.max(1, Number(process.env.BACKUP_MIRROR_KEEP_DAYS) || 30);
+
+let settingsCache: BackupSettings | null = null;
+
+/** Configuración vigente (frecuencia, carpetas y días a conservar). */
+export function getBackupSettings(): BackupSettings {
+  if (!settingsCache) settingsCache = readBackupSettings(BACKUP_DIR);
+  return settingsCache;
+}
+
+/** Guarda la configuración y la aplica de inmediato (el cron se reprograma desde cronJobs). */
+export function saveBackupSettings(next: BackupSettings): BackupSettings {
+  writeBackupSettings(BACKUP_DIR, next);
+  settingsCache = next;
+  return next;
+}
+
+/** Carpeta donde se escriben los respaldos automáticos y manuales. */
+export function getPrimaryDir(): string {
+  return getBackupSettings().primary.dir || BACKUP_DIR;
+}
+
+/** Carpeta de la copia de seguridad (otro disco), o '' si está desactivada. */
+export function getMirrorDir(): string {
+  const m = getBackupSettings().mirror;
+  return m.enabled && m.dir ? m.dir : '';
+}
+
+/** Carpetas donde buscar respaldos: la actual y, si se cambió, la base (respaldos anteriores). */
+export function backupSearchDirs(): string[] {
+  return [...new Set([getPrimaryDir(), BACKUP_DIR])];
+}
+
+/** Ruta completa de un respaldo por nombre, buscándolo en la carpeta actual y en la base. */
+export function findBackupFile(base: string): string | null {
+  for (const dir of backupSearchDirs()) {
+    const full = path.join(dir, base);
+    if (fs.existsSync(full)) return full;
+  }
+  return null;
+}
+
+/** Información de frecuencia para evaluar si los respaldos están al día. */
+export function getScheduleInfo() {
+  const schedule = getBackupSettings().schedule;
+  return { expected_gap_hours: expectedGapHours(schedule), label: describeSchedule(schedule) };
+}
+
 const UPLOADS_DIR = path.join(__dirname, '../../uploads');
 /** Carpeta data/ del proyecto (CSVs, Excel, imágenes de referencia). */
 const DATA_DIR = path.join(__dirname, '../../../data');
@@ -349,6 +398,8 @@ export interface BackupListEntry {
   uploadsFile?: string;
   /** false si el .sql.gz está vacío/corrupto (p. ej. dumps fallidos por ?schema=). */
   usable: boolean;
+  /** Carpeta donde está (la actual o la base, si se cambió el destino). */
+  dir: string;
 }
 
 export interface RestoreResult {
@@ -359,37 +410,36 @@ export interface RestoreResult {
 }
 
 /**
- * Lista respaldos de BD recientes (fiix_*.sql.gz) en BACKUP_DIR, más nuevos primero.
+ * Lista respaldos de BD recientes (fiix_*.sql.gz) en la carpeta actual y en la base, más nuevos primero.
  */
 export const listBackups = (): BackupListEntry[] => {
-  try {
-    if (!fs.existsSync(BACKUP_DIR)) return [];
-    const entries = fs.readdirSync(BACKUP_DIR);
-    const dbFiles = entries
-      .filter((name) => /^fiix_\d{8}_\d{4}\.sql\.gz$/.test(name))
-      .map((name) => {
-        const fullPath = path.join(BACKUP_DIR, name);
-        const stats = fs.statSync(fullPath);
+  const byName = new Map<string, BackupListEntry>();
+  for (const dir of backupSearchDirs()) {
+    try {
+      if (!fs.existsSync(dir)) continue;
+      const entries = fs.readdirSync(dir);
+      for (const name of entries) {
+        if (!/^fiix_\d{8}_\d{4}\.sql\.gz$/.test(name) || byName.has(name)) continue;
+        const stats = fs.statSync(path.join(dir, name));
         const stamp = name.replace(/^fiix_/, '').replace(/\.sql\.gz$/, '');
         const uploadsName = `uploads_${stamp}.tar.gz`;
         const hasUploads = entries.includes(uploadsName);
-        const usable = stats.size >= MIN_SQL_GZ_BYTES;
-        return {
+        byName.set(name, {
           file: name,
           stamp,
           size: stats.size,
           mtime: stats.mtime.toISOString(),
           hasUploads,
           uploadsFile: hasUploads ? uploadsName : undefined,
-          usable,
-        } satisfies BackupListEntry;
-      })
-      .sort((a, b) => b.stamp.localeCompare(a.stamp));
-    return dbFiles;
-  } catch (error) {
-    console.error('[Backup] Error al listar respaldos:', error);
-    return [];
+          usable: stats.size >= MIN_SQL_GZ_BYTES,
+          dir,
+        });
+      }
+    } catch (error) {
+      console.error(`[Backup] Error al listar respaldos en ${dir}:`, error);
+    }
   }
+  return [...byName.values()].sort((a, b) => b.stamp.localeCompare(a.stamp));
 };
 
 /** Conteos de verificación tras una restauración (prueba de que la BD responde). */
@@ -592,7 +642,7 @@ function extractUploads(uploadsTarGz: string): Promise<void> {
 
 /**
  * Restaura un respaldo fiix_*.sql.gz (y opcionalmente uploads_*.tar.gz del mismo stamp).
- * Solo acepta nombres de archivo seguros dentro de BACKUP_DIR.
+ * Solo acepta nombres de archivo seguros dentro de la carpeta de respaldos (actual o base).
  */
 export const runRestore = async (
   file: string,
@@ -608,11 +658,11 @@ export const runRestore = async (
     };
   }
 
-  const sqlPath = path.join(BACKUP_DIR, base);
-  if (!fs.existsSync(sqlPath)) {
+  const sqlPath = findBackupFile(base);
+  if (!sqlPath) {
     return {
       success: false,
-      message: `No se encontró el archivo ${base} en ${BACKUP_DIR}.`,
+      message: `No se encontró el archivo ${base} en ${backupSearchDirs().join(' ni en ')}.`,
       restoredDb: false,
       restoredUploads: false,
     };
@@ -658,7 +708,7 @@ export const runRestore = async (
   if (restoreUploads) {
     const stamp = base.replace(/^fiix_/, '').replace(/\.sql\.gz$/, '');
     const uploadsName = `uploads_${stamp}.tar.gz`;
-    const uploadsPath = path.join(BACKUP_DIR, uploadsName);
+    const uploadsPath = path.join(path.dirname(sqlPath), uploadsName);
     if (fs.existsSync(uploadsPath)) {
       try {
         await extractUploads(uploadsPath);
@@ -727,26 +777,66 @@ function setBackupProgress(
 export const getBackupProgress = (): BackupProgress => ({ ...backupProgress });
 
 /**
- * Respalda la base de datos (pg_dump + gzip en Node) y la carpeta backend/uploads a
- * BACKUP_DIR, y elimina respaldos con más de RETENTION_DAYS días.
- * Funciona en Windows y Linux sin depender de /bin/bash.
- * Se usa tanto desde el cron diario (2:15 AM) como desde el botón manual en
+ * Respalda la base de datos (pg_dump + gzip en Node) y la carpeta backend/uploads a la carpeta
+ * configurada (por omisión BACKUP_DIR) y, si salió bien, elimina respaldos con más días de los
+ * configurados. Funciona en Windows y Linux sin depender de /bin/bash.
+ * Se usa desde el cron (frecuencia configurable) y desde el botón manual en
  * Opciones de Desarrollador (POST /api/dev/backup).
  */
+let backupRunning = false;
+export const isBackupRunning = () => backupRunning;
+
 export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'): Promise<BackupResult> => {
+  if (backupRunning) {
+    return { success: false, message: 'Ya hay un respaldo en curso; espera a que termine.', files: [] };
+  }
+  backupRunning = true;
+  try {
+    return await runBackupInner(trigger);
+  } finally {
+    backupRunning = false;
+  }
+};
+
+function recordFailedRun(trigger: BackupRunStatus['trigger'], message: string) {
+  writeBackupStatus(BACKUP_DIR, {
+    last_backup: {
+      at: new Date().toISOString(),
+      success: false,
+      message,
+      db_file: null,
+      db_bytes: null,
+      total_bytes: null,
+      duration_sec: 0,
+      trigger,
+    },
+  });
+}
+
+const runBackupInner = async (trigger: 'cron' | 'manual' | 'update'): Promise<BackupResult> => {
+  const settings = getBackupSettings();
+  const BACKUP_TARGET = getPrimaryDir();
   const files: string[] = [];
   const errors: string[] = [];
   let dbFailed = false;
   let dbErrorDetail = '';
   const started = Date.now();
   setBackupProgress('prepare', 1, 5, 'Preparando carpeta de respaldos…');
-  console.log(`[Backup] Inicio → carpeta ${BACKUP_DIR} (home proceso: ${os.homedir()})`);
+  console.log(`[Backup] Inicio → carpeta ${BACKUP_TARGET} (home proceso: ${os.homedir()})`);
 
-  try {
-    fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  } catch (error: any) {
-    setBackupProgress('error', 1, 0, `No se pudo crear la carpeta: ${error.message}`, false);
-    return { success: false, message: `No se pudo crear la carpeta de respaldos (${BACKUP_DIR}): ${error.message}`, files: [] };
+  // Disco montado (si es externo), carpeta creada y escribible. Si el disco externo se desconectó,
+  // se falla aquí en lugar de llenar el disco del servidor.
+  const dest = checkDestination(BACKUP_TARGET, {
+    homeDir: BACKUP_DIR,
+    mountPoint: settings.primary.mount_point,
+    label: settings.primary.label,
+    mustExist: BACKUP_TARGET !== BACKUP_DIR && !settings.primary.mount_point,
+  });
+  if (!dest.ok) {
+    const message = `No se pudo respaldar: ${dest.message}`;
+    setBackupProgress('error', 1, 0, message, false);
+    recordFailedRun(trigger, message);
+    return { success: false, message, files: [] };
   }
 
   const stamp = timestamp();
@@ -761,7 +851,7 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
     if (!pgDumpPath) {
       errors.push(`Base de datos: no se encontró pg_dump. ${PG_DUMP_HINT}`);
     } else {
-      const dbFile = path.join(BACKUP_DIR, `fiix_${stamp}.sql.gz`);
+      const dbFile = path.join(BACKUP_TARGET, `fiix_${stamp}.sql.gz`);
       try {
         console.log(`[Backup] pg_dump → ${path.basename(dbFile)} (${pgDumpPath})`);
         await dumpDatabase(pgDumpPath, databaseUrl, dbFile);
@@ -778,7 +868,7 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
 
   // --- Uploads (fotos, firmas, evidencias) — puede tardar varios minutos si hay muchas fotos ---
   if (fs.existsSync(UPLOADS_DIR)) {
-    const uploadsFile = path.join(BACKUP_DIR, `uploads_${stamp}.tar.gz`);
+    const uploadsFile = path.join(BACKUP_TARGET, `uploads_${stamp}.tar.gz`);
     try {
       setBackupProgress('uploads', 3, 55, 'Empaquetando fotos (uploads/)… esto puede tardar varios minutos');
       console.log(`[Backup] tar uploads/ → ${path.basename(uploadsFile)} (puede tardar si hay muchas fotos)`);
@@ -795,7 +885,7 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
 
   // --- data/ (CSVs, Excel, imágenes de referencia) ---
   if (fs.existsSync(DATA_DIR)) {
-    const dataFile = path.join(BACKUP_DIR, `data_${stamp}.tar.gz`);
+    const dataFile = path.join(BACKUP_TARGET, `data_${stamp}.tar.gz`);
     try {
       console.log(`[Backup] tar data/ → ${path.basename(dataFile)}`);
       await archivePath(DATA_DIR, dataFile);
@@ -808,7 +898,7 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
 
   // --- .env (configuración y secretos) ---
   if (fs.existsSync(ENV_FILE)) {
-    const envBackup = path.join(BACKUP_DIR, `env_${stamp}.env`);
+    const envBackup = path.join(BACKUP_TARGET, `env_${stamp}.env`);
     try {
       fs.copyFileSync(ENV_FILE, envBackup);
       files.push(envBackup);
@@ -818,21 +908,25 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
     }
   }
 
-  setBackupProgress('cleanup', 4, 92, 'Limpiando respaldos antiguos…');
-  cleanupOldBackups();
-
   // Un respaldo sin dump de BD no sirve para restaurar/migrar: reportar fallo claro.
   const hasDbDump = files.some((f) => /^fiix_\d{8}_\d{4}\.sql\.gz$/.test(path.basename(f)));
   const success = hasDbDump;
+
+  // Solo se borran respaldos viejos si el nuevo salió bien (nunca quedarse sin ninguno).
+  // Si el destino se cambió, la carpeta base también se va vaciando con la misma retención.
+  if (success) {
+    setBackupProgress('cleanup', 4, 92, 'Limpiando respaldos antiguos…');
+    for (const dir of backupSearchDirs()) cleanupOldBackups(dir, settings.primary.keep_days);
+  }
   const fileNames = files.map((f) => path.basename(f)).join(', ');
   const elapsedSec = Math.round((Date.now() - started) / 1000);
   let message: string;
   if (success) {
-    message = `Respaldo creado en ${BACKUP_DIR}: ${fileNames} (${elapsedSec}s)${errors.length ? ` (avisos: ${errors.join(' | ')})` : ''}`;
+    message = `Respaldo creado en ${BACKUP_TARGET}: ${fileNames} (${elapsedSec}s)${errors.length ? ` (avisos: ${errors.join(' | ')})` : ''}`;
   } else if (dbFailed) {
     message = `El respaldo de la base de datos falló: ${dbErrorDetail}. Sin dump de BD no hay un respaldo utilizable para restaurar o migrar.${files.length ? ` (solo se generaron: ${fileNames})` : ''}`;
   } else {
-    message = `No se pudo crear ningún respaldo en ${BACKUP_DIR}. ${errors.join(' | ') || 'Revisa permisos y herramientas instaladas (pg_dump, tar).'}`;
+    message = `No se pudo crear ningún respaldo en ${BACKUP_TARGET}. ${errors.join(' | ') || 'Revisa permisos y herramientas instaladas (pg_dump, tar).'}`;
   }
 
   console.log(`[Backup] Fin (${elapsedSec}s): ${message}`);
@@ -858,12 +952,12 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
   writeBackupStatus(BACKUP_DIR, success ? { last_backup: run, last_success_backup: run } : { last_backup: run });
 
   let finalMessage = message;
-  if (success && BACKUP_MIRROR_DIR) {
-    setBackupProgress('cleanup', 4, 96, 'Copiando a la carpeta espejo (fuera del servidor)…');
+  if (success && getMirrorDir()) {
+    setBackupProgress('cleanup', 4, 96, 'Copiando al disco de la copia de seguridad…');
     const mirror = mirrorBackupFiles(files);
     finalMessage += mirror.success
-      ? ` · Copia espejo en ${mirror.dir}${mirror.same_disk ? ' (¡mismo disco que los respaldos!)' : ''}.`
-      : ` · La copia espejo falló: ${mirror.message}`;
+      ? ` · Copia de seguridad en ${mirror.dir}${mirror.same_disk ? ' (¡mismo disco que los respaldos!)' : ''}.`
+      : ` · La copia de seguridad falló: ${mirror.message}`;
   }
 
   setBackupProgress(success ? 'done' : 'error', 4, 100, finalMessage, false);
@@ -871,36 +965,41 @@ export const runBackup = async (trigger: 'cron' | 'manual' | 'update' = 'manual'
 };
 
 /**
- * Copia los archivos del respaldo a BACKUP_MIRROR_DIR (NAS, USB o carpeta de red montada)
- * y aplica allí su propia retención (BACKUP_MIRROR_KEEP_DAYS, 30 días por omisión).
+ * Copia los archivos del respaldo a la carpeta de la copia de seguridad (disco externo, USB o NAS)
+ * y aplica allí su propia retención (días configurados, 30 por omisión).
  * Copia a un .tmp y renombra: un corte a la mitad no deja un archivo truncado con nombre válido.
  */
 export function mirrorBackupFiles(files: string[]): MirrorStatus {
+  const mirrorCfg = getBackupSettings().mirror;
+  const MIRROR_DIR = getMirrorDir();
   const status: MirrorStatus = {
     at: new Date().toISOString(),
     success: false,
-    dir: BACKUP_MIRROR_DIR,
+    dir: MIRROR_DIR,
     copied: [],
     message: '',
     same_disk: false,
   };
   try {
-    if (!BACKUP_MIRROR_DIR) throw new Error('BACKUP_MIRROR_DIR no está configurado.');
-    if (!fs.existsSync(BACKUP_MIRROR_DIR)) {
-      throw new Error(`La carpeta espejo ${BACKUP_MIRROR_DIR} no existe (¿el NAS o disco no está montado?).`);
-    }
-    // Comprobación de escritura antes de copiar respaldos grandes.
-    const probe = path.join(BACKUP_MIRROR_DIR, '.gtz-write-test');
-    fs.writeFileSync(probe, String(Date.now()));
-    fs.unlinkSync(probe);
+    if (!MIRROR_DIR) throw new Error('La copia de seguridad no está activada.');
+    // Disco montado y carpeta escribible antes de copiar respaldos grandes.
+    // Sin disco registrado (p. ej. BACKUP_MIRROR_DIR del .env) la carpeta debe existir: si falta, el NAS
+    // o disco no está montado y no se crea una carpeta vacía en el disco del servidor.
+    const dest = checkDestination(MIRROR_DIR, {
+      homeDir: BACKUP_DIR,
+      mountPoint: mirrorCfg.mount_point,
+      label: mirrorCfg.label,
+      mustExist: !mirrorCfg.mount_point,
+    });
+    if (!dest.ok) throw new Error(dest.message);
     try {
-      status.same_disk = fs.statSync(BACKUP_MIRROR_DIR).dev === fs.statSync(BACKUP_DIR).dev;
+      status.same_disk = fs.statSync(MIRROR_DIR).dev === fs.statSync(getPrimaryDir()).dev;
     } catch {
       status.same_disk = false;
     }
     for (const file of files) {
       const name = path.basename(file);
-      const target = path.join(BACKUP_MIRROR_DIR, name);
+      const target = path.join(MIRROR_DIR, name);
       const tmp = `${target}.tmp`;
       fs.copyFileSync(file, tmp);
       if (fs.statSync(tmp).size !== fs.statSync(file).size) {
@@ -910,7 +1009,7 @@ export function mirrorBackupFiles(files: string[]): MirrorStatus {
       fs.renameSync(tmp, target);
       status.copied.push(name);
     }
-    cleanupOldBackups(BACKUP_MIRROR_DIR, MIRROR_KEEP_DAYS);
+    cleanupOldBackups(MIRROR_DIR, mirrorCfg.keep_days);
     status.success = true;
     status.message = `${status.copied.length} archivo(s) copiados.`;
   } catch (error: any) {
@@ -922,7 +1021,7 @@ export function mirrorBackupFiles(files: string[]): MirrorStatus {
 }
 
 export const getBackupHealth = (): BackupHealth =>
-  evaluateBackupHealth(readBackupStatus(BACKUP_DIR), !!BACKUP_MIRROR_DIR);
+  evaluateBackupHealth(readBackupStatus(BACKUP_DIR), !!getMirrorDir(), Date.now(), getScheduleInfo());
 
 // ---------------------------------------------------------------------------
 // Prueba de restauración: restaura el respaldo más reciente en una base TEMPORAL
@@ -1028,7 +1127,7 @@ export const verifyLatestBackup = async (fileName?: string): Promise<VerifyStatu
 
     await runPsqlQuery(psqlPath, adminUrl, `DROP DATABASE IF EXISTS "${tempDb}"`);
     await runPsqlQuery(psqlPath, adminUrl, `CREATE DATABASE "${tempDb}"`);
-    await restoreDatabase(psqlPath, temp.toString(), path.join(BACKUP_DIR, target.file));
+    await restoreDatabase(psqlPath, temp.toString(), path.join(target.dir, target.file));
     result.restored = parseCounts(await runPsqlQuery(psqlPath, temp.toString(), COUNTS_SQL));
     const verdict = judgeRestoredCounts(result.restored, result.live);
     return finish(verdict.ok, `${target.file}: ${verdict.message}`);
@@ -1048,7 +1147,7 @@ export const verifyLatestBackup = async (fileName?: string): Promise<VerifyStatu
   }
 };
 
-function cleanupOldBackups(dir: string = BACKUP_DIR, keepDays: number = RETENTION_DAYS) {
+function cleanupOldBackups(dir: string, keepDays: number) {
   try {
     const cutoffMs = Date.now() - keepDays * 24 * 60 * 60 * 1000;
     const entries = fs.readdirSync(dir);

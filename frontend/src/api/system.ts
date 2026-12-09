@@ -42,6 +42,8 @@ export interface BackupVerifyStatus {
 
 export interface BackupHealth {
   level: BackupHealthLevel;
+  /** Frecuencia configurada («diario a las 02:15»). */
+  schedule_label?: string;
   headline: string;
   issues: string[];
   hours_since_backup: number | null;

@@ -1,8 +1,12 @@
 import prisma from '../config/prisma';
 import { getIO } from './socket';
 import { sendWebPushToUsers } from './webPush';
-import { getBackupHealth, runBackup, verifyLatestBackup, BACKUP_DIR } from './backupService';
+import cron, { type ScheduledTask } from 'node-cron';
+import { getBackupHealth, runBackup, verifyLatestBackup, BACKUP_DIR, getBackupSettings } from './backupService';
 import { readBackupStatus, writeBackupStatus } from './backupStatus';
+import { scheduleToCron, describeSchedule, nextScheduledRun } from './backupSettings';
+import { getSharedMaintenanceState } from './maintenance';
+import { CHECKLIST_TZ } from './checklistReminder';
 
 /**
  * Tareas programadas de respaldo con aviso a los administradores cuando algo falla.
@@ -33,7 +37,44 @@ export async function notifyAdmins(title: string, message: string, link = BACKUP
 
 const short = (text: string, max = 220) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
-/** Respaldo diario (cron 2:15). Avisa si falla la base o la copia espejo. */
+let backupTask: ScheduledTask | null = null;
+let backupCronExpr = '';
+
+/**
+ * Programa (o reprograma) el respaldo automático con la frecuencia configurada en la app.
+ * Se llama al arrancar y cada vez que se guarda la configuración.
+ */
+export function scheduleAutomaticBackup(): { cron: string; label: string } {
+  const schedule = getBackupSettings().schedule;
+  const expr = scheduleToCron(schedule);
+  const label = describeSchedule(schedule);
+  if (backupTask && expr === backupCronExpr) return { cron: expr, label };
+  if (backupTask) void backupTask.destroy();
+  backupTask = cron.schedule(
+    expr,
+    async () => {
+      if ((await getSharedMaintenanceState()).active) return;
+      console.log('Running scheduled backup...');
+      try {
+        await scheduledBackup();
+      } catch (error) {
+        console.error('Error running scheduled backup:', error);
+      }
+    },
+    { timezone: CHECKLIST_TZ, name: 'respaldo-automatico', noOverlap: true }
+  );
+  backupCronExpr = expr;
+  console.log(`[Backup] Respaldo automático programado: ${label} (cron «${expr}», ${CHECKLIST_TZ})`);
+  return { cron: expr, label };
+}
+
+/** Fecha del próximo respaldo automático (null si aún no se programa). */
+export function getNextBackupRun(): Date | null {
+  if (!backupTask) return null;
+  return nextScheduledRun(getBackupSettings().schedule, CHECKLIST_TZ);
+}
+
+/** Respaldo programado (frecuencia configurable). Avisa si falla la base o la copia de seguridad. */
 export async function scheduledBackup(): Promise<void> {
   const result = await runBackup('cron');
   console.log(`Backup result: ${result.message}`);
@@ -43,7 +84,7 @@ export async function scheduledBackup(): Promise<void> {
   }
   const mirror = readBackupStatus(BACKUP_DIR).last_mirror;
   if (mirror && !mirror.success && Date.now() - new Date(mirror.at).getTime() < 3_600_000) {
-    await notifyAdmins('⚠️ Falló la copia de respaldo fuera del servidor', short(mirror.message));
+    await notifyAdmins('⚠️ Falló la copia de seguridad en el otro disco', short(mirror.message));
   }
 }
 
@@ -57,7 +98,7 @@ export async function scheduledRestoreCheck(): Promise<void> {
 
 /**
  * Vigilancia diaria (9:10): si los respaldos están en rojo (p. ej. el servidor estuvo apagado
- * a las 2:15 o el cron no corre), avisa una vez al día.
+ * a la hora programada, el disco externo se desconectó o el cron no corre), avisa una vez al día.
  */
 export async function checkBackupFreshness(): Promise<void> {
   const health = getBackupHealth();
