@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.135.1 (9 de diciembre de 2026) — Estable
+
+- Opciones de Desarrollador rediseñada: una sola paleta (verde de la app; ámbar y rojo solo para advertencias y peligro), índice de secciones fijo, Respaldos primero a ancho completo, tarjetas uniformes y selectores de archivo en español.
+
+[Detalle de la versión](releases/v1.135.1.md).
+
 ### Novedades en v1.135.0 (9 de diciembre de 2026) — Estable
 
 - Respaldos configurables desde la app (Opciones de Desarrollador → Respaldo del servidor → «Configurar respaldos»): frecuencia (diario, cada N horas o días de la semana), disco y carpeta del respaldo automático, copia de seguridad en otro disco y días a conservar.

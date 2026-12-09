@@ -141,8 +141,8 @@ function DestinationPicker({
               title={disabled ? serverDisabledReason : drive.mount_point}
               className={`rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 active
-                  ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-500/30 dark:border-amber-500 dark:bg-amber-950/40'
-                  : 'border-slate-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-900'
+                  ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/25 dark:border-emerald-500 dark:bg-emerald-950/40'
+                  : 'border-slate-200 bg-white hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900'
               }`}
             >
               <div className="flex items-start gap-2">
@@ -330,10 +330,10 @@ export function BackupSettingsPanel({
   const draftPrimaryMoved = Boolean(data && primary.dir.trim() && primary.dir.trim() !== data.home_dir);
 
   return (
-    <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-900/50 dark:bg-amber-950/20" data-testid="backup-settings-panel">
+    <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/40" data-testid="backup-settings-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <CalendarClock size={18} className="mt-0.5 shrink-0 text-amber-600" />
+          <CalendarClock size={18} className="mt-0.5 shrink-0 text-slate-500" />
           <div className="min-w-0 text-sm">
             <p className="font-bold text-slate-800 dark:text-slate-100">Respaldo automático</p>
             {loadError ? (
@@ -369,7 +369,7 @@ export function BackupSettingsPanel({
           type="button"
           onClick={() => void openEditor()}
           disabled={disabled || !data}
-          className="flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+          className="ui-btn-secondary py-2"
         >
           <Settings2 size={16} /> Configurar respaldos
         </button>
@@ -394,7 +394,7 @@ export function BackupSettingsPanel({
               type="button"
               onClick={() => setOpen(false)}
               disabled={saving}
-              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="ui-btn-secondary py-2"
             >
               Cancelar
             </button>
@@ -402,7 +402,7 @@ export function BackupSettingsPanel({
               type="button"
               onClick={() => void save()}
               disabled={saving || (schedule?.mode === 'weekly' && schedule.weekdays.length === 0) || (mirrorEnabled && !mirror.dir.trim())}
-              className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="ui-btn-primary py-2"
             >
               {saving ? 'Guardando…' : 'Guardar'}
             </button>
@@ -422,7 +422,7 @@ export function BackupSettingsPanel({
                     onClick={() => setSchedule({ ...schedule, mode: m.value })}
                     className={`rounded-xl px-2 py-2 text-xs font-bold sm:text-sm ${
                       schedule.mode === m.value
-                        ? 'bg-white text-amber-700 shadow-sm dark:bg-slate-950 dark:text-amber-400'
+                        ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-950 dark:text-emerald-400'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
                     }`}
                   >
@@ -477,7 +477,7 @@ export function BackupSettingsPanel({
                           })
                         }
                         className={`h-10 w-10 rounded-full text-sm font-black ${
-                          on ? 'bg-amber-600 text-white' : 'border border-slate-300 bg-white text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300'
+                          on ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300'
                         }`}
                       >
                         {d.short}
@@ -527,7 +527,7 @@ export function BackupSettingsPanel({
                     const other = externalDrives.find((d) => !isUnder(primary.dir, d.mount_point));
                     if (e.target.checked && !mirror.dir && other) setMirror({ ...mirror, dir: other.suggested_dir });
                   }}
-                  className="mt-1 h-4 w-4 accent-amber-600"
+                  className="mt-1 h-4 w-4 accent-emerald-600"
                   data-testid="backup-mirror-toggle"
                 />
                 <span className="text-sm">

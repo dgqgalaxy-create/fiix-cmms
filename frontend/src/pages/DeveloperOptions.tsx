@@ -58,6 +58,16 @@ type AuditLogRow = {
   meta?: unknown;
 };
 
+/** Índice de la pantalla (barra fija de accesos rápidos). */
+const DEV_SECTIONS: { id: string; label: string; adminOnly?: boolean }[] = [
+  { id: 'dev-respaldos', label: 'Respaldos' },
+  { id: 'dev-importacion', label: 'Importación' },
+  { id: 'dev-integraciones', label: 'Integraciones' },
+  { id: 'dev-seguridad', label: 'Seguridad y auditoría' },
+  { id: 'dev-mantenimiento', label: 'Mantenimiento' },
+  { id: 'dev-peligro', label: 'Zona de peligro' },
+];
+
 export const DeveloperOptions = () => {
   const navigate = useNavigate();
   const { logout, user } = useAuth();
@@ -1675,9 +1685,9 @@ export const DeveloperOptions = () => {
 
   return (
     <div className="animate-in fade-in duration-500 pb-10">
-      <div className="max-w-6xl mx-auto space-y-7">
+      <div className="max-w-6xl mx-auto space-y-8">
         <header className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-xl sm:px-8">
-          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
+          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
@@ -1717,69 +1727,203 @@ export const DeveloperOptions = () => {
           </div>
         )}
 
-        <section>
-          <div className="mb-4 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">Datos</p>
-              <h2 className="mt-1 text-xl font-bold text-slate-900 dark:text-white">Importación y respaldos</h2>
-            </div>
-            <Database className="text-slate-300 dark:text-slate-700" size={26} />
-          </div>
+        <nav aria-label="Secciones" className="sticky top-0 z-20 -mx-1 flex gap-2 overflow-x-auto bg-slate-50/90 px-1 py-2 backdrop-blur dark:bg-slate-900/90">
+          {DEV_SECTIONS.filter((s) => isAdmin || !s.adminOnly).map((s) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
+                s.id === 'dev-peligro'
+                  ? 'border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-emerald-300'
+              }`}
+            >
+              {s.label}
+            </a>
+          ))}
+        </nav>
 
-          <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-            <article className="relative overflow-hidden rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-600 to-violet-700 p-6 text-white shadow-lg shadow-indigo-200/40 dark:border-indigo-800 dark:shadow-none sm:p-7">
-              <div className="absolute -bottom-20 -right-12 h-56 w-56 rounded-full bg-white/10" />
+        <section id="dev-respaldos" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <HardDrive size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Datos</p>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">Respaldos</h2>
+            </div>
+          </div>
+          <article className="ui-card p-5 sm:p-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="font-black text-slate-900 dark:text-white">Respaldo del servidor</h3>
+                  <p className="mt-1 max-w-3xl text-sm leading-5 text-slate-500 dark:text-slate-400">
+                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code>. También corre solo con la frecuencia y en el disco que elijas en «Configurar respaldos».
+                      {backupDirHint && (
+                        <>
+                          {' '}Carpeta actual: <code className="break-all text-xs">{backupDirHint}</code>
+                        </>
+                      )}
+                    </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    onClick={handleBackupNow}
+                    disabled={isBackingUp || isLoading}
+                    className="ui-btn-primary w-full py-3"
+                  >
+                    <Save size={16} /> {isBackingUp ? 'Creando respaldo…' : 'Crear respaldo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRestoreModalOpen(true);
+                      setRestoreModalError(null);
+                      void loadServerBackups();
+                    }}
+                    disabled={isLoading || isRestoring || isBackingUp}
+                    className="ui-btn-secondary w-full py-3"
+                  >
+                    <HardDrive size={16} /> Restaurar respaldo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDownloadModalOpen(true);
+                      void loadServerBackups();
+                    }}
+                    disabled={isLoading || isRestoring || isBackingUp}
+                    className="ui-btn-secondary w-full py-3"
+                  >
+                    <Download size={16} /> Descargar respaldos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUploadRestoreOpen(true);
+                      setUploadRestoreError(null);
+                    }}
+                    disabled={isLoading || isRestoring || isBackingUp || isUploadRestoring}
+                    className="ui-btn-secondary w-full py-3"
+                  >
+                    <Upload size={16} /> Restaurar desde archivo
+                  </button>
+                </div>
+                {(isBackingUp || backupProgress) && backupProgress && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                      <span className="min-w-0 truncate">
+                        {backupProgress.step > 0
+                          ? `${backupProgress.step}/${backupProgress.totalSteps} · ${backupProgress.message}`
+                          : backupProgress.message}
+                      </span>
+                      <span className="shrink-0 tabular-nums">{backupProgress.percent}%</span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-emerald-200/80 dark:bg-emerald-900/60">
+                      <div
+                        className="h-full rounded-full bg-emerald-600 transition-[width] duration-500 ease-out dark:bg-emerald-400"
+                        style={{ width: `${Math.max(4, backupProgress.percent)}%` }}
+                      />
+                    </div>
+                    {isBackingUp && backupProgress.phase === 'uploads' && (
+                      <p className="mt-2 text-[11px] leading-4 text-emerald-800/80 dark:text-emerald-300/80">
+                        Empaquetar muchas fotos puede tardar varios minutos; no cierres esta pestaña.
+                      </p>
+                    )}
+                  </div>
+                )}
+                <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-5 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+                  <strong className="text-slate-700 dark:text-slate-200">Migrar a otro servidor:</strong> aquí «Crear respaldo» y «Descargar respaldos» (BD y fotos). En el otro servidor entra a esta misma pantalla y usa «Restaurar desde archivo» con los archivos descargados.
+                </p>
+              </div>
+              <div className="space-y-4 [&>*]:mt-0">
+                <BackupSettingsPanel
+                    password={password}
+                    disabled={isLoading || isRestoring || isBackingUp}
+                    onSaved={(payload) => {
+                      setBackupDirHint(payload.primary_dir);
+                      setBackupSettingsRev((n) => n + 1);
+                    }}
+                  />
+                  <BackupVerifyPanel
+                    key={`${isBackingUp ? 'respaldando' : 'listo'}-${backupSettingsRev}`}
+                    password={password}
+                    disabled={isLoading || isRestoring || isBackingUp}
+                  />
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="dev-importacion" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <Database size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Datos</p>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">Importación</h2>
+            </div>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+            <article className="ui-card relative p-5 sm:p-6">
               <div className="relative">
                 <div className="mb-5 flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <FileSpreadsheet size={25} />
                   </div>
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Carga inicial recomendada</span>
+                  <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">Carga inicial recomendada</span>
                 </div>
-                <h3 className="text-2xl font-black">Importación CSV por separado</h3>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-indigo-100">
+                <h3 className="text-xl font-black">Importación CSV por separado</h3>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-300">
                   Puedes importar primero inventario y después órdenes. Ambas operaciones usan upsert:
                   actualizan coincidencias y no borran los datos de la otra sección.
                 </p>
-                <div className="mt-4 rounded-xl border border-white/15 bg-white/10 px-3.5 py-3 text-xs leading-5 text-indigo-50">
-                  <p className="font-bold text-white">Dos operaciones independientes</p>
-                  <p className="mt-2 text-indigo-100/90">
-                    <strong>1. Inventario:</strong> 6 CSV + <code className="rounded bg-black/20 px-1">Items_Images.zip</code> +{' '}
-                    <code className="rounded bg-black/20 px-1">Vendors_Images.zip</code> (opcionales).
+                <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-3 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                  <p className="font-bold text-slate-900 dark:text-white">Dos operaciones independientes</p>
+                  <p className="mt-2 text-slate-500 dark:text-slate-400">
+                    <strong>1. Inventario:</strong> 6 CSV + <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">Items_Images.zip</code> +{' '}
+                    <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">Vendors_Images.zip</code> (opcionales).
                     <br />
                     <strong>2. Órdenes:</strong> 1 CSV de Solicitudes +{' '}
-                    <code className="rounded bg-black/20 px-1">Formulario Solicitudes_Images.zip</code>.
+                    <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">Formulario Solicitudes_Images.zip</code>.
                   </p>
                 </div>
 
-                <div className="mt-5 rounded-2xl border border-white/25 bg-white/10 p-4">
+                <div className="mt-5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-black uppercase tracking-wider text-indigo-200">Paso 1</p>
-                      <h4 className="mt-0.5 text-lg font-black text-white">Inventario</h4>
+                      <p className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Paso 1</p>
+                      <h4 className="mt-0.5 text-lg font-black text-slate-900 dark:text-white">Inventario</h4>
                     </div>
-                    <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">6 CSV + zips</span>
+                    <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">6 CSV + zips</span>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
                     {['Categories', 'Location', 'Vendors', 'Items', 'Users', 'Inventory'].map((label) => (
-                      <div key={label} className="rounded-lg border border-white/10 bg-black/10 px-2.5 py-2">
+                      <div key={label} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2">
                         {label}
                       </div>
                     ))}
                   </div>
-                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-white/15 bg-black/10 px-3 py-3 text-sm text-indigo-50">
-                  <span className="font-bold text-white">Items_Images.zip (opcional)</span>
-                  <span className="text-xs text-indigo-100">
+                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
+                  <span className="font-bold text-slate-900 dark:text-white">Items_Images.zip (opcional)</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
                     {itemImagesZip
                       ? `Seleccionado: ${itemImagesZip.name} (${(itemImagesZip.size / (1024 * 1024)).toFixed(1)} MB)`
                       : 'Ningún archivo seleccionado'}
                   </span>
-                  <label className="mt-1 block cursor-pointer text-xs text-indigo-100">
+                  <label className="ui-btn-secondary mt-1 w-fit cursor-pointer px-3 py-1.5 text-xs">
+                    <Upload size={14} /> Elegir .zip
                     <input
                       type="file"
                       accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream"
                       onChange={(e) => pickZipFile(e, 'items')}
-                      className="block w-full file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-indigo-700"
+                      className="hidden"
                       disabled={isLoading}
                     />
                   </label>
@@ -1787,29 +1931,30 @@ export const DeveloperOptions = () => {
                     <button
                       type="button"
                       onClick={() => setItemImagesZip(null)}
-                      className="mt-1 self-start text-xs font-semibold text-indigo-200 underline hover:text-white"
+                      className="mt-1 self-start text-xs font-semibold text-slate-500 dark:text-slate-400 underline hover:text-slate-900 dark:hover:text-white"
                       disabled={isLoading}
                     >
                       Quitar zip de repuestos
                     </button>
                   )}
                   </div>
-                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-white/15 bg-black/10 px-3 py-3 text-sm text-indigo-50">
-                  <span className="font-bold text-white">Vendors_Images.zip (opcional)</span>
-                  <span className="text-xs text-indigo-100">
+                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
+                  <span className="font-bold text-slate-900 dark:text-white">Vendors_Images.zip (opcional)</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
                     {vendorImagesZip
                       ? `Seleccionado: ${vendorImagesZip.name} (${(vendorImagesZip.size / (1024 * 1024)).toFixed(1)} MB)`
                       : 'Ningún archivo seleccionado'}
                   </span>
-                  <p className="text-[11px] leading-4 text-indigo-200/90">
-                    Empareja por ID del proveedor (<code className="rounded bg-black/20 px-0.5">83a52293.Logo.170018.png</code>).
+                  <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+                    Empareja por ID del proveedor (<code className="rounded bg-slate-100 dark:bg-slate-800 px-0.5">83a52293.Logo.170018.png</code>).
                   </p>
-                  <label className="mt-1 block cursor-pointer text-xs text-indigo-100">
+                  <label className="ui-btn-secondary mt-1 w-fit cursor-pointer px-3 py-1.5 text-xs">
+                    <Upload size={14} /> Elegir .zip
                     <input
                       type="file"
                       accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream"
                       onChange={(e) => pickZipFile(e, 'vendors')}
-                      className="block w-full file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-indigo-700"
+                      className="hidden"
                       disabled={isLoading}
                     />
                   </label>
@@ -1817,14 +1962,14 @@ export const DeveloperOptions = () => {
                     <button
                       type="button"
                       onClick={() => setVendorImagesZip(null)}
-                      className="mt-1 self-start text-xs font-semibold text-indigo-200 underline hover:text-white"
+                      className="mt-1 self-start text-xs font-semibold text-slate-500 dark:text-slate-400 underline hover:text-slate-900 dark:hover:text-white"
                       disabled={isLoading}
                     >
                       Quitar zip de proveedores
                     </button>
                   )}
                   </div>
-                  <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 font-black text-indigo-700 shadow-sm transition hover:bg-indigo-50">
+                  <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-bold text-white transition hover:bg-emerald-700">
                     <Upload size={18} /> Importar inventario (6 CSV + zips)
                     <input
                       type="file"
@@ -1836,28 +1981,31 @@ export const DeveloperOptions = () => {
                     />
                   </label>
 
-                  <div className="mt-3 rounded-xl border border-white/20 bg-black/10 p-3">
-                    <p className="text-xs font-bold text-white">
+                  <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">
                       Vista previa de movimientos (recomendada antes de importar)
                     </p>
-                    <p className="mt-1 text-[11px] leading-4 text-indigo-100">
+                    <p className="mt-1 text-[11px] leading-4 text-slate-600 dark:text-slate-300">
                       Selecciona <strong>Items - Inventory.csv</strong>: se calcula cuántos
                       movimientos se crearían, cuántos ya existen y cuáles no se pueden importar,
                       <strong> sin aplicar nada</strong>.
                     </p>
-                    <input
-                      type="file"
-                      accept=".csv"
-                      onChange={(e) => void runInventoryPreview(e)}
-                      disabled={isLoading || invPreviewBusy}
-                      className="mt-2 block w-full text-xs text-indigo-100 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-indigo-700 disabled:opacity-50"
-                    />
+                    <label className={`ui-btn-secondary mt-2 w-fit cursor-pointer px-3 py-1.5 text-xs ${isLoading || invPreviewBusy ? 'pointer-events-none opacity-50' : ''}`}>
+                      <FileSpreadsheet size={14} /> Elegir Items - Inventory.csv
+                      <input
+                        type="file"
+                        accept=".csv"
+                        onChange={(e) => void runInventoryPreview(e)}
+                        disabled={isLoading || invPreviewBusy}
+                        className="hidden"
+                      />
+                    </label>
                     {invPreviewBusy && (
-                      <p className="mt-2 text-xs text-indigo-100">Calculando vista previa…</p>
+                      <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">Calculando vista previa…</p>
                     )}
                     {invPreview && (
-                      <div className="mt-3 space-y-1 rounded-lg bg-white/10 p-3 text-xs text-indigo-50">
-                        <p className="font-bold text-white">{invPreview.filename}</p>
+                      <div className="mt-3 space-y-1 rounded-lg bg-slate-50 dark:bg-slate-800/50 p-3 text-xs text-slate-600 dark:text-slate-300">
+                        <p className="font-bold text-slate-900 dark:text-white">{invPreview.filename}</p>
                         <p>
                           • Se crearían <strong>{invPreview.details.created}</strong> movimientos
                           nuevos
@@ -1875,12 +2023,12 @@ export const DeveloperOptions = () => {
                           </p>
                         )}
                         {invPreview.details.ignored.slice(0, 5).map((ig, ix) => (
-                          <p key={ix} className="text-[11px] leading-4 text-indigo-200/90">
+                          <p key={ix} className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">
                             Fila {ig.row}: {ig.reason}
                           </p>
                         ))}
                         {invPreview.details.ignoredTotal > 5 && (
-                          <p className="text-[11px] text-indigo-200/90">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             …y {invPreview.details.ignoredTotal - 5} más.
                           </p>
                         )}
@@ -1889,7 +2037,7 @@ export const DeveloperOptions = () => {
                             type="button"
                             onClick={() => void confirmInventoryPreviewImport()}
                             disabled={isLoading}
-                            className="rounded-lg bg-white px-3 py-1.5 text-xs font-black text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                           >
                             Confirmar e importar movimientos
                           </button>
@@ -1899,7 +2047,7 @@ export const DeveloperOptions = () => {
                               setInvPreview(null);
                               setInvPreviewFile(null);
                             }}
-                            className="text-[11px] font-semibold text-indigo-200 underline hover:text-white"
+                            className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 underline hover:text-slate-900 dark:hover:text-white"
                           >
                             Descartar vista previa
                           </button>
@@ -1909,34 +2057,35 @@ export const DeveloperOptions = () => {
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-white/25 bg-white/10 p-4">
+                <div className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-black uppercase tracking-wider text-indigo-200">Paso 2</p>
-                      <h4 className="mt-0.5 text-lg font-black text-white">Órdenes</h4>
+                      <p className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Paso 2</p>
+                      <h4 className="mt-0.5 text-lg font-black text-slate-900 dark:text-white">Órdenes</h4>
                     </div>
-                    <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">1 CSV + zip</span>
+                    <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">1 CSV + zip</span>
                   </div>
-                  <p className="mt-2 text-xs leading-5 text-indigo-100">
+                  <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
                     Selecciona solamente <strong>Solicitudes Mantenimiento</strong>. El zip empareja por FOLIO y
                     las columnas FOTO ANTES / FOTO DESPUÉS.
                   </p>
-                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-white/15 bg-black/10 px-3 py-3 text-sm text-indigo-50">
-                  <span className="font-bold text-white">Formulario Solicitudes_Images.zip (opcional)</span>
-                  <span className="text-xs text-indigo-100">
+                  <div className="mt-3 flex w-full flex-col gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
+                  <span className="font-bold text-slate-900 dark:text-white">Formulario Solicitudes_Images.zip (opcional)</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
                     {workOrderImagesZip
                       ? `Seleccionado: ${workOrderImagesZip.name} (${(workOrderImagesZip.size / (1024 * 1024)).toFixed(1)} MB)`
                       : 'Ningún archivo seleccionado'}
                   </span>
-                  <p className="text-[11px] leading-4 text-indigo-200/90">
+                  <p className="text-[11px] leading-4 text-slate-500 dark:text-slate-400">
                     Empareja por la ruta del CSV (FOLIO ↔ FOTO ANTES / FOTO DESPUÉS). Firmas no se importan.
                   </p>
-                  <label className="mt-1 block cursor-pointer text-xs text-indigo-100">
+                  <label className="ui-btn-secondary mt-1 w-fit cursor-pointer px-3 py-1.5 text-xs">
+                    <Upload size={14} /> Elegir .zip
                     <input
                       type="file"
                       accept=".zip,application/zip,application/x-zip-compressed,application/octet-stream"
                       onChange={(e) => pickZipFile(e, 'workOrders')}
-                      className="block w-full file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-indigo-700"
+                      className="hidden"
                       disabled={isLoading}
                     />
                   </label>
@@ -1944,14 +2093,14 @@ export const DeveloperOptions = () => {
                     <button
                       type="button"
                       onClick={() => setWorkOrderImagesZip(null)}
-                      className="mt-1 self-start text-xs font-semibold text-indigo-200 underline hover:text-white"
+                      className="mt-1 self-start text-xs font-semibold text-slate-500 dark:text-slate-400 underline hover:text-slate-900 dark:hover:text-white"
                       disabled={isLoading}
                     >
                       Quitar zip de órdenes
                     </button>
                   )}
                   </div>
-                  <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 font-black text-indigo-700 shadow-sm transition hover:bg-indigo-50">
+                  <label className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-bold text-white transition hover:bg-emerald-700">
                     <Upload size={18} /> Importar órdenes (1 CSV + zip)
                     <input
                       type="file"
@@ -1963,49 +2112,46 @@ export const DeveloperOptions = () => {
                   </label>
                 </div>
 
-                <p className="mt-3 text-[11px] leading-4 text-indigo-200/90">
+                <p className="mt-3 text-[11px] leading-4 text-slate-500 dark:text-slate-400">
                   Por Tailscale un zip grande puede tardar; si falla con 413/408, actualiza nginx o entra por{' '}
-                  <code className="rounded bg-black/20 px-1">:3000</code>.
+                  <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">:3000</code>.
                 </p>
               </div>
             </article>
-
-            <div className="grid content-start gap-5">
-            <article className="relative overflow-hidden rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-600 to-cyan-700 p-6 text-white shadow-lg shadow-sky-200/40 dark:border-sky-800 dark:shadow-none sm:p-7">
-              <div className="absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-white/10" />
+            <article className="ui-card relative p-5 sm:p-6">
               <div className="relative">
                 <div className="mb-5 flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <Cloud size={25} />
                   </div>
-                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Fase 1 · bajo demanda</span>
+                  <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">Fase 1 · bajo demanda</span>
                 </div>
-                <h3 className="text-2xl font-black">Importar ahora desde Google Sheets</h3>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-sky-100">
+                <h3 className="text-xl font-black">Importar ahora desde Google Sheets</h3>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-300">
                   Lee las 7 pestañas mapeadas (inventario + solicitudes) y usa el mismo motor que los CSV.
                   <strong> Modo temporal:</strong> ambos Sheets deben estar en{' '}
                   <em>Cualquier persona con el enlace → Lector</em> (sin cuenta de Google Cloud).
                 </p>
-                <p className="mt-3 text-xs leading-5 text-sky-100/90">
+                <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   Las fotos: zip subido, o Google Drive (abajo), o carpetas en{' '}
-                  <code className="rounded bg-black/20 px-1">data/Items_Images/</code> /{' '}
-                  <code className="rounded bg-black/20 px-1">data/Vendors_Images/</code> /{' '}
-                  <code className="rounded bg-black/20 px-1">data/Formulario Solicitudes_Images/</code>.
+                  <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">data/Items_Images/</code> /{' '}
+                  <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">data/Vendors_Images/</code> /{' '}
+                  <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">data/Formulario Solicitudes_Images/</code>.
                   Cuando dejes de usarlo, vuelve a restringir el acceso de los Sheets.
                 </p>
-                <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-sky-50">
+                <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                   <input
                     type="checkbox"
-                    className="mt-1 h-4 w-4 rounded border-white/30"
+                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600"
                     checked={useGoogleDrive}
                     onChange={(e) => setUseGoogleDrive(e.target.checked)}
                     disabled={isLoading}
                   />
                   <span>
-                    <span className="font-bold text-white">Fotos desde Google Drive</span>
-                    <span className="mt-0.5 block text-xs text-sky-100">
+                    <span className="font-bold text-slate-900 dark:text-white">Fotos desde Google Drive</span>
+                    <span className="mt-0.5 block text-xs text-slate-600 dark:text-slate-300">
                       Si no hay zip, descarga las carpetas públicas (
-                      <code className="rounded bg-black/20 px-1">GOOGLE_DRIVE_*</code>).
+                      <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">GOOGLE_DRIVE_*</code>).
                       {driveStatus == null
                         ? ' Comprobando key…'
                         : driveStatus.configured
@@ -2014,28 +2160,28 @@ export const DeveloperOptions = () => {
                     </span>
                   </span>
                 </label>
-                <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-sky-50">
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                   <input
                     type="checkbox"
-                    className="mt-1 h-4 w-4 rounded border-white/30"
+                    className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600"
                     checked={skipAssets}
                     onChange={(e) => setSkipAssets(e.target.checked)}
                     disabled={isLoading}
                   />
                   <span>
-                    <span className="font-bold text-white">Dejar activos intactos</span>
-                    <span className="mt-0.5 block text-xs text-sky-100">
+                    <span className="font-bold text-slate-900 dark:text-white">Dejar activos intactos</span>
+                    <span className="mt-0.5 block text-xs text-slate-600 dark:text-slate-300">
                       No crea ni actualiza activos desde los ítems de inventario (categoría Activo/Activos).
                     </span>
                   </span>
                 </label>
-                <div className="mt-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-white">
+                <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                     Tope de tiempo de la importación
                   </label>
-                  <p className="mt-0.5 text-xs leading-5 text-sky-100">
+                  <p className="mt-0.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
                     Si el trabajo tarda más de estos minutos, se detiene solo entre archivos y conserva lo ya importado.
-                    Valor actual: <strong className="text-white">{importTimeoutMin} min</strong> (1 a 1440).
+                    Valor actual: <strong className="text-slate-900 dark:text-white">{importTimeoutMin} min</strong> (1 a 1440).
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <input
@@ -2045,19 +2191,19 @@ export const DeveloperOptions = () => {
                       value={importTimeoutDraft}
                       onChange={(e) => setImportTimeoutDraft(e.target.value)}
                       disabled={isLoading || savingImportTimeout}
-                      className="w-24 rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm font-bold text-white outline-none placeholder:text-sky-200 focus:border-white/60 disabled:opacity-60"
+                      className="w-24 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-bold text-slate-900 dark:text-white outline-none placeholder:text-slate-400 focus:border-emerald-500 disabled:opacity-60"
                     />
-                    <span className="text-xs font-semibold text-sky-100">min</span>
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">min</span>
                     <button
                       type="button"
                       onClick={() => void handleSaveImportTimeout()}
                       disabled={isLoading || savingImportTimeout}
-                      className="rounded-lg bg-white px-3 py-2 text-xs font-black text-sky-700 transition hover:bg-sky-50 disabled:opacity-50"
+                      className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                     >
                       {savingImportTimeout ? 'Guardando…' : 'Guardar tope'}
                     </button>
                     {importTimeoutMsg && (
-                      <span className="text-xs font-semibold text-sky-50">{importTimeoutMsg}</span>
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{importTimeoutMsg}</span>
                     )}
                   </div>
                 </div>
@@ -2065,128 +2211,36 @@ export const DeveloperOptions = () => {
                   type="button"
                   onClick={() => void handleImportSheets()}
                   disabled={isLoading}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 font-black text-sky-700 shadow-sm transition hover:bg-sky-50 disabled:opacity-50 sm:w-fit"
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:w-fit"
                 >
                   <Cloud size={18} />
                   {isLoading ? 'Importando…' : 'Importar Sheets (+ fotos Drive)'}
                 </button>
               </div>
             </article>
-
-              <article className="rounded-3xl border border-amber-200 bg-white p-5 shadow-sm dark:border-amber-900/60 dark:bg-slate-900">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
-                    <Save size={21} />
-                  </div>
-                  <div>
-                    <h3 className="font-black text-slate-900 dark:text-white">Respaldo del servidor</h3>
-                    <p className="mt-1 text-sm leading-5 text-slate-500 dark:text-slate-400">
-                      Crea o restaura un dump de PostgreSQL (<code>pg_dump</code>) y una copia de <code>uploads/</code>. También corre solo con la frecuencia y en el disco que elijas en «Configurar respaldos».
-                      {backupDirHint && (
-                        <>
-                          {' '}Carpeta actual: <code className="break-all text-xs">{backupDirHint}</code>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  <button
-                    onClick={handleBackupNow}
-                    disabled={isBackingUp || isLoading}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-amber-700 disabled:opacity-50"
-                  >
-                    <Save size={16} /> {isBackingUp ? 'Creando respaldo…' : 'Crear respaldo'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsRestoreModalOpen(true);
-                      setRestoreModalError(null);
-                      void loadServerBackups();
-                    }}
-                    disabled={isLoading || isRestoring || isBackingUp}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                  >
-                    <HardDrive size={16} /> Restaurar respaldo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsDownloadModalOpen(true);
-                      void loadServerBackups();
-                    }}
-                    disabled={isLoading || isRestoring || isBackingUp}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-800 transition hover:bg-sky-100 disabled:opacity-50 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-                  >
-                    <Download size={16} /> Descargar respaldos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsUploadRestoreOpen(true);
-                      setUploadRestoreError(null);
-                    }}
-                    disabled={isLoading || isRestoring || isBackingUp || isUploadRestoring}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  >
-                    <Upload size={16} /> Restaurar desde archivo
-                  </button>
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                  💡 Para migrar a otro servidor: aquí «Crear respaldo» y «Descargar respaldos» (BD y fotos). En el otro servidor entra a esta misma pantalla y usa «Restaurar desde archivo» con los archivos descargados.
-                </p>
-                <BackupSettingsPanel
-                  password={password}
-                  disabled={isLoading || isRestoring || isBackingUp}
-                  onSaved={(payload) => {
-                    setBackupDirHint(payload.primary_dir);
-                    setBackupSettingsRev((n) => n + 1);
-                  }}
-                />
-                <BackupVerifyPanel
-                  key={`${isBackingUp ? 'respaldando' : 'listo'}-${backupSettingsRev}`}
-                  password={password}
-                  disabled={isLoading || isRestoring || isBackingUp}
-                />
-                {(isBackingUp || backupProgress) && backupProgress && (
-                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3 dark:border-amber-900/50 dark:bg-amber-950/30">
-                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-bold text-amber-900 dark:text-amber-200">
-                      <span className="min-w-0 truncate">
-                        {backupProgress.step > 0
-                          ? `${backupProgress.step}/${backupProgress.totalSteps} · ${backupProgress.message}`
-                          : backupProgress.message}
-                      </span>
-                      <span className="shrink-0 tabular-nums">{backupProgress.percent}%</span>
-                    </div>
-                    <div className="h-2.5 overflow-hidden rounded-full bg-amber-200/80 dark:bg-amber-900/60">
-                      <div
-                        className="h-full rounded-full bg-amber-600 transition-[width] duration-500 ease-out dark:bg-amber-400"
-                        style={{ width: `${Math.max(4, backupProgress.percent)}%` }}
-                      />
-                    </div>
-                    {isBackingUp && backupProgress.phase === 'uploads' && (
-                      <p className="mt-2 text-[11px] leading-4 text-amber-800/80 dark:text-amber-300/80">
-                        Empaquetar muchas fotos puede tardar varios minutos; no cierres esta pestaña.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </article>
-            </div>
           </div>
         </section>
 
-        <section className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-          <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section id="dev-integraciones" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <Cloud size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Conexiones</p>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">Integraciones</h2>
+            </div>
+          </div>
+          <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+          <article className="ui-card p-5 sm:p-6">
             <div className="border-slate-100 dark:border-slate-800">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                     <Cloud size={24} />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white">Google Drive (fotos en importación)</h3>
+                    <h3 className="font-black text-slate-900 dark:text-white">Google Drive (fotos en importación)</h3>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       Claves para importar fotos desde carpetas públicas de Drive. Se guardan en la base de datos (no hace falta editar el <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">.env</code>). Si dejas un campo vacío se usará el valor del entorno del servidor (si existe).
                     </p>
@@ -2202,66 +2256,64 @@ export const DeveloperOptions = () => {
                   {showDriveSecrets ? 'Ocultar' : 'Mostrar'}
                 </button>
               </div>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 [&>div]:min-w-0">
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">GOOGLE_DRIVE_API_KEY</label>
+                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">Clave de API <span className="block truncate font-mono text-[11px] font-medium text-slate-400">GOOGLE_DRIVE_API_KEY</span></label>
                   <input
                     type={showDriveSecrets ? 'text' : 'password'}
                     value={driveApiKey}
                     onChange={(e) => setDriveApiKey(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="ui-input font-mono"
                     placeholder="••••••••••••••••"
                     autoComplete="off"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">GOOGLE_DRIVE_ITEMS_FOLDER</label>
+                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">Carpeta de inventario <span className="block truncate font-mono text-[11px] font-medium text-slate-400">GOOGLE_DRIVE_ITEMS_FOLDER</span></label>
                   <input
                     type={showDriveSecrets ? 'text' : 'password'}
                     value={driveItemsFolder}
                     onChange={(e) => setDriveItemsFolder(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="ui-input font-mono"
                     placeholder="•••••••••••••••• (URL o ID de la carpeta de inventario)"
                     autoComplete="off"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">GOOGLE_DRIVE_VENDORS_FOLDER</label>
+                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">Carpeta de proveedores <span className="block truncate font-mono text-[11px] font-medium text-slate-400">GOOGLE_DRIVE_VENDORS_FOLDER</span></label>
                   <input
                     type={showDriveSecrets ? 'text' : 'password'}
                     value={driveVendorsFolder}
                     onChange={(e) => setDriveVendorsFolder(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="ui-input font-mono"
                     placeholder="•••••••••••••••• (URL o ID de la carpeta de proveedores)"
                     autoComplete="off"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">GOOGLE_DRIVE_WO_FOLDER</label>
+                  <label className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">Carpeta de órdenes <span className="block truncate font-mono text-[11px] font-medium text-slate-400">GOOGLE_DRIVE_WO_FOLDER</span></label>
                   <input
                     type={showDriveSecrets ? 'text' : 'password'}
                     value={driveWoFolder}
                     onChange={(e) => setDriveWoFolder(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="ui-input font-mono"
                     placeholder="•••••••••••••••• (URL o ID de la carpeta de órdenes)"
                     autoComplete="off"
                   />
                 </div>
               </div>
-              <button onClick={() => void handleSaveDrive()} disabled={isSavingDrive} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700 disabled:opacity-50 sm:w-fit">
+              <button onClick={() => void handleSaveDrive()} disabled={isSavingDrive} className="ui-btn-primary mt-5 w-full sm:w-fit">
                 <Cloud size={17} /> {isSavingDrive ? 'Guardando...' : 'Guardar Google Drive'}
               </button>
             </div>
           </article>
-
-          <article className="rounded-3xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/60">
+          <article className="ui-card p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <Bot size={22} />
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Integración IA</p>
-                <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">Asistente GTZ AI</h2>
+                <h3 className="font-black text-slate-900 dark:text-white">Asistente GTZ AI</h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
                   Chat de solo lectura con acceso a órdenes, inventario, activos y turnos. La clave se configura únicamente en el servidor.
                 </p>
@@ -2269,20 +2321,20 @@ export const DeveloperOptions = () => {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
                 <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">Estado</p>
                 <p className={`mt-1 text-sm font-black ${aiStatus?.enabled && aiStatus?.hasKey ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                   {!aiStatus ? 'Sin consultar' : aiStatus.enabled ? (aiStatus.hasKey ? 'Listo para usar' : 'Falta API Key') : 'Desactivado'}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
                 <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">Modelo</p>
                 <p className="mt-1 truncate font-mono text-xs font-bold text-slate-700 dark:text-slate-200" title={aiStatus?.model || ''}>
                   {aiStatus?.model || 'No configurado'}
                 </p>
                 <p className="mt-0.5 text-[11px] text-slate-400">{aiStatus?.provider || 'Proveedor no consultado'}</p>
                 {aiStatus?.fallbackModel && (
-                  <p className="mt-0.5 truncate text-[11px] text-violet-500 dark:text-violet-300" title={aiStatus.fallbackModel}>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400" title={aiStatus.fallbackModel}>
                     Respaldo: {aiStatus.fallbackModel}
                   </p>
                 )}
@@ -2293,7 +2345,7 @@ export const DeveloperOptions = () => {
               <button
                 type="button"
                 onClick={() => void fetchAIStatus()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="ui-btn-secondary"
               >
                 <RefreshCw size={16} /> Actualizar estado
               </button>
@@ -2301,7 +2353,7 @@ export const DeveloperOptions = () => {
                 type="button"
                 onClick={() => void handleTestAI()}
                 disabled={aiTestLoading || !aiStatus?.enabled || !aiStatus?.hasKey}
-                className="flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="ui-btn-primary disabled:cursor-not-allowed"
               >
                 {aiTestLoading ? <RefreshCw size={16} className="animate-spin" /> : <Bot size={16} />}
                 {aiTestLoading ? 'Probando...' : 'Probar conexión'}
@@ -2322,87 +2374,29 @@ export const DeveloperOptions = () => {
             )}
 
             <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
-              La API Key vive solo en <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_API_KEY</code> del archivo <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">.env</code> del servidor. Para cambiar de proveedor usa <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_BASE_URL</code> y <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_MODEL</code>.
+              La API Key vive solo en <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_API_KEY</code> del archivo <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">.env</code> del servidor. Para cambiar de proveedor usa <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_BASE_URL</code> y <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] dark:bg-slate-800">AI_MODEL</code>.
             </p>
           </article>
-
-          <article className="rounded-3xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/60">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">Mantenimiento</p>
-            <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">Herramientas locales</h2>
-            <div className="mt-5 space-y-3">
-              <button
-                onClick={async () => {
-                  try {
-                    const { forceClientUpdate } = await import('../utils/forceClientUpdate');
-                    localStorage.clear();
-                    await forceClientUpdate();
-                  } catch {
-                    window.location.reload();
-                  }
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-slate-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900"
-              >
-                <RefreshCw className="shrink-0 text-slate-500" size={20} />
-                <span>
-                  <span className="block text-sm font-black text-slate-800 dark:text-white">Limpiar caché PWA</span>
-                  <span className="text-xs text-slate-500">
-                    Úsalo cuando, tras un <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">./update.sh</code> o un aviso de nueva versión, la app sigue mostrando la versión vieja, pantallas rotas o botones que ya no existen. Desregistra el Service Worker, vacía la caché del navegador/PWA y recarga el build nuevo (también limpia localStorage de este sitio).
-                  </span>
-                </span>
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    const { clearOfflineQueue } = await import('../utils/offlineQueue');
-                    const count = await clearOfflineQueue();
-                    setSuccessMsg(
-                      count > 0
-                        ? `Cola offline vaciada: se descartaron ${count} cambio(s) pendiente(s).`
-                        : 'La cola offline ya estaba vacía.'
-                    );
-                  } catch (err) {
-                    console.error(err);
-                    setError('No se pudo vaciar la cola offline (IndexedDB).');
-                  }
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-left transition hover:bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/20"
-              >
-                <Trash2 className="shrink-0 text-rose-600" size={20} />
-                <span>
-                  <span className="block text-sm font-black text-slate-800 dark:text-white">Descartar cola offline</span>
-                  <span className="text-xs text-slate-500">
-                    Vacía IndexedDB (fiix-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleOrphanPreview()}
-                disabled={isOrphanScanning || isOrphanCleaning || isLoading}
-                className="flex w-full items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50/60 p-4 text-left transition hover:bg-orange-50 disabled:opacity-50 dark:border-orange-900/50 dark:bg-orange-950/20"
-              >
-                <ImageOff className="shrink-0 text-orange-600" size={20} />
-                <span>
-                  <span className="block text-sm font-black text-slate-800 dark:text-white">
-                    {isOrphanScanning ? 'Escaneando uploads…' : 'Limpiar fotos huérfanas'}
-                  </span>
-                  <span className="text-xs text-slate-500">
-                    Elimina archivos en uploads/ que ya no están referenciados en la base de datos.
-                  </span>
-                </span>
-              </button>
-            </div>
-          </article>
+          </div>
         </section>
 
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-6 flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+        <section id="dev-seguridad" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Acceso</p>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">Seguridad y auditoría</h2>
+            </div>
+          </div>
+        <article className="ui-card p-5 sm:p-6">
+          <div className="mb-5 flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
               <ShieldCheck size={24} />
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">Seguridad</p>
-              <h2 className="mt-1 text-xl font-black text-slate-900 dark:text-white">Cambiar contraseña maestra</h2>
+              <h3 className="font-black text-slate-900 dark:text-white">Cambiar contraseña maestra</h3>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Actualiza la clave para entrar a Opciones de Desarrollador. Queda guardada (hash) en la base de datos y ya no depende únicamente de <code>backend/.env</code>.
               </p>
@@ -2415,7 +2409,7 @@ export const DeveloperOptions = () => {
                 type="password"
                 value={currentPasswordInput}
                 onChange={(e) => setCurrentPasswordInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="ui-input"
                 placeholder="Contraseña actual"
                 autoComplete="off"
               />
@@ -2426,7 +2420,7 @@ export const DeveloperOptions = () => {
                 type="password"
                 value={newPasswordInput}
                 onChange={(e) => setNewPasswordInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="ui-input"
                 placeholder="Mínimo 6 caracteres"
                 autoComplete="new-password"
               />
@@ -2437,7 +2431,7 @@ export const DeveloperOptions = () => {
                 type="password"
                 value={confirmPasswordInput}
                 onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="ui-input"
                 placeholder="Repite la nueva contraseña"
                 autoComplete="new-password"
               />
@@ -2446,17 +2440,15 @@ export const DeveloperOptions = () => {
               <button
                 type="submit"
                 disabled={isChangingPassword}
-                className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-700 disabled:opacity-50 sm:w-fit"
+                className="ui-btn-primary w-full sm:w-fit"
               >
                 <ShieldCheck size={17} /> {isChangingPassword ? 'Actualizando...' : 'Actualizar contraseña maestra'}
               </button>
             </div>
           </form>
-        </section>
-
-        {isAdmin && (
-          <>
-          <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+        </article>
+          {isAdmin && (
+          <article className="ui-card overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -2469,12 +2461,11 @@ export const DeveloperOptions = () => {
               className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left sm:px-6"
             >
               <div className="flex items-start gap-3 min-w-0">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <ScrollText size={21} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Auditoría</p>
-                  <h2 className="mt-0.5 text-lg font-black text-slate-900 dark:text-white">Bitácora de auditoría</h2>
+                  <h3 className="font-black text-slate-900 dark:text-white">Bitácora de auditoría</h3>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                     Aquí quedan los resultados de imports CSV/Sheets (acción <code className="text-xs">IMPORT_SHEETS</code> /{' '}
                     <code className="text-xs">IMPORT_CSV</code>) aunque el aviso verde ya haya desaparecido. Toca una fila de
@@ -2632,7 +2623,7 @@ export const DeveloperOptions = () => {
                                     {row.summary}
                                   </span>
                                   {isImport && (
-                                    <span className="mt-0.5 block text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                                    <span className="mt-0.5 block text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                                       {expanded ? 'Ocultar detalle' : 'Ver detalle'}
                                     </span>
                                   )}
@@ -2654,9 +2645,22 @@ export const DeveloperOptions = () => {
                 )}
               </div>
             )}
-          </section>
+          </article>
+          )}
+        </section>
 
-          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <section id="dev-mantenimiento" className="scroll-mt-20 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <RefreshCw size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Sistema</p>
+              <h2 className="text-lg font-black text-slate-900 dark:text-white">Mantenimiento</h2>
+            </div>
+          </div>
+          {isAdmin && (
+          <article className="ui-card p-5 sm:p-6">
             <button
               type="button"
               onClick={() => {
@@ -2669,14 +2673,11 @@ export const DeveloperOptions = () => {
               className="flex w-full items-center justify-between gap-3 text-left"
             >
               <div className="flex items-start gap-3 min-w-0">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <ShieldCheck size={21} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-                    Calidad de datos
-                  </p>
-                  <h2 className="mt-0.5 text-lg font-black text-slate-900 dark:text-white">Centro de calidad de datos</h2>
+                  <h3 className="font-black text-slate-900 dark:text-white">Centro de calidad de datos</h3>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                     Detecta y corrige con trazabilidad: diferencias de inventario, repuestos sin precio,
                     órdenes finalizadas sin foto y tiempos atípicos. Solo lectura hasta que corrijas un caso.
@@ -2765,7 +2766,7 @@ export const DeveloperOptions = () => {
                             <button
                               type="button"
                               onClick={() => copyLabel(r.label)}
-                              className="rounded-lg bg-sky-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-sky-700"
+                              className="rounded-lg bg-slate-800 px-2 py-1 text-[11px] font-bold text-white hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900"
                               title="Copia el folio para adjuntar la foto en la OT (módulo Órdenes)"
                             >
                               Copiar folio
@@ -2815,14 +2816,80 @@ export const DeveloperOptions = () => {
                 )}
               </div>
             )}
-          </section>
-          </>
-        )}
+          </article>
+          )}
+          <article className="ui-card p-5 sm:p-6">
+            <h3 className="font-black text-slate-900 dark:text-white">Herramientas del navegador y del servidor</h3>
+            <div className="mt-4 grid gap-3 lg:grid-cols-3">
+              <button
+                onClick={async () => {
+                  try {
+                    const { forceClientUpdate } = await import('../utils/forceClientUpdate');
+                    localStorage.clear();
+                    await forceClientUpdate();
+                  } catch {
+                    window.location.reload();
+                  }
+                }}
+                className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-emerald-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <RefreshCw className="mt-0.5 shrink-0 text-slate-500" size={20} />
+                <span>
+                  <span className="block text-sm font-black text-slate-800 dark:text-white">Limpiar caché PWA</span>
+                  <span className="text-xs text-slate-500">
+                    Úsalo cuando, tras un <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">./update.sh</code> o un aviso de nueva versión, la app sigue mostrando la versión vieja, pantallas rotas o botones que ya no existen. Desregistra el Service Worker, vacía la caché del navegador/PWA y recarga el build nuevo (también limpia localStorage de este sitio).
+                  </span>
+                </span>
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    const { clearOfflineQueue } = await import('../utils/offlineQueue');
+                    const count = await clearOfflineQueue();
+                    setSuccessMsg(
+                      count > 0
+                        ? `Cola offline vaciada: se descartaron ${count} cambio(s) pendiente(s).`
+                        : 'La cola offline ya estaba vacía.'
+                    );
+                  } catch (err) {
+                    console.error(err);
+                    setError('No se pudo vaciar la cola offline (IndexedDB).');
+                  }
+                }}
+                className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-rose-300 hover:bg-rose-50/50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-rose-950/20"
+              >
+                <Trash2 className="mt-0.5 shrink-0 text-rose-600" size={20} />
+                <span>
+                  <span className="block text-sm font-black text-slate-800 dark:text-white">Descartar cola offline</span>
+                  <span className="text-xs text-slate-500">
+                    Vacía IndexedDB (fiix-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleOrphanPreview()}
+                disabled={isOrphanScanning || isOrphanCleaning || isLoading}
+                className="flex w-full items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-amber-300 hover:bg-amber-50/50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-amber-950/20"
+              >
+                <ImageOff className="mt-0.5 shrink-0 text-amber-600" size={20} />
+                <span>
+                  <span className="block text-sm font-black text-slate-800 dark:text-white">
+                    {isOrphanScanning ? 'Escaneando uploads…' : 'Limpiar fotos huérfanas'}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Elimina archivos en uploads/ que ya no están referenciados en la base de datos.
+                  </span>
+                </span>
+              </button>
+            </div>
+          </article>
+        </section>
 
-        <section className="rounded-3xl border border-red-200 bg-red-50/70 p-5 dark:border-red-900/50 dark:bg-red-950/20 sm:p-6">
+        <section id="dev-peligro" className="scroll-mt-20 rounded-2xl border border-red-200 bg-red-50/60 p-5 dark:border-red-900/50 dark:bg-red-950/20 sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
                 <Trash2 size={21} />
               </div>
               <div>
@@ -2833,7 +2900,7 @@ export const DeveloperOptions = () => {
                 </p>
               </div>
             </div>
-            <button onClick={() => setIsDeleteModalOpen(true)} disabled={isLoading} className="shrink-0 rounded-xl bg-red-600 px-5 py-3 text-sm font-black text-white transition hover:bg-red-700 disabled:opacity-50">
+            <button onClick={() => setIsDeleteModalOpen(true)} disabled={isLoading} className="ui-btn-danger shrink-0">
               Borrar todos los datos
             </button>
           </div>
@@ -3138,7 +3205,7 @@ export const DeveloperOptions = () => {
                         type="button"
                         onClick={() => void handleDownloadBackup(b.file)}
                         disabled={b.usable === false || downloadingFile !== null}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-sky-700 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-40"
                       >
                         {downloadingFile === b.file ? (
                           <>
@@ -3156,7 +3223,7 @@ export const DeveloperOptions = () => {
                           type="button"
                           onClick={() => void handleDownloadBackup(b.uploadsFile as string)}
                           disabled={downloadingFile !== null}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 disabled:opacity-40 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-40 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                         >
                           {downloadingFile === b.uploadsFile ? (
                             <>
@@ -3222,13 +3289,16 @@ export const DeveloperOptions = () => {
                   setUploadBackupFile(f);
                   setUploadRestoreError(null);
                 }}
-                className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-emerald-700 dark:text-slate-300"
+                className="hidden"
               />
-              {uploadBackupFile && (
-                <p className="mt-1 text-xs text-slate-500">
-                  ✓ {uploadBackupFile.name} ({(uploadBackupFile.size / (1024 * 1024)).toFixed(1)} MB)
-                </p>
-              )}
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="ui-btn-secondary cursor-pointer px-3 py-1.5 text-xs">
+                  <Upload size={14} /> Elegir archivo
+                </span>
+                <span className="text-xs text-slate-500">
+                  {uploadBackupFile ? `✓ ${uploadBackupFile.name} (${(uploadBackupFile.size / (1024 * 1024)).toFixed(1)} MB)` : 'Ningún archivo seleccionado'}
+                </span>
+              </span>
             </label>
             <label className="mb-4 block">
               <span className="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">
@@ -3242,13 +3312,16 @@ export const DeveloperOptions = () => {
                   setUploadUploadsFile(f);
                   setUploadRestoreError(null);
                 }}
-                className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-sky-600 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-sky-700 dark:text-slate-300"
+                className="hidden"
               />
-              {uploadUploadsFile && (
-                <p className="mt-1 text-xs text-slate-500">
-                  ✓ {uploadUploadsFile.name} ({(uploadUploadsFile.size / (1024 * 1024)).toFixed(1)} MB)
-                </p>
-              )}
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="ui-btn-secondary cursor-pointer px-3 py-1.5 text-xs">
+                  <Upload size={14} /> Elegir archivo
+                </span>
+                <span className="text-xs text-slate-500">
+                  {uploadUploadsFile ? `✓ ${uploadUploadsFile.name} (${(uploadUploadsFile.size / (1024 * 1024)).toFixed(1)} MB)` : 'Ningún archivo seleccionado'}
+                </span>
+              </span>
             </label>
             <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
               Escribe <strong>RESTAURAR</strong> para confirmar (borra los datos actuales):

@@ -37,6 +37,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: Opciones de Desarrollador con un diseño más ordenado: mismos colores que el resto de la app, índice de secciones fijo arriba (Respaldos, Importación, Integraciones, Seguridad y auditoría, Mantenimiento, Zona de peligro), Respaldos primero y a lo ancho, y botones «Elegir archivo» en español.",
     "Nuevo: «Configurar respaldos» en Opciones de Desarrollador → Respaldo del servidor: elige la frecuencia (diario, cada N horas o ciertos días), el disco donde se guarda el respaldo automático (p. ej. un disco duro externo), la copia de seguridad en otro disco y cuántos días conservar cada uno.",
     "Mejora: si el disco externo de respaldos se desconecta, el respaldo falla con aviso a los administradores en lugar de llenar el disco del servidor; los respaldos viejos solo se borran cuando el nuevo salió bien.",
     "Nuevo: botón para copiar el nombre de un repuesto en la lista, las tarjetas y la ficha; con clic derecho, «Copiar nombre» y «Copiar código». En la ficha el nombre y la descripción se pueden seleccionar sin entrar a Editar.",

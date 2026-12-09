@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.135.0 - 9 de Diciembre, 2026)*
+*(Versión 1.135.1 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,16 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.135.1 — 9 de diciembre de 2026
+
+### Opciones de Desarrollador más ordenada
+
+- Arriba hay un **índice de secciones** que se queda fijo al bajar: **Respaldos**, **Importación**, **Integraciones**, **Seguridad y auditoría**, **Mantenimiento** y **Zona de peligro**. Toca una para ir directo.
+- **Respaldos** va primero y a lo ancho: a la izquierda los botones (Crear, Restaurar, Descargar, Restaurar desde archivo) y a la derecha el respaldo automático, la copia de seguridad y la prueba de restauración.
+- Todas las tarjetas usan los colores de la app: el verde es para la acción principal; el ámbar y el rojo solo aparecen en avisos y en la zona de peligro.
+- Los botones para elegir archivos dicen **Elegir .zip** / **Elegir archivo** y muestran el nombre del archivo elegido.
+- En Google Drive, cada campo tiene un nombre claro (Clave de API, Carpeta de inventario…) con el nombre técnico debajo.
 
 ## Novedades v1.135.0 — 9 de diciembre de 2026
 
