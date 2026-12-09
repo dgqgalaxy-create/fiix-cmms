@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.133.1 (9 de diciembre de 2026) — Estable
+
+- Importación de Google Sheets: «N/A» en la columna Grupo ya no se guarda como grupo A.
+
+[Detalle de la versión](releases/v1.133.1.md).
+
 ### Novedades en v1.133.0 (8 de diciembre de 2026) — Estable
 
 - Calidad de código: lint en el candado con trinquete (416 → 225 errores), ids inválidos en la API → 404, hooks condicionales corregidos en ventanas de QR, componentes grandes divididos.

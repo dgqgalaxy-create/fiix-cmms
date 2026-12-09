@@ -37,6 +37,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: al importar desde Google Sheets, las solicitudes con «N/A» en Grupo ya no se guardan como GRUPO A (inflaba las estadísticas de ese grupo). Se corrigen solas en la siguiente importación.",
     "Corrección: las ventanas de código QR (mostrar, imprimir en lote, escanear) ya no fallan al abrirse y cerrarse varias veces.",
     "Corrección: un enlace a una orden, equipo o artículo con identificador inválido responde «no encontrado» en lugar de un error del servidor.",
     "Mejora interna: revisión automática de calidad del código antes de cada despliegue y componentes grandes divididos en piezas más pequeñas y probadas.",

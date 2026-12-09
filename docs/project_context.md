@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.133.0, 8 de diciembre de 2026: Calidad: lint con trinquete en el candado, ids inválidos → 404, hooks condicionales corregidos y componentes grandes divididos. [Alcance y despliegue](releases/v1.133.0.md). **Canal estable.**
+v1.133.1, 9 de diciembre de 2026: Importación de Sheets: «N/A» en Grupo ya no se guarda como grupo A. [Alcance y despliegue](releases/v1.133.1.md). **Canal estable.**
 
 ## Versión estable vigente
 

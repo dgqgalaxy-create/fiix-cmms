@@ -13,6 +13,7 @@ import bcrypt from 'bcrypt';
 import prisma from '../config/prisma';
 import { generateAssetInternalCode } from './assetCodeGenerator';
 import { parseWorkOrderFolio } from './folio';
+import { parseProductionGroup } from './productionGroup';
 import {
   assignItemImagesFromFolder,
   assignItemImagesFromZip,
@@ -769,14 +770,8 @@ if (woFile) {
         
         const machine_stopped = row['¿Paró máquina por la falla?']?.toUpperCase() === 'SI' || row['¿Paró máquina por la falla?']?.toUpperCase() === 'SÍ';
         
-        let pGroup: ProductionGroup = ProductionGroup.NA;
-        if (row['Grupo:']) {
-           const gStr = row['Grupo:'].toUpperCase();
-           if (gStr.includes('A')) pGroup = ProductionGroup.A;
-           if (gStr.includes('B')) pGroup = ProductionGroup.B;
-           if (gStr.includes('C')) pGroup = ProductionGroup.C;
-           if (gStr.includes('D')) pGroup = ProductionGroup.D;
-        }
+        // «N/A» o vacío = sin grupo (antes «N/A» contaba como grupo A por contener la letra).
+        const pGroup = ProductionGroup[parseProductionGroup(row['Grupo:'])];
 
         const rawRequesterName = row['Nombre del solicitante:'];
         const requester_name = rawRequesterName ? rawRequesterName.trim() : 'Desconocido';

@@ -7,6 +7,7 @@ import { generateAssetInternalCode } from './utils/assetCodeGenerator';
 import { AssetKind } from '@prisma/client';
 
 import { parseCsvDate } from './utils/parseCsvDate';
+import { parseProductionGroup } from './utils/productionGroup';
 
 const parseDate = parseCsvDate;
 
@@ -137,12 +138,7 @@ async function seedOrders() {
       // 4. MAPEOS DIRECTOS
       const requester = row['Nombre del solicitante:'] || 'Desconocido';
       
-      let groupStr = row['Grupo:']?.trim().toUpperCase() || 'NA';
-      if (groupStr.includes('A')) groupStr = 'A';
-      else if (groupStr.includes('B')) groupStr = 'B';
-      else if (groupStr.includes('C')) groupStr = 'C';
-      else if (groupStr.includes('D')) groupStr = 'D';
-      else groupStr = 'NA';
+      const groupStr = parseProductionGroup(row['Grupo:']);
 
       const machineStopped = row['¿Paró máquina por la falla?']?.toUpperCase() === 'SÍ' || row['¿Paró máquina por la falla?']?.toUpperCase() === 'SI';
       
