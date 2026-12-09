@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.135.1, 9 de diciembre de 2026: rediseño de Opciones de Desarrollador: una sola paleta (verde de la app), índice de secciones, Respaldos primero y selectores de archivo en español. [Alcance y despliegue](releases/v1.135.1.md). **Canal estable.**
+v1.136.0, 9 de diciembre de 2026: Corrección: stock de inventario importado desde Google Sheets [Alcance y despliegue](releases/v1.136.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

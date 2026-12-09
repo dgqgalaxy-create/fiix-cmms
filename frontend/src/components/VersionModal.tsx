@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: al importar desde Google Sheets el stock de los repuestos queda igual a la suma de sus movimientos, como en AppSheet (antes se quedaba con el valor de la primera importación, p. ej. 204 en lugar de 35).",
+    "Corrección: los movimientos editados o borrados en AppSheet se corrigen o quitan en la siguiente importación, y se eliminan los movimientos duplicados que dejaban versiones anteriores.",
     "Mejora: Opciones de Desarrollador con un diseño más ordenado: mismos colores que el resto de la app, índice de secciones fijo arriba (Respaldos, Importación, Integraciones, Seguridad y auditoría, Mantenimiento, Zona de peligro), Respaldos primero y a lo ancho, y botones «Elegir archivo» en español.",
     "Nuevo: «Configurar respaldos» en Opciones de Desarrollador → Respaldo del servidor: elige la frecuencia (diario, cada N horas o ciertos días), el disco donde se guarda el respaldo automático (p. ej. un disco duro externo), la copia de seguridad en otro disco y cuántos días conservar cada uno.",
     "Mejora: si el disco externo de respaldos se desconecta, el respaldo falla con aviso a los administradores en lugar de llenar el disco del servidor; los respaldos viejos solo se borran cuando el nuevo salió bien.",

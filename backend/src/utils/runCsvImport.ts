@@ -45,7 +45,7 @@ import {
 } from './googleDriveImport';
 import { setImportProgress } from './importProgress';
 import { ImportCancelledError, isImportCancelled, throwIfCancelled } from './importCancel';
-import { importInventoryTransactionsFile } from './inventoryCsvImport';
+import { importInventoryTransactionsFile, recalcStockFromLedger } from './inventoryCsvImport';
 
 export class CsvImportError extends Error {
   status: number;
@@ -87,9 +87,16 @@ export type CsvImportResults = {
   inventoryDetails?: {
     created: number;
     skippedExisting: number;
+    updated?: number;
+    adopted?: number;
+    removed?: number;
+    duplicatesRemoved?: number;
+    removalSkipped?: string;
     ignoredTotal: number;
     ignored: Array<{ row: number; reason: string }>;
   };
+  /** Stock recalculado como suma de movimientos tras importar la pestaña Inventory. */
+  stock?: { checked: number; fixed: number; examples: Array<{ code: string; before: number; after: number }> };
   /** Órdenes que no se pudieron importar (fila CSV + motivo), tope de 100. */
   workOrderWarnings?: string[];
   /** Filas con error en catálogos/movimientos de otras secciones (tope 100). */
@@ -120,10 +127,27 @@ export function formatImportResultsMessage(
   if (results.inventoryDetails) {
     const d = results.inventoryDetails;
     msg += ` Movimientos: ${d.created} creados, ${d.skippedExisting} ya existentes (omitidos)`;
+    if (d.updated) msg += `, ${d.updated} actualizados (editados en el origen)`;
+    if (d.adopted) msg += `, ${d.adopted} vinculados a su ID (import antiguo)`;
+    if (d.removed) msg += `, ${d.removed} eliminados (borrados en el origen)`;
+    if (d.duplicatesRemoved) msg += `, ${d.duplicatesRemoved} duplicados eliminados`;
     if (d.ignoredTotal > 0) {
       msg += `, ${d.ignoredTotal} sin importar`;
     }
     msg += '.';
+    if (d.removalSkipped) msg += ` Aviso: ${d.removalSkipped}`;
+  }
+  if (results.stock) {
+    msg += results.stock.fixed
+      ? ` Stock corregido en ${results.stock.fixed} repuesto(s) para que coincida con sus movimientos${
+          results.stock.examples.length
+            ? ` (p. ej. ${results.stock.examples
+                .slice(0, 3)
+                .map((e) => `${e.code}: ${e.before} → ${e.after}`)
+                .join(', ')})`
+            : ''
+        }.`
+      : ` Stock de ${results.stock.checked} repuesto(s) verificado contra sus movimientos.`;
   }
   if (results.workOrderWarnings && results.workOrderWarnings.length > 0) {
     msg += ` ${results.workOrderWarnings.length} órdene(s) sin importar por error de fila.`;
@@ -670,14 +694,41 @@ if (invFile) {
   });
   results.inventory = inv.created;
   results.users += inv.autoCreatedUsers;
-  if (inv.skippedExisting > 0 || inv.ignored.length > 0) {
+  if (
+    inv.skippedExisting > 0 ||
+    inv.ignored.length > 0 ||
+    inv.updated > 0 ||
+    inv.adopted > 0 ||
+    inv.removed > 0 ||
+    inv.duplicatesRemoved > 0 ||
+    inv.removalSkipped
+  ) {
     results.inventoryDetails = {
       created: inv.created,
       skippedExisting: inv.skippedExisting,
+      updated: inv.updated,
+      adopted: inv.adopted,
+      removed: inv.removed,
+      duplicatesRemoved: inv.duplicatesRemoved,
+      removalSkipped: inv.removalSkipped,
       ignoredTotal: inv.ignored.length,
       ignored: inv.ignored.slice(0, 200),
     };
   }
+
+  // Stock = suma de movimientos (regla de la app y de AppSheet) para los repuestos del archivo.
+  // Antes el stock solo se tomaba al CREAR el repuesto y se quedaba congelado en reimports.
+  guard();
+  const codes = new Set<string>();
+  for (const f of [itemFile, invFile]) {
+    if (!f) continue;
+    const rows = parse(readImportFileUtf8(f), { columns: true, skip_empty_lines: true }) as Array<Record<string, string>>;
+    for (const r of rows) {
+      const code = (r['Item ID'] || '').trim();
+      if (code) codes.add(code);
+    }
+  }
+  results.stock = await recalcStockFromLedger(prisma, codes);
 }
 
 if (woFile) {

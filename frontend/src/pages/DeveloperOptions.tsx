@@ -154,6 +154,11 @@ export const DeveloperOptions = () => {
     details: {
       created: number;
       skippedExisting: number;
+      updated?: number;
+      adopted?: number;
+      removed?: number;
+      duplicatesRemoved?: number;
+      removalSkipped?: string;
       ignoredTotal: number;
       ignored: Array<{ row: number; reason: string }>;
       autoCreatedUsers: number;
@@ -1298,11 +1303,15 @@ export const DeveloperOptions = () => {
       const d = invPreview?.details;
       const extras = [
         d && d.skippedExisting > 0 ? `${d.skippedExisting} ya existentes (omitidos)` : '',
+        d?.updated ? `${d.updated} corregidos` : '',
+        d?.removed ? `${d.removed} quitados (ya no están en Sheets)` : '',
+        d?.duplicatesRemoved ? `${d.duplicatesRemoved} duplicados eliminados` : '',
         d && d.ignoredTotal > 0 ? `${d.ignoredTotal} sin importar (ver bitácora)` : '',
         d && d.autoCreatedUsers > 0 ? `${d.autoCreatedUsers} usuarios auto-creados (inactivos)` : '',
       ].filter(Boolean);
       setSuccessMsg(
-        `Movimientos importados: ${results.inventory} nuevos${extras.length ? ` · ${extras.join(' · ')}` : ''}.`
+        `Movimientos importados: ${results.inventory} nuevos${extras.length ? ` · ${extras.join(' · ')}` : ''}.` +
+          (results.stock?.fixed ? ` Stock corregido en ${results.stock.fixed} repuesto(s).` : '')
       );
       setInvPreview(null);
       setInvPreviewFile(null);
@@ -2013,6 +2022,29 @@ export const DeveloperOptions = () => {
                         <p>
                           • Ya existentes (se omiten): <strong>{invPreview.details.skippedExisting}</strong>
                         </p>
+                        {!!invPreview.details.updated && (
+                          <p>
+                            • Corregidos (cambiaron en Sheets): <strong>{invPreview.details.updated}</strong>
+                          </p>
+                        )}
+                        {!!invPreview.details.adopted && (
+                          <p>
+                            • Movimientos antiguos que se vincularían con Sheets: <strong>{invPreview.details.adopted}</strong>
+                          </p>
+                        )}
+                        {!!invPreview.details.removed && (
+                          <p>
+                            • Se quitarían (ya no están en Sheets): <strong>{invPreview.details.removed}</strong>
+                          </p>
+                        )}
+                        {!!invPreview.details.duplicatesRemoved && (
+                          <p>
+                            • Duplicados que se eliminarían: <strong>{invPreview.details.duplicatesRemoved}</strong>
+                          </p>
+                        )}
+                        {invPreview.details.removalSkipped && (
+                          <p className="text-amber-700 dark:text-amber-300">⚠ {invPreview.details.removalSkipped}</p>
+                        )}
                         <p>
                           • Sin importar: <strong>{invPreview.details.ignoredTotal}</strong>
                         </p>

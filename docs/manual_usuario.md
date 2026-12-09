@@ -1,5 +1,5 @@
 # Manual de Usuario - GTZ CMMS
-*(Versión 1.135.1 - 9 de Diciembre, 2026)*
+*(Versión 1.136.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,16 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.136.0 — 9 de diciembre de 2026
+
+### Stock correcto al importar desde Google Sheets
+
+- Al importar desde Sheets, el **stock de cada repuesto queda igual a la suma de sus movimientos**, como en AppSheet. Antes se quedaba con el valor de la primera importación.
+- Si en AppSheet se **edita** o **borra** un movimiento, la siguiente importación lo corrige o lo quita en la app.
+- Los movimientos repetidos que dejaban versiones anteriores se eliminan solos.
+- Si el archivo de movimientos parece incompleto, no se borra nada y se muestra un aviso.
+- Al terminar, el mensaje indica en cuántos repuestos se corrigió el stock (p. ej. «MTTO-0168: 204 → 35»).
 
 ## Novedades v1.135.1 — 9 de diciembre de 2026
 

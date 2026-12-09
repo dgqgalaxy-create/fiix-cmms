@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import prisma from '../src/config/prisma';
-import { importInventoryTransactionsFile } from '../src/utils/inventoryCsvImport';
+import { importInventoryTransactionsFile, recalcStockFromLedger } from '../src/utils/inventoryCsvImport';
 import { parseCsvDate } from '../src/utils/parseCsvDate';
 
 async function main() {
@@ -96,6 +96,59 @@ async function main() {
   assert.ok(reasons.includes('Fila incompleta'), `falta motivo fila incompleta: ${reasons}`);
 
   console.log('  ✓ Import seguro: conserva historial de la app, sin duplicados y con reporte por fila');
+
+  // 5) Reimportación tipo AppSheet (caso MTTO-0168 / MTTO-0808):
+  //    - un movimiento viejo SIN Inventory ID (versión anterior) se adopta, no se duplica;
+  //    - su copia duplicada (misma cantidad, fecha corrida) se elimina;
+  //    - una fila editada en AppSheet se actualiza; una borrada allá se quita;
+  //    - el stock queda = suma de movimientos.
+  const item2 = await prisma.item.create({
+    data: { internal_code: 'MTTO-SYNC', name: 'MTTO-SYNC', uom: 'PZA', stock: 204 },
+  });
+  const d0 = parseCsvDate('1/8/2026 8:00:00')!;
+  await prisma.inventoryTransaction.createMany({
+    data: [
+      { item_id: item2.id, user_id: tech.id, amount: 200, reason: 'Compra', created_at: d0 },
+      { item_id: item2.id, user_id: tech.id, amount: 200, reason: 'Compra', created_at: new Date(d0.getTime() + 3 * 3600_000) },
+      { item_id: item2.id, user_id: tech.id, amount: 4, reason: 'Ajuste', created_at: d0, external_id: 'INV:S-2' },
+      { item_id: item2.id, user_id: tech.id, amount: -1, reason: 'Borrado en AppSheet', created_at: d0, external_id: 'INV:S-9' },
+      ...[1, -1, 1, -1].map((amount, i) => ({
+        item_id: item2.id, user_id: tech.id, amount, reason: 'Mov', created_at: d0, external_id: `INV:S-${4 + i}`,
+      })),
+    ],
+  });
+  const syncRows = [
+    'INV-1001,MTTO-IMPTEST,1/1/2026 8:30:00,-2,' + techEmail + ',Consumo OT X',
+    'INV-3001,MTTO-IMPTEST,1/1/2026 9:30:00,-1,ghost-import@test.local,Razon',
+    'S-1,MTTO-SYNC,1/8/2026 8:00:00,200,' + techEmail + ',Compra',
+    'S-2,MTTO-SYNC,1/8/2026 8:00:00,5,' + techEmail + ',Ajuste', // editada: 4 → 5
+    'S-3,MTTO-SYNC,1/12/2026 8:00:00,-170,' + techEmail + ',Consumo',
+    ...[1, -1, 1, -1].map((a, i) => `S-${4 + i},MTTO-SYNC,1/8/2026 8:00:00,${a},${techEmail},Mov`),
+  ];
+  const syncBuf = Buffer.from(['Inventory ID,Item ID,DateTime,Amount,User ID,Reason', ...syncRows].join('\n'), 'utf8');
+  const sync = await importInventoryTransactionsFile({ originalname: 'Items - Inventory.csv', buffer: syncBuf });
+  assert.equal(sync.adopted, 1, 'adopta el movimiento viejo sin ID');
+  assert.equal(sync.duplicatesRemoved, 1, 'elimina la copia duplicada');
+  assert.equal(sync.updated, 1, 'actualiza la fila editada');
+  assert.equal(sync.removed, 1, 'quita la fila borrada en AppSheet');
+  assert.equal(sync.created, 1, 'crea la fila nueva');
+  const syncTx = await prisma.inventoryTransaction.findMany({ where: { item_id: item2.id } });
+  assert.equal(syncTx.length, 7);
+  assert.equal(syncTx.reduce((a, t) => a + t.amount, 0), 35);
+
+  const rc = await recalcStockFromLedger(prisma, ['MTTO-SYNC']);
+  assert.equal(rc.fixed, 1);
+  assert.equal((await prisma.item.findUnique({ where: { id: item2.id } }))!.stock, 35, 'stock = suma de movimientos');
+  console.log('  ✓ Reimportación: adopta, quita duplicado, actualiza, elimina y corrige stock (204 → 35)');
+
+  // 6) Archivo incompleto: NO borra movimientos ya importados.
+  const partial = Buffer.from(['Inventory ID,Item ID,DateTime,Amount,User ID,Reason', syncRows[2]].join('\n'), 'utf8');
+  const before = await prisma.inventoryTransaction.count();
+  const p = await importInventoryTransactionsFile({ originalname: 'Items - Inventory.csv', buffer: partial });
+  assert.equal(p.removed, 0);
+  assert.ok(p.removalSkipped, 'avisa que el archivo parece incompleto');
+  assert.equal(await prisma.inventoryTransaction.count(), before);
+  console.log('  ✓ Archivo incompleto: no se borra nada');
   console.log('\nTodas las comprobaciones del import seguro pasaron ✔');
 }
 

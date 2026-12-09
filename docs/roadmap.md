@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.136.0 (9 de diciembre de 2026) — Estable
+
+- Corrección: al reimportar desde Google Sheets el stock se quedaba en el valor de la primera importación y podían duplicarse movimientos antiguos sin ID. Ahora los movimientos se sincronizan por Inventory ID (crear, corregir, vincular, quitar) y el stock = suma de movimientos.
+
+[Detalle de la versión](releases/v1.136.0.md).
+
 ### Novedades en v1.135.1 (9 de diciembre de 2026) — Estable
 
 - Opciones de Desarrollador rediseñada: una sola paleta (verde de la app; ámbar y rojo solo para advertencias y peligro), índice de secciones fijo, Respaldos primero a ancho completo, tarjetas uniformes y selectores de archivo en español.
