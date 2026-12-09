@@ -4,7 +4,7 @@ export const POST_WIPE_MESSAGE_KEY = 'postWipeMessage';
 export const WIPE_LOGOUT_MESSAGE = [
   'La base de datos fue vaciada correctamente.',
   'Tu sesión se cerró porque los usuarios ya no existen.',
-  'Inicia sesión de nuevo con el administrador recreado: admin@fiix.com / password123.',
+  'Inicia sesión de nuevo con el administrador recreado: admin@manvik.local / password123.',
   'Te pedirá cambiar la contraseña al entrar.',
 ].join('\n');
 

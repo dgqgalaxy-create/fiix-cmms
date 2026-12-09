@@ -94,7 +94,7 @@ async function main() {
 
   const login = await evaluate(
     '(async () => {'
-    + " const res = await fetch('" + APP + "/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@fiix.com', password: 'password123' }) });"
+    + " const res = await fetch('" + APP + "/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@manvik.local', password: 'password123' }) });"
     + ' const data = await res.json();'
     + " if (!data.token) return 'SIN_TOKEN';"
     + " localStorage.setItem('token', data.token);"

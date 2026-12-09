@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Candado previo al despliegue
+# Manvik — Candado previo al despliegue
 # ============================================================
 # Si cualquier paso falla, el script termina con error y el despliegue NO se hace.
 #
@@ -20,18 +20,18 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-source "${APP_DIR}/scripts/fiix-node-npm.sh"
+source "${APP_DIR}/scripts/node-npm.sh"
 
 AUDIT_LEVEL="${AUDIT_LEVEL:-critical}"
 STARTED=$(date +%s)
 step() { echo; echo ">>> $*"; }
 ok()   { echo "  [OK] $*"; }
 
-fiix_ensure_node
+app_ensure_node
 
 step "[1/4] Backend: compilación y pruebas unitarias"
 cd "${APP_DIR}/backend"
-fiix_npm_ci "${APP_DIR}/backend" "--include=dev"
+app_npm_ci "${APP_DIR}/backend" "--include=dev"
 npx prisma generate >/dev/null
 npx tsc --noEmit
 ok "backend compila"
@@ -40,7 +40,7 @@ ok "pruebas unitarias del backend"
 
 step "[2/4] Frontend: compilación, pruebas y build"
 cd "${APP_DIR}/frontend"
-fiix_npm_ci "${APP_DIR}/frontend" "--include=dev"
+app_npm_ci "${APP_DIR}/frontend" "--include=dev"
 npx tsc -b
 ok "frontend compila"
 npm test --silent

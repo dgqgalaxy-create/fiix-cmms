@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { migrateLegacyIndexedDb } from './legacyStorage';
 
-const DB_NAME = 'fiix-offline-photos';
+const DB_NAME = 'manvik-offline-photos';
 const STORE_NAME = 'photo-blobs';
 const DB_VERSION = 1;
 
@@ -12,23 +13,26 @@ export type OfflinePhotoBlob = {
   createdAt: string;
 };
 
-interface FiixOfflinePhotosDB extends DBSchema {
+interface ManvikOfflinePhotosDB extends DBSchema {
   'photo-blobs': {
     key: string;
     value: OfflinePhotoBlob;
   };
 }
 
-let dbPromise: Promise<IDBPDatabase<FiixOfflinePhotosDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<ManvikOfflinePhotosDB>> | null = null;
 
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<FiixOfflinePhotosDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<ManvikOfflinePhotosDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: 'key' });
         }
       },
+    }).then(async (db) => {
+      await migrateLegacyIndexedDb(db, DB_NAME, STORE_NAME);
+      return db;
     });
   }
   return dbPromise;
@@ -74,7 +78,7 @@ export async function clearAllOfflinePhotoBlobs(): Promise<number> {
 
 /** Marcador en la cola JSON para reconstruir FormData al sincronizar. */
 export type OfflineMultipartBody = {
-  __fiixMultipart: true;
+  __offlineMultipart: true;
   fields: Record<string, string>;
   files: Array<{ field: string; blobKey: string; name: string; type: string }>;
 };
@@ -83,7 +87,7 @@ export function isOfflineMultipartBody(body: unknown): body is OfflineMultipartB
   return (
     !!body &&
     typeof body === 'object' &&
-    (body as OfflineMultipartBody).__fiixMultipart === true &&
+    (body as OfflineMultipartBody).__offlineMultipart === true &&
     Array.isArray((body as OfflineMultipartBody).files)
   );
 }

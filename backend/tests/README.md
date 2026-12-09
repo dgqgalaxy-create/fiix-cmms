@@ -32,7 +32,7 @@ atómico, auditoría, calidad de datos, endurecimientos, importación,
 periodos de KPI, borrado de notificaciones, desempeño del equipo,
 estabilidad, stock/compras, archivo anual, conteo físico y jerarquía/horas
 estimadas). Cada uno crea una base
-temporal `fiix_cmms_test_*`, aplica el esquema, corre su prueba con
+temporal `manvik_test_*`, aplica el esquema, corre su prueba con
 ts-node y la elimina al terminar. **Nunca tocan la base operativa.**
 
 Requieren, en el servidor donde corran:

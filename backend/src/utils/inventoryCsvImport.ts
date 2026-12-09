@@ -33,7 +33,7 @@ export type InventoryImportDetails = {
   autoCreatedUsers: number;
 };
 
-/** Prefijo de los movimientos importados desde la pestaña Inventory (Sheets/Fiix). */
+/** Prefijo de los movimientos importados desde la pestaña Inventory (Google Sheets / AppSheet). */
 export const IMPORTED_MOVEMENT_PREFIX = 'INV:';
 /** Tolerancia al emparejar con movimientos viejos sin ID (zona horaria de imports antiguos). */
 const LEGACY_MATCH_MS = 26 * 3_600_000;
@@ -70,7 +70,7 @@ const parseNumber = (val: unknown): number => {
  * la app (salidas offline, consumos de OT, recepciones de OC…). Ahora:
  *
  * - Nunca borra: solo CREA movimientos que no existan.
- * - Dedupe por `external_id` (columna "Inventory ID" de Fiix) y, como respaldo,
+ * - Dedupe por `external_id` (columna "Inventory ID" de Sheets) y, como respaldo,
  *   por tupla exacta (item, usuario, cantidad, motivo, fecha) para CSVs antiguos
  *   o datos previos sin external_id.
  * - Las filas que no pueden importarse (usuario/repuesto inexistente, fila

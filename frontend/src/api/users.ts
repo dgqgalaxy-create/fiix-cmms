@@ -20,7 +20,7 @@ export interface User {
   sla_enabled?: boolean;
 }
 
-const USERS_CACHE_KEY = 'fiix_users_cache_v1';
+const USERS_CACHE_KEY = 'manvik_users_cache_v1';
 
 function readUsersCache(): User[] | null {
   try {

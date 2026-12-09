@@ -12,7 +12,7 @@ import { CopyTextButton } from '../common/CopyTextButton';
  * Las preferencias se guardan en el navegador.
  */
 
-const STORAGE_KEY = 'fiix-inventory-table-v1';
+const STORAGE_KEY = 'manvik-inventory-table-v1';
 
 type ColumnKey = 'code' | 'name' | 'stock' | 'where' | 'actions';
 

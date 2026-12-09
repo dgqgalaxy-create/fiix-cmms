@@ -56,7 +56,7 @@ export const enApp4: Record<string, string> = {
   'Estimado · mayor es mejor': 'Estimated · higher is better',
   'muestra': 'sample',
   'Reporte de Indicadores': 'Indicators report',
-  'GTZ CMMS — Mantenimiento': 'GTZ CMMS — Maintenance',
+  'Manvik — Mantenimiento': 'Manvik — Maintenance',
   'Generado:': 'Generated:',
   'Indicadores de mantenimiento': 'Maintenance indicators',
   'Periodo activo:': 'Active period:',

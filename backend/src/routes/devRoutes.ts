@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
-import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE, verifyLatestBackup, getBackupHealth, getPrimaryDir, getMirrorDir, findBackupFile, getBackupSettings, saveBackupSettings } from '../utils/backupService';
+import { runBackup, listBackups, runRestore, BACKUP_DIR, getBackupProgress, SAFE_BACKUP_FILE, DB_DUMP_FILE, backupStamp, verifyLatestBackup, getBackupHealth, getPrimaryDir, getMirrorDir, findBackupFile, getBackupSettings, saveBackupSettings } from '../utils/backupService';
 import { normalizeBackupSettings, BackupSettingsError, scheduleToCron, describeSchedule, expectedGapHours, backupsKept, ALLOWED_EVERY_HOURS, type BackupSettings } from '../utils/backupSettings';
 import { listBackupDrives, requiredMountFor, checkDestination, readMounts } from '../utils/backupDrives';
 import { readBackupStatus } from '../utils/backupStatus';
@@ -66,7 +66,7 @@ export const IMPORT_MAX_FILE_BYTES = 500 * 1024 * 1024;
 /** Límite para restauración desde archivo: los tar de fotos reales pueden pasar de 1 GB. */
 export const RESTORE_MAX_FILE_BYTES = 10 * 1024 * 1024 * 1024;
 
-const importTmpDir = path.join(os.tmpdir(), 'fiix-csv-import');
+const importTmpDir = path.join(os.tmpdir(), 'manvik-csv-import');
 
 const importStorage = multer.diskStorage({
   destination: (_req, _file, cb) => {
@@ -126,7 +126,7 @@ function uploadImportFields(req: Request, res: Response, next: express.NextFunct
   });
 }
 
-// Subida de respaldos para restaurar (fiix_*.sql.gz + uploads_*.tar.gz):
+// Subida de respaldos para restaurar (manvik_*.sql.gz + uploads_*.tar.gz):
 // límite propio de 10 GB porque los tar de fotos de producción superan 500 MB.
 const restoreUpload = multer({
   storage: importStorage,
@@ -437,7 +437,7 @@ router.get('/backup/progress', verifyDevPassword, (_req: Request, res: Response)
   res.json(getBackupProgress());
 });
 
-// Lista respaldos recientes en BACKUP_DIR (fiix_*.sql.gz).
+// Lista respaldos recientes en BACKUP_DIR (manvik_*.sql.gz).
 router.get('/backups', verifyDevPassword, async (_req: Request, res: Response): Promise<void> => {
   try {
     const backups = listBackups();
@@ -449,12 +449,12 @@ router.get('/backups', verifyDevPassword, async (_req: Request, res: Response): 
   }
 });
 
-// Restaura un fiix_*.sql.gz (+ uploads opcional). Destructivo: requiere confirmación en el cliente.
+// Restaura un manvik_*.sql.gz (+ uploads opcional). Destructivo: requiere confirmación en el cliente.
 router.post('/restore', verifyDevPassword, async (req: Request, res: Response): Promise<void> => {
   try {
     const { file, restoreUploads = true, confirm } = req.body || {};
     if (!file || typeof file !== 'string') {
-      res.status(400).json({ success: false, message: 'Indica el archivo a restaurar (file: fiix_….sql.gz).' });
+      res.status(400).json({ success: false, message: 'Indica el archivo a restaurar (file: manvik_….sql.gz).' });
       return;
     }
     if (confirm !== 'RESTAURAR' && confirm !== true) {
@@ -488,7 +488,7 @@ router.post('/restore', verifyDevPassword, async (req: Request, res: Response): 
   }
 });
 
-// Descarga un archivo de respaldo (fiix_*.sql.gz o uploads_*.tar.gz) desde BACKUP_DIR.
+// Descarga un archivo de respaldo (manvik_*.sql.gz o uploads_*.tar.gz) desde BACKUP_DIR.
 // Vía contraseña maestra en header (para clientes HTTP que puedan enviar x-dev-password).
 router.get('/backups/download/:file', verifyDevPassword, (req: Request, res: Response): void => {
   const base = path.basename(String(req.params.file || ''));
@@ -567,7 +567,7 @@ router.get('/backups/download-native/:file', async (req: Request, res: Response)
   });
 });
 
-// Restaura desde un archivo subido (fiix_*.sql.gz + opcional uploads_*.tar.gz).
+// Restaura desde un archivo subido (manvik_*.sql.gz + opcional uploads_*.tar.gz).
 // Destructivo: requiere confirmación explícita. Para migrar entre entornos.
 router.post(
   '/restore-upload',
@@ -593,22 +593,22 @@ router.post(
       if (!sqlFile) {
         res.status(400).json({
           success: false,
-          message: 'Selecciona el archivo de respaldo fiix_….sql.gz para restaurar.',
+          message: 'Selecciona el archivo de respaldo manvik_….sql.gz para restaurar.',
         });
         return;
       }
 
       let base = path.basename(sqlFile.originalname || '');
       base = base.replace(/[^a-zA-Z0-9._-]/g, '_');
-      if (!/^fiix_\d{8}_\d{4}\.sql\.gz$/.test(base)) {
+      if (!DB_DUMP_FILE.test(base)) {
         res.status(400).json({
           success: false,
-          message: 'El respaldo debe llamarse fiix_AAAAMMDD_HHMM.sql.gz (como lo genera la app).',
+          message: 'El respaldo debe llamarse manvik_AAAAMMDD_HHMM.sql.gz (como lo genera la app).',
         });
         return;
       }
 
-      const stamp = base.replace(/^fiix_/, '').replace(/\.sql\.gz$/, '');
+      const stamp = backupStamp(base);
       fs.mkdirSync(BACKUP_DIR, { recursive: true });
       fs.copyFileSync(sqlFile.path, path.join(BACKUP_DIR, base));
       let uploadsStaged = false;
@@ -671,7 +671,7 @@ router.post('/delete', verifyDevPassword, async (req: Request, res: Response) =>
     await prisma.user.create({
       data: {
         name: 'Administrador',
-        email: 'admin@fiix.com',
+        email: 'admin@manvik.local',
         password_hash: defaultPassword,
         role: 'ADMINISTRADOR',
         is_active: true,

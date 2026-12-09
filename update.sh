@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Actualización y Despliegue con Docker Compose
+# Manvik — Actualización y Despliegue con Docker Compose
 # ============================================================
 # Actualiza el código desde Git, retira procesos PM2 legados si existían,
 # respalda la base de datos, guarda la imagen en uso como «previous»,
@@ -23,7 +23,7 @@ info() { echo "  --> $*"; }
 warn() { echo "  [AVISO] $*" >&2; }
 die()  { echo "  [ERROR] $*" >&2; exit 1; }
 
-echo "=== Actualización GTZ CMMS (Docker Compose) ==="
+echo "=== Actualización Manvik (Docker Compose) ==="
 echo "Directorio: ${APP_DIR}"
 echo
 
@@ -63,10 +63,10 @@ ok "Docker y Docker Compose listos (${COMPOSE_CMD})"
 
 # --- 2. Transición: Retirar procesos PM2 heredados para evitar colisión en puerto 3000 ---
 if command -v pm2 >/dev/null 2>&1; then
-  if pm2 describe fiix-backend >/dev/null 2>&1 || pm2 describe fiix-frontend >/dev/null 2>&1; then
+  if pm2 describe manvik-backend >/dev/null 2>&1 || pm2 describe manvik-frontend >/dev/null 2>&1; then
     info "Detectado proceso PM2 heredado. Deteniendo y eliminando para liberar el puerto 3000..."
-    pm2 delete fiix-backend >/dev/null 2>&1 || true
-    pm2 delete fiix-frontend >/dev/null 2>&1 || true
+    pm2 delete manvik-backend >/dev/null 2>&1 || true
+    pm2 delete manvik-frontend >/dev/null 2>&1 || true
     pm2 save >/dev/null 2>&1 || true
     ok "Procesos PM2 eliminados con éxito. El servicio ahora corre 100% en Docker."
   fi
@@ -143,6 +143,37 @@ mkdir -p "${APP_DIR}/.deploy"
 PRE_BACKUP="-"
 HAS_PREVIOUS=0
 APP_CID="$(${COMPOSE_CMD} ps -q app 2>/dev/null || true)"
+
+# Instalaciones anteriores: fija en .env la base de datos y la contraseña que YA usa el
+# contenedor «db» (antes iban escritas en docker-compose.yml). Así, al cambiar los valores por
+# omisión, la app sigue apuntando a la misma base con todos sus datos. No toca lo ya definido.
+# shellcheck source=scripts/lib-db.sh
+source "${APP_DIR}/scripts/lib-db.sh"
+DB_CID="$(${COMPOSE_CMD} ps -q db 2>/dev/null || true)"
+if [ -n "$DB_CID" ] && [ -f "${APP_DIR}/.env" ]; then
+  DB_ENV="$(${DOCKER_CMD} inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$DB_CID" 2>/dev/null || true)"
+  RUNNING_DB_NAME="$(printf '%s\n' "$DB_ENV" | sed -n 's/^POSTGRES_DB=//p' | head -n1)"
+  RUNNING_DB_PASS="$(printf '%s\n' "$DB_ENV" | sed -n 's/^POSTGRES_PASSWORD=//p' | head -n1)"
+  if [ -n "$RUNNING_DB_NAME" ] && ! grep -qE '^DB_NAME=' "${APP_DIR}/.env"; then
+    printf '\n# Base de datos en uso (fijada por update.sh; no cambiar sin migrar la base).\nDB_NAME=%s\n' "$RUNNING_DB_NAME" >> "${APP_DIR}/.env"
+    ok "Base de datos en uso fijada en .env: DB_NAME=${RUNNING_DB_NAME}"
+  fi
+  if [ -n "$RUNNING_DB_PASS" ] && [ -z "$(app_env_value DB_PASSWORD)" ]; then
+    sed -i '/^DB_PASSWORD=/d' "${APP_DIR}/.env"
+    printf '\nDB_PASSWORD=%s\n' "$RUNNING_DB_PASS" >> "${APP_DIR}/.env"
+    ok "Contraseña de la base en uso fijada en .env (DB_PASSWORD)"
+  fi
+fi
+# Repositorio para el aviso de «versión nueva»: el mismo del que se actualiza este servidor.
+if [ -f "${APP_DIR}/.env" ] && ! grep -qE '^GITHUB_REPO=' "${APP_DIR}/.env"; then
+  ORIGIN_URL="$(git -C "${APP_DIR}" remote get-url origin 2>/dev/null || true)"
+  ORIGIN_REPO="$(printf '%s' "$ORIGIN_URL" | sed -E 's#^.*github\.com[:/]+##; s#\.git$##')"
+  if printf '%s' "$ORIGIN_REPO" | grep -qE '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; then
+    printf '\nGITHUB_REPO=%s\n' "$ORIGIN_REPO" >> "${APP_DIR}/.env"
+    ok "Repositorio para avisos de versión: ${ORIGIN_REPO}"
+  fi
+fi
+
 if [ -n "$APP_CID" ]; then
   echo ">>> Respaldando la base de datos antes de actualizar..."
   if BACKUP_OUT="$(bash "${APP_DIR}/scripts/backup.sh" 2>&1)"; then

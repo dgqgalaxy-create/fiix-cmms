@@ -41,7 +41,7 @@ export const RequestersTable = ({ requesters, onEdit, onDelete, emptyMessage = '
   return (
     <>
       <DataTable
-        storageKey="fiix-personal-requesters"
+        storageKey="manvik-personal-requesters"
         rows={sortedRequesters}
         rowKey={(requester) => requester.id}
         sortBy={sortField}

@@ -36,7 +36,7 @@ interface PortalDraft {
 }
 
 const PUBLIC_API = `${BACKEND_URL}/api/public`;
-const DRAFT_KEY = 'fiix-request-portal-draft';
+const DRAFT_KEY = 'manvik-request-portal-draft';
 
 const emptyDraft = (): PortalDraft => ({
   title: '',
@@ -460,7 +460,7 @@ export const RequestPortal = () => {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <img src="/icono_app.jpg" alt="Logo" className="mx-auto mb-4 h-14 w-14 rounded-xl object-cover" />
+          <img src="/brand/manvik-app-192.png" alt="Manvik" className="mx-auto mb-4 h-14 w-14 rounded-xl object-cover" />
           <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Portal de solicitudes desactivado</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             Por el momento no se reciben solicitudes por este medio. Contacta al área de mantenimiento.
@@ -475,7 +475,7 @@ export const RequestPortal = () => {
       <header className="bg-slate-900 text-white p-4 shadow-md sticky top-0 z-10">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/icono_app.jpg" alt="Logo" className="w-10 h-10 rounded-lg object-cover" />
+            <img src="/brand/manvik-app-192.png" alt="Manvik" className="w-10 h-10 rounded-lg object-cover" />
             <div>
               <h1 className="font-bold text-lg leading-tight">Portal de Mantenimiento</h1>
               <p className="text-xs text-slate-400">Reporte de Fallas</p>

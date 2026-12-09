@@ -11,7 +11,7 @@ import { ManageZonesDrawer } from '../components/ManageZonesDrawer';
 import { QRDisplayModal } from '../components/common/QRDisplayModal';
 import { QRScannerModal } from '../components/common/QRScannerModal';
 import { BulkQRPrintModal } from '../components/common/BulkQRPrintModal';
-import { formatAssetQr } from '../utils/fiixQr';
+import { formatAssetQr, QR_PREFIX_PATTERN } from '../utils/cmmsQr';
 import { getAssetsPage, getAssetById, createAsset, deleteAsset, updateAsset } from '../api/assets';
 import { getAssetCategories, type AssetCategory } from '../api/categories';
 import type { Asset } from '../api/assets';
@@ -227,7 +227,7 @@ export const AssetsPage = () => {
   const assetsFilterKey = `${debouncedSearch}|${filterZoneId}|${filterSectionId}|${filterCritical}|${filterCategoryId}|${showObsolete}`;
 
   const handleScan = async (scanned: string) => {
-    const scannedId = scanned.replace(/^(?:GTZ|FIIX)-(ASSET|ITEM|LOCATION):/i, '').trim();
+    const scannedId = scanned.replace(QR_PREFIX_PATTERN, '').trim();
     const local = assets.find((a) => a.id === scannedId || a.internal_code === scannedId);
     if (local) {
       setDetailAsset(local);
@@ -530,7 +530,7 @@ export const AssetsPage = () => {
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
-            columnsStorageKey={`fiix_assets_columns_v1_${user?.userId ?? user?.id ?? 'anon'}`}
+            columnsStorageKey={`manvik_assets_columns_v1_${user?.userId ?? user?.id ?? 'anon'}`}
           />
         </FilterScopeFrame>
       )}

@@ -932,7 +932,7 @@ export const DeveloperOptions = () => {
   /** Restaura desde un archivo de respaldo subido (migración entre entornos). */
   const handleUploadRestore = async () => {
     if (!uploadBackupFile) {
-      setUploadRestoreError('Selecciona el archivo fiix_….sql.gz del respaldo.');
+      setUploadRestoreError('Selecciona el archivo manvik_….sql.gz del respaldo.');
       return;
     }
     if (uploadRestoreConfirm !== 'RESTAURAR') {
@@ -943,7 +943,7 @@ export const DeveloperOptions = () => {
     setUploadRestorePct(0);
     setError(null);
     setUploadRestoreError(null);
-    localStorage.setItem('fiix_restoring', '1');
+    localStorage.setItem('manvik_restoring', '1');
     try {
       const form = new FormData();
       form.append('backupFile', uploadBackupFile);
@@ -981,7 +981,7 @@ export const DeveloperOptions = () => {
       setUploadRestoreError(failMsg);
       setError(failMsg);
     } finally {
-      localStorage.removeItem('fiix_restoring');
+      localStorage.removeItem('manvik_restoring');
       setIsUploadRestoring(false);
       setUploadRestorePct(null);
     }
@@ -1006,7 +1006,7 @@ export const DeveloperOptions = () => {
     setIsRestoring(true);
     setError(null);
     setRestoreModalError(null);
-    localStorage.setItem('fiix_restoring', '1');
+    localStorage.setItem('manvik_restoring', '1');
     try {
       const res = await axios.post(
         '/dev/restore',
@@ -1035,7 +1035,7 @@ export const DeveloperOptions = () => {
       setRestoreModalError(failMsg);
       setError(failMsg);
     } finally {
-      localStorage.removeItem('fiix_restoring');
+      localStorage.removeItem('manvik_restoring');
       setIsRestoring(false);
     }
   };
@@ -1220,19 +1220,19 @@ export const DeveloperOptions = () => {
         const serverDetail = (err.response?.data as { error?: string } | undefined)?.error;
         if (status === 413) {
           detail =
-            'El servidor rechazó el zip (413 Payload Too Large). En Ubuntu: sudo cp ~/fiix-cmms/deploy/nginx-fiix.conf /etc/nginx/sites-available/fiix && sudo nginx -t && sudo systemctl reload nginx (client_max_body_size 1100M). O entra por http://HOST:3000 sin nginx.';
+            'El servidor rechazó el zip (413 Payload Too Large). En Ubuntu: (desde la carpeta de la app) sudo cp deploy/nginx-manvik.conf /etc/nginx/sites-available/manvik && sudo nginx -t && sudo systemctl reload nginx (client_max_body_size 1100M). O entra por http://HOST:3000 sin nginx.';
         } else if (status === 408) {
           detail =
-            'Timeout 408 (nginx cortó la subida: client_body_timeout). Por Tailscale el zip va lento. En Ubuntu: sudo cp ~/fiix-cmms/deploy/nginx-fiix.conf /etc/nginx/sites-available/fiix && sudo nginx -t && sudo systemctl reload nginx (debe verse client_body_timeout 120m). Mejor: http://HOST:3000 o SCP/rsync a data/ (ver tip abajo).';
+            'Timeout 408 (nginx cortó la subida: client_body_timeout). Por Tailscale el zip va lento. En Ubuntu: (desde la carpeta de la app) sudo cp deploy/nginx-manvik.conf /etc/nginx/sites-available/manvik && sudo nginx -t && sudo systemctl reload nginx (debe verse client_body_timeout 120m). Mejor: http://HOST:3000 o SCP/rsync a data/ (ver tip abajo).';
         } else if (!err.response && (err.code === 'ECONNABORTED' || /timeout/i.test(err.message))) {
           detail =
             'Se agotó el tiempo de espera al subir/procesar (cliente o Tailscale). Reintenta por http://HOST:3000, o SCP las fotos a data/ e importa solo los CSV.';
         } else if (!err.response && /network error/i.test(err.message)) {
           detail =
-            'Network Error al subir el zip (nginx/proxy o Tailscale cortó el body grande). En Ubuntu: sudo grep client_max_body /etc/nginx/sites-available/fiix ; si falta o es <1100M, sudo cp ~/fiix-cmms/deploy/nginx-fiix.conf /etc/nginx/sites-available/fiix && sudo nginx -t && sudo systemctl reload nginx. O usa http://HOST:3000.';
+            'Network Error al subir el zip (nginx/proxy o Tailscale cortó el body grande). En Ubuntu: sudo grep client_max_body /etc/nginx/sites-available/manvik ; si falta o es <1100M, (desde la carpeta de la app) sudo cp deploy/nginx-manvik.conf /etc/nginx/sites-available/manvik && sudo nginx -t && sudo systemctl reload nginx. O usa http://HOST:3000.';
         } else if (typeof serverMsg === 'string' && /unexpected field/i.test(serverMsg)) {
           detail =
-            'El servidor rechazó un campo de archivo (Unexpected field). En Ubuntu: cd ~/fiix-cmms && git pull && ./update.sh ; luego abre /api/health y confirma "version":"1.30.7" o superior.';
+            'El servidor rechazó un campo de archivo (Unexpected field). En Ubuntu: en la carpeta de la app: git pull && ./update.sh ; luego abre /api/health y confirma "version":"1.30.7" o superior.';
         } else {
           // Mostrar también el detalle técnico que devuelve el servidor (si lo hay).
           detail = [serverMsg, serverDetail].filter(Boolean).join(' — ') || err.message;
@@ -2345,7 +2345,7 @@ export const DeveloperOptions = () => {
                 <Bot size={22} />
               </div>
               <div>
-                <h3 className="font-black text-slate-900 dark:text-white">Asistente GTZ AI</h3>
+                <h3 className="font-black text-slate-900 dark:text-white">Asistente Manvik AI</h3>
                 <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
                   Chat de solo lectura con acceso a órdenes, inventario, activos y turnos. La clave se configura únicamente en el servidor.
                 </p>
@@ -2894,7 +2894,7 @@ export const DeveloperOptions = () => {
                 <span>
                   <span className="block text-sm font-black text-slate-800 dark:text-white">Descartar cola offline</span>
                   <span className="text-xs text-slate-500">
-                    Vacía IndexedDB (fiix-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.
+                    Vacía IndexedDB (manvik-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.
                   </span>
                 </span>
               </button>
@@ -3088,7 +3088,7 @@ export const DeveloperOptions = () => {
             </div>
             <p className="text-slate-600 dark:text-slate-400 mb-4 text-sm">
               Esto <strong>borra los datos actuales</strong> y los reemplaza con el dump seleccionado
-              (<code className="mx-1 text-xs">fiix_*.sql.gz</code>
+              (<code className="mx-1 text-xs">manvik_*.sql.gz</code>
               (y opcionalmente <code className="text-xs">uploads_*.tar.gz</code>). Si falla, verás el error aquí y
               no se cerrará la sesión.
             </p>
@@ -3114,7 +3114,7 @@ export const DeveloperOptions = () => {
             </div>
             {serverBackups.length === 0 ? (
               <p className="mb-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                No hay respaldos <code>fiix_*.sql.gz</code> en la carpeta del servidor. Crea uno primero.
+                No hay respaldos <code>manvik_*.sql.gz</code> en la carpeta del servidor. Crea uno primero.
               </p>
             ) : (
               <label className="mb-4 block">

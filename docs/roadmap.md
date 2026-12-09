@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.137.0 (9 de diciembre de 2026) — Estable
+
+- Nueva marca **Manvik** (nombre, logo de engrane con M, íconos de la app y del navegador). Se retira el nombre interno anterior de código, scripts y documentos sin perder datos: la base en uso queda fijada en `.env`, los respaldos anteriores se siguen leyendo y los celulares migran solos su cola sin conexión.
+
+[Detalle de la versión](releases/v1.137.0.md).
+
 ### Novedades en v1.136.0 (9 de diciembre de 2026) — Estable
 
 - Corrección: al reimportar desde Google Sheets el stock se quedaba en el valor de la primera importación y podían duplicarse movimientos antiguos sin ID. Ahora los movimientos se sincronizan por Inventory ID (crear, corregir, vincular, quitar) y el stock = suma de movimientos.
@@ -167,7 +173,7 @@ Este documento contiene la lista de módulos y características pendientes de de
 - **Nuevo:** Activos — columnas opcionales adicionales: N° serie, Descripción, Modelo, Tipo, Crítico, Obsoleto, Precio, Costo de refacciones, OTs totales/abiertas, Paros, Última OT, Planes MP y Próximo MP (con estadísticas agregadas desde el backend).
 - **Mejora:** Activos — la columna «Acciones» se sustituye por «Refacciones» (solo escritorio); las acciones quedan en el menú de clic derecho.
 - **Mejora:** SLA — al desactivar el SLA en Configuración se ocultan todos sus indicativos (badges «En riesgo / Vencido», cards y columna SLA del Inicio); las notificaciones ya se detenían solas.
-- **Corrección:** Docker — el seed de usuarios demo funciona (base nueva crea `admin@fiix.com`, `gestionador@fiix.com`, `tecnico@fiix.com`).
+- **Corrección:** Docker — el seed de usuarios demo funciona (base nueva crea `admin@manvik.local`, `gestionador@manvik.local`, `tecnico@manvik.local`).
 
 ### Novedades en v1.56.50 (Import en bitácora)
 - **Nuevo:** Resultado de import CSV/Sheets se guarda en Bitácora de auditoría (`IMPORT_SHEETS` / `IMPORT_CSV`) con detalle expandible.
@@ -225,7 +231,7 @@ Este documento contiene la lista de módulos y características pendientes de de
 | **Items** (`1448500833`) | **SÍ** | `Items - Items.csv` | Headers idénticos (~2482 filas) |
 | **Users** (`1571243379`) | **SÍ** | `Items - Users.csv` | Headers idénticos |
 | **Inventory** (`1882570459`) | **SÍ** | `Items - Inventory.csv` | Headers idénticos (~4127 filas) |
-| Menu / Shift Schedule / Print / Buscar | No | — | Auxiliares del spreadsheet Fiix |
+| Menu / Shift Schedule / Print / Buscar | No | — | Auxiliares del spreadsheet de AppSheet |
 
 **Resumen — 7 fuentes para el import (orden de proceso):**  
 Categories → Location → Vendors → Items → Users → Inventory → **Formulario Solicitudes**.
@@ -432,7 +438,7 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 - **Corrección:** Con «Alertas por Telegram» desactivadas no se envían SLA/checklist/OT; el `.env` solo respalda el healthcheck si la BD está caída.
 
 ### Novedades en v1.46.2 (login sin pista permanente)
-- **Cambio:** El login ya no muestra siempre `admin@fiix.com` / `password123`. Esas credenciales solo aparecen en el aviso ámbar tras vaciar la BD.
+- **Cambio:** El login ya no muestra siempre `admin@manvik.local` / `password123`. Esas credenciales solo aparecen en el aviso ámbar tras vaciar la BD.
 
 ### Novedades Anteriores (v1.46.1 - Sheets públicos temporales)
 - **Cambio:** Import Google Sheets sin cuenta de servicio: descarga CSV público. Ambos spreadsheets deben estar en «Cualquier persona con el enlace → Lector».
@@ -451,7 +457,7 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 
 ### Novedades Anteriores (v1.45.0 - marca GTZ + bip QR)
 - **Cambio:** Nombre visible del producto **GTZ CMMS** (PWA, títulos, Telegram/email, install/update).
-- **Cambio:** QR nuevos `GTZ-ASSET` / `GTZ-ITEM` / `GTZ-LOCATION`; se siguen leyendo etiquetas `FIIX-*`.
+- **Cambio:** QR nuevos `GTZ-ASSET` / `GTZ-ITEM` / `GTZ-LOCATION`; se siguen leyendo las etiquetas anteriores.
 - **Nuevo:** Bip corto al escanear un QR.
 
 ### Novedades Anteriores (v1.44.14 - Import CSV — timeouts nginx/axios 120m)
@@ -480,7 +486,7 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 ### Novedades en v1.44.2 (Fotos Activos + Editar en detalle)
 - **Nuevo:** Zip `Items_Images` — ítems ACTIVOS copian foto a `uploads/assets/` y actualizan el activo.
 - **Nuevo:** Botón **Editar** en el detalle del activo (pestaña Información).
-- **Confirmado:** Generador MTTO intacto; import no usa Item ID Fiix como `internal_code`.
+- **Confirmado:** Generador MTTO intacto; import no usa Item ID del inventario como `internal_code`.
 
 ### Novedades en v1.44.1 (Activos desde inventario ACTIVOS)
 - **Nuevo:** En la importación CSV maestra, tras Items, los ítems con categoría **ACTIVOS** se crean/actualizan en el módulo Activos (sin borrar el ítem de inventario). Ubicación `LINEA N ACTIVOS` → zona `LN`; `TAPANCO` → `TAPANCO`; sección no se inventa.
@@ -568,7 +574,7 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 - **Nuevo:** Campo **Sección** (A–E) en activos cuya zona es exactamente L1–L5. Obligatorio al crear/editar en esas líneas; oculto y nulo en el resto. Visible en detalle/listado; filtro por sección al filtrar una zona Lx.
 
 ### Novedades en v1.35.2 (fechas CSV inventario)
-- **Corrección:** Importación CSV de movimientos/OT interpreta fechas Fiix como **día/mes/año** (no mm/dd US) y las muestra en locale México.
+- **Corrección:** Importación CSV de movimientos/OT interpreta fechas del CSV como **día/mes/año** (no mm/dd US) y las muestra en locale México.
 
 ### Novedades en v1.34.2 (movimientos OC + PDF vertical)
 - **Corrección:** Movimientos de recepción de OC con **fecha = instante de recepción** (válido si el material llega antes de lo pactado). El listado de movimientos ya no corta a 1000. PDF de OC en **vertical**.
@@ -631,8 +637,8 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 ### Novedades Anteriores (v1.30.2 - Inventario visible tras importación)
 - **Corrección:** Tras importar CSV, los repuestos no se veían porque fallaba `/inventory/transactions` por columnas faltantes (`work_order_id`, `unit_cost`). Migración aplicada; la UI carga repuestos aunque un catálogo falle.
 
-### Novedades Anteriores (v1.29.1 - carpeta Items_Images del export Fiix)
-- **Cambio:** La importación de fotos de repuestos usa `data/Items_Images/` (casing exacto). Los archivos del export Fiix son `{Item ID}.Image.{HHMMSS}.{ext}` (p. ej. `MTTO-0001.Image.163526.png`); el emparejamiento se hace sobre los archivos reales de esa carpeta → `internal_code` / columna Item ID.
+### Novedades Anteriores (v1.29.1 - carpeta Items_Images del export de AppSheet)
+- **Cambio:** La importación de fotos de repuestos usa `data/Items_Images/` (casing exacto). Los archivos del export de AppSheet son `{Item ID}.Image.{HHMMSS}.{ext}` (p. ej. `MTTO-0001.Image.163526.png`); el emparejamiento se hace sobre los archivos reales de esa carpeta → `internal_code` / columna Item ID.
 
 ### Novedades en v1.29.0 (fotos de repuestos al importar CSV)
 - **Nuevo:** Al importar CSV (casilla «También asignar fotos…») se copian fotos de repuestos a `uploads/inventory/` y se actualiza `image_url` (carpeta actualizada en 1.29.1 a `data/Items_Images/`).
@@ -653,18 +659,18 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 - **Mejora:** Tras vaciar la BD o restaurar un respaldo en Opciones de Desarrollador se cierra la sesión y el login muestra un aviso claro (credenciales del admin recreado tras wipe).
 
 ### Novedades Anteriores (v1.28.0 - restore, contraseña obligatoria, offline claro)
-- **Nuevo:** Restaurar respaldo del servidor (`fiix_*.sql.gz` + uploads opcional) desde Opciones de Desarrollador o `scripts/restore.sh`; confirmación fuerte «RESTAURAR».
+- **Nuevo:** Restaurar respaldo del servidor (`manvik_*.sql.gz` + uploads opcional) desde Opciones de Desarrollador o `scripts/restore.sh`; confirmación fuerte «RESTAURAR».
 - **Nuevo:** Tras seed/CSV con contraseña temporal, el login obliga a cambiarla (`must_change_password`) antes de usar la app.
 - **Mejora:** Banner offline: éxito verde «Sincronización completa (N)», fallos parciales con motivo (401/409/red) y Reintentar/Descartar.
 
 ### Novedades Anteriores (v1.27.0 - nginx puerto 80 + healthcheck Telegram)
-- **Nuevo:** Reverse proxy nginx opcional (`deploy/nginx-fiix.conf`): `http://lpet-cmms` (puerto 80) → Express/PM2 en `:3000`, con cabeceras WebSocket para Socket.IO. `install.sh` puede instalarlo; `update.sh` no lo toca.
+- **Nuevo:** Reverse proxy nginx opcional (`deploy/nginx-manvik.conf`): `http://lpet-cmms` (puerto 80) → Express/PM2 en `:3000`, con cabeceras WebSocket para Socket.IO. `install.sh` puede instalarlo; `update.sh` no lo toca.
 - **Nuevo:** Vigilancia de salud: `scripts/healthcheck.sh` (cron cada 5 min) comprueba API y Postgres y avisa por Telegram al caer (debounce + recordatorio cada 6 h). El backend también hace ping a la BD cada 5 min.
 - **Mejora:** `/api/health` incluye `db: "ok"|"error"`; el frontend trata puerto 80/443 como mismo origen detrás de nginx.
 - **Docs:** README (nginx manual + healthcheck), manual y roadmap alineados. Telegram debe estar configurado para que las alertas lleguen.
 
 ### Novedades Anteriores (v1.26.5 - Respaldos multiplataforma)
-- **Fix Windows:** el respaldo desde Opciones de Desarrollador ya no usa `/bin/bash` (ENOENT en Windows); ejecuta `pg_dump` y `tar` de forma nativa, busca `pg_dump` en PATH y en rutas típicas de PostgreSQL, y guarda en `%USERPROFILE%\fiix-backups` por defecto.
+- **Fix Windows:** el respaldo desde Opciones de Desarrollador ya no usa `/bin/bash` (ENOENT en Windows); ejecuta `pg_dump` y `tar` de forma nativa, busca `pg_dump` en PATH y en rutas típicas de PostgreSQL, y guarda en `%USERPROFILE%\manvik-backups` por defecto.
 
 ### Novedades Anteriores (v1.26.4 - PWA build / deploy)
 - **Fix deploy:** Workbox rechazaba el precache del bundle JS (~2.5 MB > límite 2 MiB) y fallaba `npm run build:app` en Actions; `maximumFileSizeToCacheInBytes` subido a 5 MiB.
@@ -673,14 +679,14 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 - **Fix crítico offline:** ya no se encolan fallos de red estando online; se quitaron interceptores globales de axios que re-encolaban al sincronizar. Sync en segundo plano con auth actual, descarta 4xx y entradas tras 5 reintentos; GET nunca se encola. Botón «Descartar» en el aviso y en Opciones de Desarrollador.
 
 ### Novedades Anteriores (v1.26.2 - update.sh alineado con same-origin)
-- **Fix crítico deploy:** `update.sh` ahora ejecuta `npm run build:app`, reinicia solo `fiix-backend`, elimina `fiix-frontend` si existía, y smoke-testea `:3000` (API + SPA). Queda alineado con `install.sh` / v1.26.0+.
+- **Fix crítico deploy:** `update.sh` ahora ejecuta `npm run build:app`, reinicia solo `manvik-backend`, elimina `manvik-frontend` si existía, y smoke-testea `:3000` (API + SPA). Queda alineado con `install.sh` / v1.26.0+.
 
 ### Novedades Anteriores (v1.26.1 - Deploy self-hosted resiliente a nvm)
 - **Corrección:** `update.sh` carga nvm desde varias rutas (`$NVM_DIR`, `$HOME/.nvm`, `/home/usuario/.nvm`) o continúa si `node`/`npm` ya están en el PATH; solo falla si faltan herramientas tras todos los intentos.
 - **Corrección:** El workflow de GitHub Actions hace `git pull` antes de `./update.sh` para evitar el chicken-egg cuando el script antiguo fallaba antes del pull.
 
 ### Novedades Anteriores (v1.26.0 - Producción de un solo puerto, offline real, respaldos y contraseña maestra editable)
-- **Nuevo:** Servidor de producción de un solo proceso: el backend Express sirve la API y el frontend ya compilado (`frontend/dist`) en el mismo puerto `:3000`. `install.sh`/`update.sh` compilan el frontend y solo administran `fiix-backend` en PM2.
+- **Nuevo:** Servidor de producción de un solo proceso: el backend Express sirve la API y el frontend ya compilado (`frontend/dist`) en el mismo puerto `:3000`. `install.sh`/`update.sh` compilan el frontend y solo administran `manvik-backend` en PM2.
 - **Nuevo:** Offline real para técnicos: aceptar/pausar/finalizar/reanudar una orden de trabajo funciona sin conexión (se guarda localmente y se sincroniza al volver la señal); si hay fotos pendientes y no hay conexión, se guarda el estado/notas y se avisa que las imágenes deben subirse después.
 - **Nuevo:** Aviso de conexión con el número de peticiones pendientes de sincronizar, visible en toda la app.
 - **Nuevo:** Respaldo automático diario (2:15 AM) de base de datos + `uploads/` con retención de 14 días, más un botón de respaldo manual en Opciones de Desarrollador.
@@ -703,7 +709,7 @@ Categories → Location → Vendors → Items → Users → Inventory → **Form
 - **Mejora:** `allowedHosts` incluye `.ts.net` para entrar por MagicDNS de Tailscale, además de `lpet-cmms`.
 
 ### Novedades Anteriores (v1.25.3 - QR de ubicación abre el detalle)
-- **Corrección:** escanear una ubicación (código interno como `E2-0` o `FIIX-LOCATION:…`) abre el detalle con los repuestos asociados; el enlace profundo espera a que cargue el catálogo.
+- **Corrección:** escanear una ubicación (código interno como `E2-0` o una etiqueta con prefijo) abre el detalle con los repuestos asociados; el enlace profundo espera a que cargue el catálogo.
 
 ### Novedades Anteriores (v1.25.2 - QR en celular por HTTP)
 - **Causa:** en `http://IP` el navegador bloquea la cámara en vivo (solo HTTPS/localhost).

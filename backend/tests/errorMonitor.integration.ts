@@ -1,5 +1,5 @@
 /**
- * Prueba de integración AISLADA del monitor de errores (base temporal fiix_cmms_test_errors):
+ * Prueba de integración AISLADA del monitor de errores (base temporal manvik_test_errors):
  *  A) Agrupación: el mismo error repetido es una fila con contador y usuarios afectados.
  *  B) Avisos: solo al aparecer o reaparecer, con tope por hora; el ruido del navegador se ignora.
  *  C) Captura en Express: excepción (con pila), 500 tras console.error (pila del console.error)
@@ -29,7 +29,7 @@ const alerts = () => prisma.appNotification.count({ where: { title: { contains: 
 
 async function main() {
   const url = process.env.DATABASE_URL ?? '';
-  assert.ok(url.includes('fiix_cmms_test_errors'), `Negado: DATABASE_URL no es de prueba (${url})`);
+  assert.ok(url.includes('manvik_test_errors'), `Negado: DATABASE_URL no es de prueba (${url})`);
   const admin = await prisma.user.create({
     data: { name: 'Admin Errores', email: 'admin@errores.test', password_hash: await bcrypt.hash('x', 4), role: 'ADMINISTRADOR' },
   });

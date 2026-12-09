@@ -1,5 +1,5 @@
 /**
- * Parse dates from Fiix / European CSV exports.
+ * Parse dates from AppSheet / European CSV exports.
  * Slash dates are day/month/year (e.g. 15/07/2026 = 15 July).
  * ISO (2026-07-15[T…]) is still accepted.
  *

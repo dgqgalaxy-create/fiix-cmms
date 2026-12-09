@@ -696,7 +696,7 @@ export const SettingsPage = () => {
         <p className="text-slate-500 dark:text-slate-300 mt-1">
           {appearanceOnly
             ? 'Ajusta la apariencia y preferencias de tu cuenta.'
-            : 'Administra las preferencias globales y la apariencia de GTZ CMMS.'}
+            : 'Administra las preferencias globales y la apariencia de Manvik.'}
         </p>
       </div>
 
@@ -1125,7 +1125,7 @@ export const SettingsPage = () => {
                 <div className="border-b border-slate-100 p-6 dark:border-slate-800">
                   <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Webhooks</h2>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    GTZ CMMS avisa a tu sistema cuando ocurre un evento. Cada envío se firma con
+                    Manvik avisa a tu sistema cuando ocurre un evento. Cada envío se firma con
                     <code className="mx-1 rounded bg-slate-100 px-1 dark:bg-slate-800">X-GTZ-Signature</code>
                     (HMAC-SHA256 del cuerpo con el secreto).
                   </p>

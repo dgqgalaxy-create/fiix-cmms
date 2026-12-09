@@ -1,5 +1,5 @@
 # ============================================================
-# GTZ CMMS — imagen Docker
+# Manvik — imagen Docker
 # Etapa 1: compila backend (tsc) y frontend (tsc -b + vite; los tipos son bloqueantes).
 # Etapa 2: runtime ligero con cliente PostgreSQL (respaldos) y tar/gzip.
 # ============================================================
@@ -47,9 +47,9 @@ COPY --from=build /app/backend/package.json /app/backend/package.json
 COPY --from=build /app/frontend/dist /app/frontend/dist
 
 # Entrypoint: sincroniza el esquema (db push) y arranca el servidor.
-COPY docker/entrypoint.sh /usr/local/bin/fiix-entrypoint.sh
-RUN chmod +x /usr/local/bin/fiix-entrypoint.sh
+COPY docker/entrypoint.sh /usr/local/bin/manvik-entrypoint.sh
+RUN chmod +x /usr/local/bin/manvik-entrypoint.sh
 
 WORKDIR /app/backend
 EXPOSE 3000
-ENTRYPOINT ["tini", "--", "/usr/local/bin/fiix-entrypoint.sh"]
+ENTRYPOINT ["tini", "--", "/usr/local/bin/manvik-entrypoint.sh"]

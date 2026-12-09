@@ -1,6 +1,6 @@
-# GTZ CMMS
+# Manvik
 
-**Versión actual: v1.136.0 · 9 de diciembre de 2026.** [Notas de la versión](docs/releases/v1.136.0.md). **Canal estable.**
+**Versión actual: v1.137.0 · 9 de diciembre de 2026.** [Notas de la versión](docs/releases/v1.137.0.md). **Canal estable.**
 
 **Versión estable: v1.66.0 · 29 de septiembre de 2026.** [Mejoras y alcance de la entrega](docs/releases/v1.66.0.md).
 
@@ -17,9 +17,9 @@ Sistema de Gestión de Mantenimiento (CMMS) self-hosted: órdenes de trabajo, ac
 ```bash
 # Requisitos: Docker + Docker Compose (en Ubuntu: sudo apt install docker.io docker-compose-v2)
 # Repo privado: configura una llave SSH de solo lectura en GitHub antes del clone
-# (o clona por HTTPS con un token: https://TOKEN@github.com/dgqgalaxy-create/fiix-cmms.git)
-git clone git@github.com:dgqgalaxy-create/fiix-cmms.git ~/fiix-cmms
-cd ~/fiix-cmms
+# (o clona por HTTPS con un token: https://TOKEN@github.com/dgqgalaxy-create/manvik.git)
+git clone git@github.com:dgqgalaxy-create/manvik.git ~/manvik
+cd ~/manvik
 
 # 1) Crea el archivo .env en la raíz del proyecto con tus claves (cambia los valores de ejemplo)
 #    Hay una plantilla comentada en .env.example → cp .env.example .env
@@ -45,7 +45,7 @@ sudo docker compose up -d --build
 # sudo usermod -aG docker $USER
 
 # Acceder: http://IP:3000
-# Usuarios de demo: admin@fiix.com / gestionador@fiix.com / tecnico@fiix.com (contraseña: password123)
+# Usuarios de demo: admin@manvik.local / gestionador@manvik.local / tecnico@manvik.local (contraseña: password123)
 # Para arrancar con los datos de otro servidor: Opciones de Desarrollador → Restaurar desde archivo
 ```
 
@@ -57,8 +57,8 @@ sudo docker compose up -d --build
 ### Instalación automatizada (Ubuntu / Debian)
 
 ```bash
-git clone git@github.com:dgqgalaxy-create/fiix-cmms.git ~/fiix-cmms
-cd ~/fiix-cmms
+git clone git@github.com:dgqgalaxy-create/manvik.git ~/manvik
+cd ~/manvik
 
 # Dar permisos y ejecutar instalador guiado
 chmod +x install.sh update.sh
@@ -75,9 +75,9 @@ chmod +x install.sh update.sh
 
 | Email | Contraseña | Rol |
 |---|---|---|
-| `admin@fiix.com` | `password123` | Administrador (cámbialo al entrar) |
-| `gestionador@fiix.com` | `password123` | Gestionador |
-| `tecnico@fiix.com` | `password123` | Técnico (órdenes de trabajo) |
+| `admin@manvik.local` | `password123` | Administrador (cámbialo al entrar) |
+| `gestionador@manvik.local` | `password123` | Gestionador |
+| `tecnico@manvik.local` | `password123` | Técnico (órdenes de trabajo) |
 
 ### Variables de entorno esenciales
 
@@ -176,12 +176,12 @@ Internet
   → Cloudflare  (DNS + TLS + WAF)
   → Cloudflare Tunnel  (cloudflared como servicio systemd en el servidor Ubuntu)
   → http://localhost:3000
-  → GTZ CMMS  (contenedor «app», Docker)
+  → Manvik  (contenedor «app», Docker)
   → PostgreSQL 17  (contenedor «db», volumen pgdata17)
 ```
 
 > `cloudflared` corre **nativo en el host** y es independiente del `docker-compose.yml`
-> de GTZ CMMS. El token/credenciales del túnel **no se guardan en este repositorio**.
+> de Manvik. El token/credenciales del túnel **no se guardan en este repositorio**.
 
 ### Pasos
 
@@ -265,7 +265,7 @@ Internet
 
 ```bash
 # Actualiza código y reconstruye la imagen
-cd ~/fiix-cmms
+cd ~/manvik
 git restore .          # descarta cambios locales en ARCHIVOS VERSIONADOS (evita conflictos con pull)
 git pull --ff-only origin main
 sudo docker compose up -d --build   # (sin sudo si tu usuario está en el grupo docker)
@@ -276,7 +276,7 @@ sudo docker compose up -d --build   # (sin sudo si tu usuario está en el grupo 
 **Si tras actualizar la app se reinicia en bucle o el login falla:** revisa `sudo docker compose logs app --tail 60`. Si ves «el esquema pendiente requiere cambios destructivos» seguido de una tabla, el arranque se detuvo a propósito para no perder datos. Solución segura: haz un respaldo y elimina esa tabla sobrante a mano:
 
 ```bash
-sudo docker compose exec db psql -U postgres -d fiix_cmms -c 'DROP TABLE IF EXISTS "NombreDeLaTabla" CASCADE;'
+sudo docker compose exec db psql -U postgres -d manvik -c 'DROP TABLE IF EXISTS "NombreDeLaTabla" CASCADE;'
 sudo docker compose restart app
 ```
 
@@ -304,14 +304,14 @@ sudo docker compose restart app
 También puedes ejecutar el script de actualización automatizado, que gestiona el pull de Git, reconstruye los contenedores en Docker y valida la salud de la API:
 
 ```bash
-cd ~/fiix-cmms
+cd ~/manvik
 ./update.sh
 ```
 
-**Si aparece `fatal: Cannot fast-forward to multiple branches`:** la configuración local de Git tiene más de una rama de seguimiento. En `~/fiix-cmms`, confirma que estás en `main`, fija su rama de seguimiento y vuelve a ejecutar:
+**Si aparece `fatal: Cannot fast-forward to multiple branches`:** la configuración local de Git tiene más de una rama de seguimiento. En `~/manvik`, confirma que estás en `main`, fija su rama de seguimiento y vuelve a ejecutar:
 
 ```bash
-cd ~/fiix-cmms
+cd ~/manvik
 git branch --show-current  # debe mostrar main
 git config --replace-all branch.main.merge refs/heads/main
 git pull --ff-only origin main
@@ -322,12 +322,12 @@ git pull --ff-only origin main
 
 Se generan automáticamente **todos los días a las 2:15 AM** (retención de 7 días).
 
-- **Docker:** quedan en el volumen `fiix-cmms_backups` (carpeta `/backups` del contenedor). Restaura desde la app: **Opciones de Desarrollador → Restaurar respaldo**; o usa **Descargar respaldos / Restaurar desde archivo** para migrar entre servidores.
-- **Ubuntu nativo:** quedan en `~/fiix-backups` (o `BACKUP_DIR`). Restaurar:
+- **Docker:** quedan en el volumen `<carpeta>_backups` (p. ej. `manvik_backups`) (carpeta `/backups` del contenedor). Restaura desde la app: **Opciones de Desarrollador → Restaurar respaldo**; o usa **Descargar respaldos / Restaurar desde archivo** para migrar entre servidores.
+- **Ubuntu nativo:** quedan en `~/manvik-backups` (o `BACKUP_DIR`). Restaurar:
 
 ```bash
 chmod +x scripts/restore.sh
-./scripts/restore.sh fiix_YYYYMMDD_HHMM.sql.gz
+./scripts/restore.sh manvik_AAAAMMDD_HHMM.sql.gz
 ```
 
 Ver guía completa: [`docs/backup-strategy.md`](docs/backup-strategy.md)

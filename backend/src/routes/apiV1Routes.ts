@@ -12,7 +12,7 @@ router.use(authenticateApiKey);
 /** GET /api/v1 — descripción de la API (para probar la llave). */
 router.get('/', (_req, res) => {
   res.json({
-    name: 'GTZ CMMS API',
+    name: 'Manvik API',
     version: '1',
     endpoints: [
       'GET /api/v1/work-orders?status=&limit=',

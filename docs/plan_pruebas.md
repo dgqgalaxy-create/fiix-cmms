@@ -1,7 +1,7 @@
-# Plan de pruebas — FIIX CMMS
+# Plan de pruebas — Manvik
 
 **Versión:** v1.34.0 · **Fecha:** 22 Jul 2026  
-**App:** FIIX CMMS (LPET)
+**App:** Manvik (LPET)
 
 **Prioridades:** **P0** bloqueante producción · **P1** importante · **P2** nice-to-have
 
@@ -80,10 +80,10 @@ Marca cada casilla al completar. Anota folio, código o captura si falla un **P0
 
 - [ ] **P0** Abrir `https://<host>/api/health` (o `:3000`) → `status: ok`, `db: ok`, `version` ≈ backend.
 - [ ] **P0** Abrir la UI (con nginx, sin forzar `:3000`) → login carga; no 502.
-- [ ] **P0** SSH: `pm2 status` → `fiix-backend` online; arranca con `node dist/index.js` (no nodemon / no `fiix-frontend` en :5173).
+- [ ] **P0** SSH: `pm2 status` → `manvik-backend` online; arranca con `node dist/index.js` (no nodemon / no `manvik-frontend` en :5173).
 - [ ] **P1** Crear OT en una pestaña y verla en otra sin F5 → Socket.IO OK.
 - [ ] **P1** (Opcional) `scripts/healthcheck.sh` o cron → sin error en log; Telegram solo si está configurado.
-- [ ] **P2** Carpeta de respaldos existe; último `fiix_*.sql.gz` no está vacío / `[VACÍO]`.
+- [ ] **P2** Carpeta de respaldos existe; último `manvik_*.sql.gz` no está vacío / `[VACÍO]`.
 
 ---
 
@@ -278,7 +278,7 @@ Marca cada casilla al completar. Anota folio, código o captura si falla un **P0
 > **Solo staging o con respaldo fresco.** Nunca vaciar ni restaurar producción sin confirmación explícita y backup previo.
 
 - [ ] **P1** Desbloquear Opciones de Desarrollador (master password); sesión ~5 min.
-- [ ] **P1** **Crear respaldo** → `fiix_*.sql.gz` no vacío (+ tar de uploads si aplica).
+- [ ] **P1** **Crear respaldo** → `manvik_*.sql.gz` no vacío (+ tar de uploads si aplica).
 - [ ] **P2** Listar respaldos; archivos `[VACÍO]` no restaurables.
 - [ ] **P1** (Staging) **Restaurar** escribiendo `RESTAURAR` → éxito cierra sesión; fallo muestra error **sin** cerrar sesión.
 - [ ] **P1** Import de 7 CSV juntos → datos coherentes; folios `FOL-####`; activos nuevos sin código → `MTTO-…`.
@@ -286,7 +286,7 @@ Marca cada casilla al completar. Anota folio, código o captura si falla un **P0
 - [ ] **P2** Zip + CSV solicitudes (junto a los 7 CSV) → Antes/Después por FOLIO.
 - [ ] **P2** Telegram token/chat ID en UI → prueba con OT nueva.
 - [ ] **P1** Descartar cola offline desde Dev.
-- [ ] **P0 (peligro)** Vaciar BD solo en lab: confirma `ELIMINAR` → login `admin@fiix.com` / `password123` + aviso.
+- [ ] **P0 (peligro)** Vaciar BD solo en lab: confirma `ELIMINAR` → login `admin@manvik.local` / `password123` + aviso.
 
 ---
 
@@ -295,7 +295,7 @@ Marca cada casilla al completar. Anota folio, código o captura si falla un **P0
 **Tiempo:** ~20–40 min · **Automático:** `scripts/smoke-hardening.sh` · **Checklist UI:** canvas *hardening-test-routine*
 
 ```bash
-BASE_URL=http://127.0.0.1:3000 EMAIL=admin@fiix.com PASS=password123 \
+BASE_URL=http://127.0.0.1:3000 EMAIL=admin@manvik.local PASS=password123 \
   bash ./scripts/smoke-hardening.sh
 ```
 

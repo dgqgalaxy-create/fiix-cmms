@@ -20,7 +20,7 @@ import { formatDateTime } from '../utils/dateUtils';
 import { QRScannerModal } from '../components/common/QRScannerModal';
 import { BulkQRPrintModal } from '../components/common/BulkQRPrintModal';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
-import { parseFiixQr, formatItemQr, formatLocationQr } from '../utils/fiixQr';
+import { parseCmmsQr, formatItemQr, formatLocationQr } from '../utils/cmmsQr';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { InfoTip } from '../components/common/InfoTip';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
@@ -143,12 +143,12 @@ export const InventoryPage = () => {
   const [bulkItemPrintOpen, setBulkItemPrintOpen] = useState(false);
   /** Vista de repuestos: tabla (por defecto) o tarjetas. Se recuerda en el navegador. */
   const [itemsView, setItemsView] = useState<'table' | 'cards'>(() => {
-    try { return localStorage.getItem('fiix-inventory-view') === 'cards' ? 'cards' : 'table'; }
+    try { return localStorage.getItem('manvik-inventory-view') === 'cards' ? 'cards' : 'table'; }
     catch { return 'table'; }
   });
   const changeItemsView = (mode: 'table' | 'cards') => {
     setItemsView(mode);
-    try { localStorage.setItem('fiix-inventory-view', mode); } catch { /* preferencia opcional */ }
+    try { localStorage.setItem('manvik-inventory-view', mode); } catch { /* preferencia opcional */ }
   };
   const [locationSearchTerm, setLocationSearchTerm] = useState('');
   const [locationSelectionMode, setLocationSelectionMode] = useState(false);
@@ -454,7 +454,7 @@ export const InventoryPage = () => {
       }
     }
 
-    // Código sin prefijo GTZ-*/FIIX-* (p. ej. E2-0): resolver ubicación o repuesto.
+    // Código sin prefijo de marca (p. ej. E2-0): resolver ubicación o repuesto.
     const scanCode = next.get('scan');
     if (scanCode && !isLoading) {
       next.delete('scan');
@@ -799,7 +799,7 @@ export const InventoryPage = () => {
   };
 
   const handleScan = async (scanned: string) => {
-    const parsed = parseFiixQr(scanned);
+    const parsed = parseCmmsQr(scanned);
     const code = parsed.id;
     if (!code) {
       notify('No se leyó ningún código QR.');
@@ -1304,7 +1304,7 @@ export const InventoryPage = () => {
           )}
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <DataTable
-              storageKey="fiix-inv-transactions"
+              storageKey="manvik-inv-transactions"
               rows={paginatedTransactions}
               rowKey={(tx) => tx.id}
               isLoading={txLoading}
@@ -1503,7 +1503,7 @@ export const InventoryPage = () => {
       case 'categories':
         return (
           <DataTable
-            storageKey="fiix-inv-categories"
+            storageKey="manvik-inv-categories"
             rows={categories}
             rowKey={(cat) => cat.id}
             onOpen={(cat) => handleOpenCatalogModal('category', cat, true)}
@@ -1613,7 +1613,7 @@ export const InventoryPage = () => {
               )}
             </div>
             <DataTable
-              storageKey="fiix-inv-locations"
+              storageKey="manvik-inv-locations"
               rows={filteredLocations}
               rowKey={(loc) => loc.id}
               selectionMode={locationSelectionMode}
@@ -1718,7 +1718,7 @@ export const InventoryPage = () => {
       case 'vendors':
         return (
           <DataTable
-            storageKey="fiix-inv-vendors"
+            storageKey="manvik-inv-vendors"
             rows={vendors}
             rowKey={(vendor) => vendor.id}
             onOpen={(vendor) => handleOpenCatalogModal('vendor', vendor, true)}

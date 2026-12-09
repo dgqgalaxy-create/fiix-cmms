@@ -1,3 +1,4 @@
+import './utils/legacyStorageBoot'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -18,7 +19,7 @@ updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
     window.dispatchEvent(
-      new CustomEvent('fiix-sw-need-refresh', {
+      new CustomEvent('manvik-sw-need-refresh', {
         detail: {
           updateSW: (reloadPage?: boolean) => updateSW(reloadPage ?? true),
         },
@@ -41,7 +42,7 @@ updateSW = registerSW({
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     const data = event.data as { type?: string; pattern?: number[] } | undefined
-    if (data?.type === 'fiix-vibrate') {
+    if (data?.type === 'manvik-vibrate') {
       vibrateChatAlert(Array.isArray(data.pattern) ? data.pattern : undefined)
     }
   })

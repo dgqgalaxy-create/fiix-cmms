@@ -105,7 +105,7 @@ export const OfflineBanner = () => {
     window.addEventListener('offline', handleOffline);
     window.addEventListener(OFFLINE_CACHE_EVENT, handleCopyServed);
     window.addEventListener('online', handleOnline);
-    window.addEventListener('fiix-offline-sync-done', handleSyncDone);
+    window.addEventListener('manvik-offline-sync-done', handleSyncDone);
 
     const interval = setInterval(() => void refreshCount(), 10000);
 
@@ -114,7 +114,7 @@ export const OfflineBanner = () => {
       window.removeEventListener(OFFLINE_CACHE_EVENT, handleCopyServed);
       if (copyTimer.current) clearTimeout(copyTimer.current);
       window.removeEventListener('online', handleOnline);
-      window.removeEventListener('fiix-offline-sync-done', handleSyncDone);
+      window.removeEventListener('manvik-offline-sync-done', handleSyncDone);
       clearInterval(interval);
       if (successTimer.current) clearTimeout(successTimer.current);
     };

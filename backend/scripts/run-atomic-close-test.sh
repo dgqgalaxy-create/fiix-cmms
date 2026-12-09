@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de integración AISLADA: cierre de OT + consumo de repuestos (todo-o-nada).
-# Crea una base temporal fiix_cmms_test_*, aplica migraciones, corre las pruebas
-# con ts-node y elimina la base al terminar. NUNCA toca la base operativa (fiix_cmms).
+# Crea una base temporal manvik_test_*, aplica migraciones, corre las pruebas
+# con ts-node y elimina la base al terminar. NUNCA toca la base operativa (la de backend/.env).
 set -euo pipefail
 cd "$(dirname "$0")/.." # backend/
 
@@ -10,23 +10,23 @@ set -a
 source .env
 set +a
 
-TEST_DB="fiix_cmms_test_atomic_close"
+TEST_DB="manvik_test_atomic_close"
 BASE="${DATABASE_URL%%\?*}" # sin ?schema=...
 case "$BASE" in
-  */fiix_cmms | */fiix_cmms/*) ;;
+  *://*/[A-Za-z]*) ;;
   *)
     echo "DATABASE_URL inesperada (${BASE}); abortando sin tocar nada." >&2
     exit 1
     ;;
 esac
-ADMIN_URL="${BASE%/fiix_cmms}/postgres"
-TEST_URL="${BASE%/fiix_cmms}/${TEST_DB}?schema=public"
+ADMIN_URL="${BASE%/*}/postgres"
+TEST_URL="${BASE%/*}/${TEST_DB}?schema=public"
 
 # Si el rol del .env (p. ej. "postgres") no existe en este PostgreSQL local,
 # se usa el superusuario del sistema (Homebrew: el usuario de macOS).
 if ! psql "$ADMIN_URL" -q -c 'SELECT 1' >/dev/null 2>&1; then
   LOCAL_USER="$(whoami)"
-  HOSTPORT="${BASE#*@}"              # localhost:5432/fiix_cmms
+  HOSTPORT="${BASE#*@}"              # localhost:5432/<base>
   HOSTPORT="${HOSTPORT%%/*}"         # localhost:5432
   echo ">> Rol del .env no disponible; usando superusuario local '${LOCAL_USER}'"
   ADMIN_URL="postgresql://${LOCAL_USER}@${HOSTPORT}/postgres"

@@ -11,13 +11,13 @@ build/
 .env.*.local
 
 # Respaldos del .env que genera la app (env_YYYYMMDD_HHMM.env, ver backupService.ts).
-# Normalmente quedan fuera del repo (BACKUP_DIR=/backups o ~/fiix-backups), pero si
+# Normalmente quedan fuera del repo (BACKUP_DIR=/backups o ~/manvik-backups), pero si
 # alguien copia uno dentro por error no debe acabar en GitHub.
 env_*.env
 
 # Volcados de producción (BD/uploads) volcados en el repo por error.
 # Van a BACKUP_DIR, nunca al árbol de trabajo.
-fiix_*.sql.gz
+*_[0-9]*_[0-9]*.sql.gz
 uploads_*.tar.gz
 
 # Imágenes y Archivos Subidos

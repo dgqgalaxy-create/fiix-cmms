@@ -68,7 +68,7 @@ export const es: Dict = {
   'nav.settings': 'Configuración',
 
   // Sesión
-  'login.title': 'GTZ CMMS',
+  'login.title': 'Manvik',
   'login.subtitle': 'Inicia sesión para gestionar el mantenimiento',
   'login.user': 'Usuario',
   'login.password': 'Contraseña',
@@ -91,7 +91,7 @@ export const es: Dict = {
 
   // Configuración
   'settings.title': 'Configuración',
-  'settings.subtitle': 'Administra las preferencias globales y la apariencia de GTZ CMMS.',
+  'settings.subtitle': 'Administra las preferencias globales y la apariencia de Manvik.',
   'settings.notifications': 'Notificaciones',
   'settings.sla': 'SLA',
   'settings.appearance': 'Apariencia',
@@ -167,7 +167,7 @@ export const en: Dict = {
   'nav.plans': 'Preventive Plans',
   'nav.settings': 'Settings',
 
-  'login.title': 'GTZ CMMS',
+  'login.title': 'Manvik',
   'login.subtitle': 'Sign in to manage maintenance',
   'login.user': 'User',
   'login.password': 'Password',
@@ -188,7 +188,7 @@ export const en: Dict = {
   'wo.type.CORRECTIVO': 'Corrective',
 
   'settings.title': 'Settings',
-  'settings.subtitle': 'Manage global preferences and appearance of GTZ CMMS.',
+  'settings.subtitle': 'Manage global preferences and appearance of Manvik.',
   'settings.notifications': 'Notifications',
   'settings.sla': 'SLA',
   'settings.appearance': 'Appearance',

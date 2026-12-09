@@ -74,7 +74,7 @@ async function loadPermissions(role: string): Promise<Record<string, boolean>> {
       return { ...fallback, ...(stored as Record<string, boolean>) };
     }
   } catch (error) {
-    console.error('[GTZ AI] No se pudieron cargar los permisos del rol:', error);
+    console.error('[Manvik AI] No se pudieron cargar los permisos del rol:', error);
   }
   return fallback;
 }
@@ -183,7 +183,7 @@ router.post(
       const providerStatus = Number(error?.response?.status || 0);
       const providerMessage =
         error?.response?.data?.error?.message || error?.response?.data?.message || '';
-      console.error('[GTZ AI Error]', {
+      console.error('[Manvik AI Error]', {
         status: providerStatus || undefined,
         message: providerMessage || error?.message || String(error)
       });

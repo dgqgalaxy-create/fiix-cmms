@@ -2,7 +2,7 @@
  * Prueba de integración AISLADA: ediciones con bitácora de valores anteriores/nuevos.
  *  - updateItem → ITEM_UPDATE con meta.changes (nombre, precio antes → después).
  *  - updateWorkOrder (edición sin transición) → UPDATE_WORK_ORDER con meta.changes.
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-audit-changes-test.sh
  */
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ function makeRes() {
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

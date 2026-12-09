@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { migrateLegacyIndexedDb } from './legacyStorage';
 import { currentUserId } from './sessionStore';
 import {
   isCacheableRead,
@@ -14,7 +15,7 @@ import {
  * de una pantalla vacía y avisa de su antigüedad. Se borra al cerrar sesión.
  */
 
-const DB_NAME = 'fiix-offline-reads';
+const DB_NAME = 'manvik-offline-reads';
 const STORE = 'responses';
 
 type StoredRead = { key: string; userId: string; savedAt: number; data: unknown };
@@ -32,6 +33,9 @@ function getDB() {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'key' });
       },
+    }).then(async (db) => {
+      await migrateLegacyIndexedDb(db, DB_NAME, STORE);
+      return db;
     });
   }
   return dbPromise;
@@ -104,4 +108,4 @@ export async function readCacheOverview(): Promise<{ entries: number; newest: nu
   }
 }
 
-export const OFFLINE_CACHE_EVENT = 'fiix-offline-cache-served';
+export const OFFLINE_CACHE_EVENT = 'manvik-offline-cache-served';

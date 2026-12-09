@@ -1,7 +1,7 @@
 /**
  * Prueba de integración AISLADA del tablero «Desempeño del equipo».
  *
- * Corre contra una base temporal (fiix_cmms_test_*), NUNCA contra la operativa.
+ * Corre contra una base temporal (manvik_test_*), NUNCA contra la operativa.
  * Ejecutar desde backend/ con:
  *   bash scripts/run-performance-team-test.sh
  *
@@ -29,7 +29,7 @@ const baseConfig = (overrides: Partial<PerformanceConfig> = {}): PerformanceConf
 
 async function main() {
   const url = process.env.DATABASE_URL ?? '';
-  if (!url.includes('fiix_cmms_test')) {
+  if (!url.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${url})`);
   }
 

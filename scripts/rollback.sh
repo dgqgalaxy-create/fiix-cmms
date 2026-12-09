@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Volver a la versión anterior (rollback)
+# Manvik — Volver a la versión anterior (rollback)
 # ============================================================
 # update.sh guarda, antes de cada actualización:
 #   - la imagen Docker que estaba corriendo, como gtz-cmms-app:previous
@@ -73,7 +73,7 @@ esac
 ${DOCKER_CMD} image inspect "${IMAGE}:previous" >/dev/null 2>&1 \
   || die "No existe la imagen ${IMAGE}:previous (se crea en la siguiente actualización con update.sh)."
 
-echo "=== Rollback GTZ CMMS ==="
+echo "=== Rollback Manvik ==="
 echo "  Versión actual:    ${NEW_SHA}"
 echo "  Volver a:          ${PREV_SHA}"
 if [ "$WITH_DB" -eq 1 ]; then

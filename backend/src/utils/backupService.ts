@@ -24,12 +24,12 @@ import {
 } from './backupSettings';
 import { checkDestination } from './backupDrives';
 
-// Carpeta BASE de respaldos: BACKUP_DIR del .env, o ~/fiix-backups del usuario del proceso
+// Carpeta BASE de respaldos: BACKUP_DIR del .env, o ~/manvik-backups del usuario del proceso
 // (en Docker configurado como /backups mediante volumen persistente). Aquí viven siempre el estado
 // (.backup-status.json) y la configuración (.backup-settings.json); los respaldos van a la carpeta
 // elegida en «Configurar respaldos» (por omisión, esta misma).
 export const BACKUP_DIR = path.resolve(
-  process.env.BACKUP_DIR || path.join(os.homedir(), 'fiix-backups')
+  process.env.BACKUP_DIR || path.join(os.homedir(), 'manvik-backups')
 );
 
 let settingsCache: BackupSettings | null = null;
@@ -90,7 +90,19 @@ const PG_CLIENT_HINT = IS_WIN
   : 'Instala el cliente de PostgreSQL (paquete postgresql-client) para disponer de pg_dump y psql.';
 
 const PG_DUMP_HINT = PG_CLIENT_HINT;
-export const SAFE_BACKUP_FILE = /^(fiix|uploads|data|env)_\d{8}_\d{4}\.(sql\.gz|tar\.gz|env)$/;
+/** Prefijo de los respaldos de base de datos nuevos: manvik_AAAAMMDD_HHMM.sql.gz. */
+export const DB_DUMP_PREFIX = 'manvik';
+/**
+ * Respaldo de base de datos: <prefijo>_AAAAMMDD_HHMM.sql.gz. Acepta cualquier prefijo de letras
+ * para seguir listando y restaurando los respaldos hechos por versiones con otro nombre.
+ */
+export const DB_DUMP_FILE = /^[a-z]+_\d{8}_\d{4}\.sql\.gz$/;
+/** Sello AAAAMMDD_HHMM de un archivo de respaldo. */
+export const backupStamp = (name: string): string =>
+  name.replace(/^[a-z]+_/, '').replace(/\.(sql\.gz|tar\.gz|env)$/, '');
+/** Archivos que la app genera en la carpeta de respaldos (descarga, borrado y limpieza). */
+export const SAFE_BACKUP_FILE =
+  /^(?:[a-z]+_\d{8}_\d{4}\.sql\.gz|(?:uploads|data)_\d{8}_\d{4}\.tar\.gz|env_\d{8}_\d{4}\.env)$/;
 /** Gzip vacío ~20 bytes; un dump real de esquema+datos supera holgadamente este mínimo. */
 const MIN_SQL_GZ_BYTES = 64;
 const MIN_SQL_RAW_BYTES = 200;
@@ -410,7 +422,7 @@ export interface RestoreResult {
 }
 
 /**
- * Lista respaldos de BD recientes (fiix_*.sql.gz) en la carpeta actual y en la base, más nuevos primero.
+ * Lista respaldos de BD recientes (manvik_*.sql.gz y anteriores) en la carpeta actual y en la base, más nuevos primero.
  */
 export const listBackups = (): BackupListEntry[] => {
   const byName = new Map<string, BackupListEntry>();
@@ -419,9 +431,9 @@ export const listBackups = (): BackupListEntry[] => {
       if (!fs.existsSync(dir)) continue;
       const entries = fs.readdirSync(dir);
       for (const name of entries) {
-        if (!/^fiix_\d{8}_\d{4}\.sql\.gz$/.test(name) || byName.has(name)) continue;
+        if (!DB_DUMP_FILE.test(name) || byName.has(name)) continue;
         const stats = fs.statSync(path.join(dir, name));
-        const stamp = name.replace(/^fiix_/, '').replace(/\.sql\.gz$/, '');
+        const stamp = backupStamp(name);
         const uploadsName = `uploads_${stamp}.tar.gz`;
         const hasUploads = entries.includes(uploadsName);
         byName.set(name, {
@@ -641,7 +653,7 @@ function extractUploads(uploadsTarGz: string): Promise<void> {
 }
 
 /**
- * Restaura un respaldo fiix_*.sql.gz (y opcionalmente uploads_*.tar.gz del mismo stamp).
+ * Restaura un respaldo manvik_*.sql.gz (y opcionalmente uploads_*.tar.gz del mismo stamp).
  * Solo acepta nombres de archivo seguros dentro de la carpeta de respaldos (actual o base).
  */
 export const runRestore = async (
@@ -649,10 +661,10 @@ export const runRestore = async (
   restoreUploads: boolean = true
 ): Promise<RestoreResult> => {
   const base = path.basename(file);
-  if (!SAFE_BACKUP_FILE.test(base) || !base.startsWith('fiix_') || !base.endsWith('.sql.gz')) {
+  if (!SAFE_BACKUP_FILE.test(base) || !DB_DUMP_FILE.test(base)) {
     return {
       success: false,
-      message: 'Nombre de archivo inválido. Usa un respaldo fiix_YYYYMMDD_HHMM.sql.gz del directorio de respaldos.',
+      message: 'Nombre de archivo inválido. Usa un respaldo manvik_AAAAMMDD_HHMM.sql.gz del directorio de respaldos.',
       restoredDb: false,
       restoredUploads: false,
     };
@@ -706,7 +718,7 @@ export const runRestore = async (
   }
 
   if (restoreUploads) {
-    const stamp = base.replace(/^fiix_/, '').replace(/\.sql\.gz$/, '');
+    const stamp = backupStamp(base);
     const uploadsName = `uploads_${stamp}.tar.gz`;
     const uploadsPath = path.join(path.dirname(sqlPath), uploadsName);
     if (fs.existsSync(uploadsPath)) {
@@ -851,7 +863,7 @@ const runBackupInner = async (trigger: 'cron' | 'manual' | 'update'): Promise<Ba
     if (!pgDumpPath) {
       errors.push(`Base de datos: no se encontró pg_dump. ${PG_DUMP_HINT}`);
     } else {
-      const dbFile = path.join(BACKUP_TARGET, `fiix_${stamp}.sql.gz`);
+      const dbFile = path.join(BACKUP_TARGET, `${DB_DUMP_PREFIX}_${stamp}.sql.gz`);
       try {
         console.log(`[Backup] pg_dump → ${path.basename(dbFile)} (${pgDumpPath})`);
         await dumpDatabase(pgDumpPath, databaseUrl, dbFile);
@@ -909,7 +921,7 @@ const runBackupInner = async (trigger: 'cron' | 'manual' | 'update'): Promise<Ba
   }
 
   // Un respaldo sin dump de BD no sirve para restaurar/migrar: reportar fallo claro.
-  const hasDbDump = files.some((f) => /^fiix_\d{8}_\d{4}\.sql\.gz$/.test(path.basename(f)));
+  const hasDbDump = files.some((f) => DB_DUMP_FILE.test(path.basename(f)));
   const success = hasDbDump;
 
   // Solo se borran respaldos viejos si el nuevo salió bien (nunca quedarse sin ninguno).
@@ -931,7 +943,7 @@ const runBackupInner = async (trigger: 'cron' | 'manual' | 'update'): Promise<Ba
 
   console.log(`[Backup] Fin (${elapsedSec}s): ${message}`);
 
-  const dbFile = files.find((f) => /^fiix_\d{8}_\d{4}\.sql\.gz$/.test(path.basename(f))) ?? null;
+  const dbFile = files.find((f) => DB_DUMP_FILE.test(path.basename(f))) ?? null;
   const sizeOf = (f: string) => {
     try {
       return fs.statSync(f).size;
@@ -1156,7 +1168,7 @@ function cleanupOldBackups(dir: string, keepDays: number) {
       const fullPath = path.join(dir, entry);
       try {
         const stats = fs.statSync(fullPath);
-        // Edad por el sello del nombre (fiix_YYYYMMDD_HHMM) con respaldo en mtime:
+        // Edad por el sello del nombre (manvik_AAAAMMDD_HHMM) con respaldo en mtime:
         // así un archivo copiado/restaurado conserva su edad real y se borra a tiempo.
         let ageMs = stats.mtimeMs;
         const stampMatch = entry.match(/(\d{4})(\d{2})(\d{2})_\d{4}/);

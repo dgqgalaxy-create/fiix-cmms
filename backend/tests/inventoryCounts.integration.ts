@@ -16,7 +16,7 @@
  *  G) Cancelar no ajusta; un conteo aplicado no se cancela.
  *  H) Los ajustes por conteo no cuentan como «salidas» en el Registro de salidas.
  *
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-inventory-counts-test.sh
  */
 import assert from 'node:assert/strict';

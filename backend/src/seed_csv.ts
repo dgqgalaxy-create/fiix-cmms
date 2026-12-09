@@ -154,7 +154,7 @@ async function main() {
   console.log(`Repuestos importados/actualizados: ${itemsImported}`);
 
   // No vamos a importar las transacciones de inventario porque
-  // apuntan a User IDs (emails) de fiix que no coinciden con la BD actual,
+  // apuntan a User IDs (emails) del sistema anterior que no coinciden con la BD actual,
   // y re-crearíamos usuarios basura. O podemos meterlas a nombre de admin.
   // Pero con tener los repuestos y catálogos ya es bastante para pruebas.
 

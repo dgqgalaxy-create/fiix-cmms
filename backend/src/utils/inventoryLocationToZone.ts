@@ -1,5 +1,5 @@
 /**
- * Maps Fiix inventory Location names to Asset module Zone names.
+ * Maps imported inventory Location names to Asset module Zone names.
  * e.g. "LINEA 1 ACTIVOS" → "L1", "TAPANCO" → "TAPANCO"
  */
 

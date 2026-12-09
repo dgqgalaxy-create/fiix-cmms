@@ -5,7 +5,7 @@
  *  C) Un respaldo dañado hace fallar la prueba (y no toca la base en uso).
  *  D) Carpeta espejo inexistente → el respaldo sigue siendo válido, la copia falla y se reporta.
  *  E) Retención de la carpeta espejo.
- * Base temporal fiix_cmms_test_backup; carpetas temporales. Nunca toca la base operativa.
+ * Base temporal manvik_test_backup; carpetas temporales. Nunca toca la base operativa.
  */
 import assert from 'node:assert/strict';
 import fs from 'fs';
@@ -28,7 +28,7 @@ const BACKUP_MIRROR_DIR = getMirrorDir();
 
 async function main() {
   const url = process.env.DATABASE_URL ?? '';
-  assert.ok(url.includes('fiix_cmms_test_backup'), `Negado: DATABASE_URL no es de prueba (${url})`);
+  assert.ok(url.includes('manvik_test_backup'), `Negado: DATABASE_URL no es de prueba (${url})`);
   assert.ok(BACKUP_DIR.includes('gtz-backup-test'), 'BACKUP_DIR debe ser temporal');
   assert.ok(BACKUP_MIRROR_DIR.includes('gtz-backup-test'), 'BACKUP_MIRROR_DIR debe ser temporal');
 
@@ -62,8 +62,8 @@ async function main() {
   assert.equal(verify.restored?.users, 1);
   assert.equal(verify.restored?.workOrders, 3, 'la restaurada tiene las 3 OT del respaldo');
   assert.equal(verify.live?.workOrders, 4, 'la base en uso tiene 4 OT');
-  const tempDb = restoreCheckDbName('fiix_cmms_test_backup');
-  const adminUrl = url.replace(/\/fiix_cmms_test_backup.*$/, '/postgres');
+  const tempDb = restoreCheckDbName('manvik_test_backup');
+  const adminUrl = url.replace(/\/manvik_test_backup.*$/, '/postgres');
   const exists = execFileSync('psql', [adminUrl, '-tAc', `SELECT count(*) FROM pg_database WHERE datname='${tempDb}'`]).toString().trim();
   assert.equal(exists, '0', 'la base temporal se debe borrar al terminar');
   assert.equal(await prisma.workOrder.count(), 4, 'la base en uso no cambia');
@@ -79,7 +79,7 @@ async function main() {
   console.log('  ✓ B2: indicador de salud: al día, con aviso de «mismo disco»');
 
   // C) Respaldo dañado: SQL roto a la mitad
-  const broken = 'fiix_20991231_2359.sql.gz';
+  const broken = 'manvik_20991231_2359.sql.gz';
   const sql = zlib.gunzipSync(fs.readFileSync(path.join(BACKUP_DIR, dbFile))).toString('utf8');
   fs.writeFileSync(path.join(BACKUP_DIR, broken), zlib.gzipSync(sql.slice(0, Math.floor(sql.length / 2)) + '\nESTO NO ES SQL;\n'));
   const bad = await verifyLatestBackup(broken);
@@ -99,7 +99,7 @@ async function main() {
   console.log('  ✓ D: carpeta espejo no montada → se reporta el fallo');
 
   // E) Retención de la carpeta espejo (30 días por omisión)
-  const old = path.join(BACKUP_MIRROR_DIR, 'fiix_20200101_0000.sql.gz');
+  const old = path.join(BACKUP_MIRROR_DIR, 'manvik_20200101_0000.sql.gz');
   fs.writeFileSync(old, 'viejo');
   mirrorBackupFiles([path.join(BACKUP_DIR, dbFile)]);
   assert.equal(fs.existsSync(old), false, 'los respaldos viejos del espejo se eliminan');

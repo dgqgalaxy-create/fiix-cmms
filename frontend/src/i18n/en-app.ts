@@ -224,15 +224,15 @@ export const enApp: Record<string, string> = {
   'Seleccionar página (': 'Select page (',
 
   // --- Sesión y estructura (Layout / Sidebar / Login) ---------------------------
-  'GTZ Logo': 'GTZ logo',
+  'Logo de la empresa': 'Company logo',
   'Instalación nueva': 'New installation',
   'Contraseña:': 'Password:',
   'Versión, novedades y manual': 'Version, changelog and manual',
   '· Info y Manual': '· Info and manual',
   'Abrir información de versión': 'Open version info',
-  'Abrir asistente GTZ AI': 'Open GTZ AI assistant',
+  'Abrir asistente Manvik AI': 'Open Manvik AI assistant',
   'Cerrar asistente': 'Close assistant',
-  'Asistente GTZ AI': 'GTZ AI assistant',
+  'Asistente Manvik AI': 'Manvik AI assistant',
   'Nueva conversación': 'New conversation',
   'Enviar mensaje': 'Send message',
   'Conectado a Internet': 'Online',
@@ -271,8 +271,8 @@ export const enApp: Record<string, string> = {
   'Ej. Integración ERP': 'e.g. ERP integration',
   'Crear llave': 'Create key',
   'Copia la llave ahora (no se vuelve a mostrar):': 'Copy the key now (it will not be shown again):',
-  'GTZ CMMS avisa a tu sistema cuando ocurre un evento. Cada envío se firma con':
-    'GTZ CMMS notifies your system when an event happens. Every delivery is signed with',
+  'Manvik avisa a tu sistema cuando ocurre un evento. Cada envío se firma con':
+    'Manvik notifies your system when an event happens. Every delivery is signed with',
   '(HMAC-SHA256 del cuerpo con el secreto).': '(HMAC-SHA256 of the body with the secret).',
   'Aún no hay webhooks.': 'No webhooks yet.',
   'Eliminar webhook': 'Delete webhook',

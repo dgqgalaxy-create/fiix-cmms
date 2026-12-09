@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-const SOUND_KEY = 'fiix-control-room-sound';
-const BASE_TITLE = 'GTZ CMMS';
+const SOUND_KEY = 'manvik-control-room-sound';
+const BASE_TITLE = 'Manvik';
 
 export type ControlRoomCounts = {
   urgentOpen: number;

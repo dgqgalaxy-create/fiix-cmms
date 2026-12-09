@@ -183,7 +183,7 @@ export const myLoginEvents = async (req: Request, res: Response): Promise<void> 
 export const getLoginHint = async (_req: Request, res: Response): Promise<void> => {
   try {
     const admin = await prisma.user.findUnique({
-      where: { email: 'admin@fiix.com' },
+      where: { email: 'admin@manvik.local' },
       select: { is_active: true, must_change_password: true },
     });
     const show = Boolean(admin && admin.is_active && admin.must_change_password);
@@ -191,7 +191,7 @@ export const getLoginHint = async (_req: Request, res: Response): Promise<void> 
       show
         ? {
             show: true,
-            username: 'admin@fiix.com',
+            username: 'admin@manvik.local',
             password: 'password123',
             note: 'Credenciales iniciales. Al iniciar sesión por primera vez deberás cambiarlas; este aviso desaparecerá del inicio de sesión.',
           }

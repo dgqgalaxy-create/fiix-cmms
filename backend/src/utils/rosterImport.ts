@@ -218,9 +218,9 @@ export function parseRosterWorkbook(buffer: Buffer): ParsedRosterWorkbook {
 function makeUniqueEmail(name: string, existing: Set<string>): string {
   const base =
     normalizeName(name).replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '') || 'tecnico';
-  let candidate = `${base}@fiix.com`;
+  let candidate = `${base}@manvik.local`;
   let i = 2;
-  while (existing.has(candidate)) candidate = `${base}.${i++}@fiix.com`;
+  while (existing.has(candidate)) candidate = `${base}.${i++}@manvik.local`;
   existing.add(candidate);
   return candidate;
 }

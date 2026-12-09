@@ -7,20 +7,20 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC1091
-source "${APP_DIR}/scripts/fiix-node-npm.sh"
+source "${APP_DIR}/scripts/node-npm.sh"
 
-fiix_ensure_node
+app_ensure_node
 
 echo ">>> Typecheck backend (bloqueante)..."
 cd "${APP_DIR}/backend"
-fiix_npm_ci "${APP_DIR}/backend" "--include=dev"
+app_npm_ci "${APP_DIR}/backend" "--include=dev"
 npx prisma generate
 npx tsc --noEmit
 echo "  [OK] backend tsc"
 
 echo ">>> Typecheck frontend (bloqueante)..."
 cd "${APP_DIR}/frontend"
-fiix_npm_ci "${APP_DIR}/frontend" "--include=dev"
+app_npm_ci "${APP_DIR}/frontend" "--include=dev"
 npx tsc -b
 echo "  [OK] frontend tsc -b"
 

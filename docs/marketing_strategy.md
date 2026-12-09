@@ -1,9 +1,9 @@
-# Estrategia de Negocio y Marketing (FIIX / LPET CMMS)
+# Estrategia de Negocio y Marketing (Manvik)
 
 Este documento recopila las estrategias de comercialización, modelos de venta y ventajas competitivas del CMMS para guiar las futuras fases de marketing y expansión comercial del producto.
 
 ## Ventajas Competitivas (Argumentos de Venta)
-Al acercarte a un cliente potencial, estos son los puntos técnicos que diferencian a nuestro sistema de la competencia (SAP PM, Fiix básico, etc.):
+Al acercarte a un cliente potencial, estos son los puntos técnicos que diferencian a nuestro sistema de la competencia (SAP PM y otros CMMS comerciales):
 
 1. **Tiempo casi real (Socket.IO):**
    - *El Problema:* Los sistemas tradicionales son lentos y requieren refrescar la página.

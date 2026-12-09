@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prueba de integración AISLADA: import seguro de movimientos de inventario.
-# Crea una base temporal fiix_cmms_test_*, sincroniza esquema (db push), corre las
+# Crea una base temporal manvik_test_*, sincroniza esquema (db push), corre las
 # pruebas con ts-node y elimina la base al terminar. NUNCA toca la base operativa.
 set -euo pipefail
 cd "$(dirname "$0")/.." # backend/
@@ -10,17 +10,17 @@ set -a
 source .env
 set +a
 
-TEST_DB="fiix_cmms_test_import_safety"
+TEST_DB="manvik_test_import_safety"
 BASE="${DATABASE_URL%%\?*}" # sin ?schema=...
 case "$BASE" in
-  */fiix_cmms | */fiix_cmms/*) ;;
+  *://*/[A-Za-z]*) ;;
   *)
     echo "DATABASE_URL inesperada (${BASE}); abortando sin tocar nada." >&2
     exit 1
     ;;
 esac
-ADMIN_URL="${BASE%/fiix_cmms}/postgres"
-TEST_URL="${BASE%/fiix_cmms}/${TEST_DB}?schema=public"
+ADMIN_URL="${BASE%/*}/postgres"
+TEST_URL="${BASE%/*}/${TEST_DB}?schema=public"
 
 # Si el rol del .env no existe en este PostgreSQL local, usar el superusuario del sistema.
 if ! psql "$ADMIN_URL" -q -c 'SELECT 1' >/dev/null 2>&1; then

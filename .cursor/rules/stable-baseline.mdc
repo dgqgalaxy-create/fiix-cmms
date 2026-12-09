@@ -23,10 +23,10 @@ Hasta que el usuario diga lo contrario, **v1.66.0** es el punto de restauración
 
 ## Entorno de producción
 
-- **Ubuntu Server** (`~/fiix-cmms`, Docker Compose `app` + `db`, nginx opcional, Tailscale HTTPS `*.ts.net`). No CasaOS.
+- **Ubuntu Server** (carpeta clonada de la app, Docker Compose `app` + `db`, nginx opcional, Tailscale HTTPS `*.ts.net`). No CasaOS.
 - Tras «actualiza repositorios»: deploy por GitHub Actions self-hosted o `./update.sh`.
-- Diagnósticos: `docker compose logs -f app`, `/tmp/fiix-*`, `.env` en la raíz.
+- Diagnósticos: `docker compose logs -f app`, `/tmp/manvik-*`, `.env` en la raíz.
 
 ## Contexto activo
 
-Marca **GTZ CMMS** + logo LPET. Desplegables con búsqueda en toda la app. Compras: SP/OC SAP, cotización, IVA %, adjuntos y modal de nueva OC amplio. Inventario: detalle solo lectura por defecto; proveedores con logo.
+Marca **Manvik** + logo LPET. Desplegables con búsqueda en toda la app. Compras: SP/OC SAP, cotización, IVA %, adjuntos y modal de nueva OC amplio. Inventario: detalle solo lectura por defecto; proveedores con logo.

@@ -17,4 +17,4 @@ alwaysApply: true
 
 - Este es un sistema CMMS para gestión de mantenimiento de planta.
 - Mantén el código modular, fácil de leer y enfocado en la estabilidad del sistema.
-- **Producción:** Ubuntu Server, app en `~/fiix-cmms`, contenedores Docker Compose (`docker-compose.yml`).
+- **Producción:** Ubuntu Server, app en la carpeta clonada del servidor (p. ej. `~/manvik`), contenedores Docker Compose (`docker-compose.yml`).

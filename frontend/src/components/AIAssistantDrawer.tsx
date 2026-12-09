@@ -29,7 +29,7 @@ const WELCOME_MESSAGE: ChatBubble = {
   id: 'welcome',
   role: 'assistant',
   content:
-    'Hola, soy **GTZ AI**. Puedo consultar órdenes de trabajo, inventario, activos, turnos y guías del sistema en tiempo real.\n\n¿Qué necesitas revisar hoy?'
+    'Hola, soy **Manvik AI**. Puedo consultar órdenes de trabajo, inventario, activos, turnos y guías del sistema en tiempo real.\n\n¿Qué necesitas revisar hoy?'
 };
 
 const QUICK_PROMPTS = [
@@ -127,7 +127,7 @@ const markdownComponents = {
 };
 
 /**
- * Panel del asistente GTZ AI. Se carga bajo demanda (lazy) desde el Layout:
+ * Panel del asistente Manvik AI. Se carga bajo demanda (lazy) desde el Layout:
  * el botón flotante vive en el Layout y este panel solo se monta al abrirlo,
  * para no cargar react-markdown en la primera carga de la app.
  */
@@ -261,7 +261,7 @@ export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClos
             className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:max-w-md print:hidden"
             role="dialog"
             aria-modal="true"
-            aria-label="Asistente GTZ AI"
+            aria-label="Asistente Manvik AI"
           >
             <header className="flex items-start justify-between gap-3 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 px-4 py-4 text-white">
               <div className="flex min-w-0 items-start gap-3">
@@ -270,7 +270,7 @@ export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClos
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-100/90">
-                    GTZ AI
+                    Manvik AI
                   </p>
                   <h2 className="truncate text-base font-black">Asistente de mantenimiento</h2>
                   <p className="mt-0.5 truncate text-[11px] text-emerald-50/80">
@@ -373,7 +373,7 @@ export const AIAssistantDrawer = ({ isOpen, onClose }: { isOpen: boolean; onClos
                     <Loader2 size={16} className="animate-spin text-emerald-600 dark:text-emerald-400" />
                     <div>
                       <p className="font-semibold text-slate-700 dark:text-slate-100">
-                        Consultando GTZ CMMS…
+                        Consultando Manvik…
                       </p>
                       <p className="text-[11px] text-slate-400">
                         Órdenes, inventario, activos o turnos

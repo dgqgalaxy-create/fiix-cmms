@@ -53,24 +53,17 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icono_app.jpg'],
+      includeAssets: ['favicon.svg', 'brand/manvik-app-180.png', 'brand/manvik-app-32.png'],
       manifest: {
-        name: 'GTZ CMMS',
-        short_name: 'GTZ',
-        description: 'Gestor de Mantenimiento',
+        name: 'Manvik',
+        short_name: 'Manvik',
+        description: 'Gestor de mantenimiento industrial',
         theme_color: '#ffffff',
         start_url: '/home',
         icons: [
-          {
-            src: 'icono_app.jpg',
-            sizes: '192x192',
-            type: 'image/jpeg'
-          },
-          {
-            src: 'icono_app.jpg',
-            sizes: '512x512',
-            type: 'image/jpeg'
-          }
+          { src: 'brand/manvik-app-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'brand/manvik-app-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'brand/manvik-app-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ]
       },
       workbox: {

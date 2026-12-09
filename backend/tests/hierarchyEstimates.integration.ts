@@ -19,7 +19,7 @@
  *  H) Carga de trabajo: horas comprometidas = lo que falta de OT estimadas.
  *  I) Desempeño: eficiencia = estimado ÷ real.
  *
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-hierarchy-estimates-test.sh
  */
 import assert from 'node:assert/strict';

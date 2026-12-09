@@ -445,7 +445,7 @@
     ]
   },
   {
-    "es": "GTZ Logo",
+    "es": "Logo de la empresa",
     "count": 3,
     "files": [
       "components/Sidebar.tsx",
@@ -525,7 +525,7 @@
     ]
   },
   {
-    "es": "Abrir asistente GTZ AI",
+    "es": "Abrir asistente Manvik AI",
     "count": 2,
     "files": [
       "components/AIAssistantDrawer.tsx"
@@ -535,7 +535,7 @@
     ]
   },
   {
-    "es": "Asistente GTZ AI",
+    "es": "Asistente Manvik AI",
     "count": 2,
     "files": [
       "components/AIAssistantDrawer.tsx",
@@ -1585,7 +1585,7 @@
     ]
   },
   {
-    "es": "fiix_*.sql.gz",
+    "es": "manvik_*.sql.gz",
     "count": 2,
     "files": [
       "pages/DeveloperOptions.tsx"
@@ -1993,7 +1993,7 @@
     ]
   },
   {
-    "es": "Consultando GTZ CMMS…",
+    "es": "Consultando Manvik…",
     "count": 1,
     "files": [
       "components/AIAssistantDrawer.tsx"
@@ -10253,7 +10253,7 @@
     ]
   },
   {
-    "es": "Vacía IndexedDB (fiix-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.",
+    "es": "Vacía IndexedDB (manvik-offline-db). Úsalo si el aviso «Sincronizando X cambios» se queda atascado.",
     "count": 1,
     "files": [
       "pages/DeveloperOptions.tsx"
@@ -12083,7 +12083,7 @@
     ]
   },
   {
-    "es": "GTZ CMMS — Mantenimiento",
+    "es": "Manvik — Mantenimiento",
     "count": 1,
     "files": [
       "pages/KPIPage.tsx"
@@ -14653,7 +14653,7 @@
     ]
   },
   {
-    "es": "GTZ CMMS avisa a tu sistema cuando ocurre un evento. Cada envío se firma con",
+    "es": "Manvik avisa a tu sistema cuando ocurre un evento. Cada envío se firma con",
     "count": 1,
     "files": [
       "pages/SettingsPage.tsx"
@@ -15723,7 +15723,7 @@
     ]
   },
   {
-    "es": "Guía completa, detallada y paso a paso para dominar GTZ CMMS.",
+    "es": "Guía completa, detallada y paso a paso para dominar Manvik.",
     "count": 1,
     "files": [
       "pages/UserManual.tsx"
@@ -15763,7 +15763,7 @@
     ]
   },
   {
-    "es": "Bienvenido a GTZ CMMS",
+    "es": "Bienvenido a Manvik",
     "count": 1,
     "files": [
       "pages/UserManual.tsx"
@@ -17123,7 +17123,7 @@
     ]
   },
   {
-    "es": "Para mantener el sistema ordenado, GTZ CMMS hace una división estricta entre quienes trabajan **dentro** del sistema y quienes solo lo usan para **pedir ayuda**.",
+    "es": "Para mantener el sistema ordenado, Manvik hace una división estricta entre quienes trabajan **dentro** del sistema y quienes solo lo usan para **pedir ayuda**.",
     "count": 1,
     "files": [
       "pages/UserManual.tsx"
@@ -17783,7 +17783,7 @@
     ]
   },
   {
-    "es": "Para que el sistema no se quede bloqueado permanentemente (sin usuarios para entrar), el sistema inyecta un salvavidas final: creará un usuario administrador base (`admin@fiix.com` / `password123`); al entrar te pedirá cambiar la contraseña.",
+    "es": "Para que el sistema no se quede bloqueado permanentemente (sin usuarios para entrar), el sistema inyecta un salvavidas final: creará un usuario administrador base (`admin@manvik.local` / `password123`); al entrar te pedirá cambiar la contraseña.",
     "count": 1,
     "files": [
       "pages/UserManual.tsx"

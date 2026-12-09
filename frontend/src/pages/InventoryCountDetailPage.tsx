@@ -37,7 +37,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { formatCurrency } from '../utils/currency';
 import { formatDateTime } from '../utils/dateUtils';
-import { parseFiixQr } from '../utils/fiixQr';
+import { parseCmmsQr } from '../utils/cmmsQr';
 
 const QRScannerModal = lazy(() => import('../components/common/QRScannerModal').then((m) => ({ default: m.QRScannerModal })));
 
@@ -415,7 +415,7 @@ export function InventoryCountDetailPage() {
 
   const handleScan = (code: string) => {
     setScanning(false);
-    const parsed = parseFiixQr(code);
+    const parsed = parseCmmsQr(code);
     const key = parsed.id.trim().toLowerCase();
     const line = lines.find((item) => item.item.id.toLowerCase() === key || item.item.internal_code.toLowerCase() === key);
     if (!line) {

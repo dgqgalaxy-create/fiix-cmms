@@ -141,4 +141,4 @@ En la interfaz, el botón **Asistente IA** abre el panel. Las respuestas muestra
 - La calidad de las respuestas depende del modelo; los modelos gratuitos pueden ser más lentos, tener menos contexto útil o cambiar de disponibilidad.
 - Los límites del proveedor (especialmente los modelos `:free`) pueden agotarse en un equipo con varios usuarios.
 - Revisa la política de datos del proveedor antes de enviar información sensible. Los planes gratuitos pueden usar los prompts para entrenamiento.
-- La base `fiix_cmms_review` usada en las pruebas está vacía de órdenes, activos y repuestos; para validar con datos reales usa una copia controlada, nunca producción sin respaldo.
+- La base `manvik_review` usada en las pruebas está vacía de órdenes, activos y repuestos; para validar con datos reales usa una copia controlada, nunca producción sin respaldo.

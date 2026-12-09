@@ -15,9 +15,9 @@ type VersionStatus = {
   error?: string;
 };
 
-const DISMISS_GH_KEY = 'fiix_dismiss_github_update';
-const RELOAD_ONCE_KEY = 'fiix_reload_for_deployed';
-const HARD_RELOAD_ONCE_KEY = 'fiix_hard_reload_for_deployed';
+const DISMISS_GH_KEY = 'manvik_dismiss_github_update';
+const RELOAD_ONCE_KEY = 'manvik_reload_for_deployed';
+const HARD_RELOAD_ONCE_KEY = 'manvik_hard_reload_for_deployed';
 
 type SwUpdateFn = (reloadPage?: boolean) => Promise<void | boolean | undefined>;
 
@@ -155,8 +155,8 @@ export function UpdateBanner() {
         /* banner queda visible */
       }
     };
-    window.addEventListener('fiix-sw-need-refresh', onNeedRefresh);
-    return () => window.removeEventListener('fiix-sw-need-refresh', onNeedRefresh);
+    window.addEventListener('manvik-sw-need-refresh', onNeedRefresh);
+    return () => window.removeEventListener('manvik-sw-need-refresh', onNeedRefresh);
   }, [applyReload, ghStatus?.deployed, serverVersion]);
 
   const showGh = Boolean(ghStatus?.updateAvailable && ghStatus.github && !ghDismissed);

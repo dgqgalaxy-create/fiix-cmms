@@ -1,8 +1,9 @@
 import { currentUserId } from './sessionStore';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { migrateLegacyIndexedDb, upgradeLegacyMultipartFlag } from './legacyStorage';
 import { clearAllOfflinePhotoBlobs, isOfflineMultipartBody, removeOfflinePhotoBlobs } from './offlinePhotoQueue';
 
-const DB_NAME = 'fiix-offline-db';
+const DB_NAME = 'manvik-offline-db';
 const STORE_NAME = 'requests-queue';
 const DB_VERSION = 3;
 
@@ -25,7 +26,7 @@ export type OfflineQueuedRequest = {
   lastError?: string;
 };
 
-interface FiixOfflineDB extends DBSchema {
+interface ManvikOfflineDB extends DBSchema {
   'requests-queue': {
     key: number;
     value: OfflineQueuedRequest;
@@ -33,16 +34,19 @@ interface FiixOfflineDB extends DBSchema {
   };
 }
 
-let dbPromise: Promise<IDBPDatabase<FiixOfflineDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<ManvikOfflineDB>> | null = null;
 
 async function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<FiixOfflineDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<ManvikOfflineDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
         }
       },
+    }).then(async (db) => {
+      await migrateLegacyIndexedDb<OfflineQueuedRequest>(db, DB_NAME, STORE_NAME, upgradeLegacyMultipartFlag);
+      return db;
     });
   }
   return dbPromise;
@@ -189,7 +193,7 @@ export async function clearOfflineQueue(): Promise<number> {
   // Seguridad: limpia cualquier blob huérfano restante.
   await clearAllOfflinePhotoBlobs();
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('fiix-offline-sync-done'));
+    window.dispatchEvent(new Event('manvik-offline-sync-done'));
   }
   return count;
 }

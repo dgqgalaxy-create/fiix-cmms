@@ -38,7 +38,7 @@ let syncInFlight: Promise<SyncResult> | null = null;
 
 function notifySyncDone(detail?: SyncResult) {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('fiix-offline-sync-done', { detail }));
+    window.dispatchEvent(new CustomEvent('manvik-offline-sync-done', { detail }));
   }
 }
 

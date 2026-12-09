@@ -21,10 +21,10 @@ async function main() {
   const passwordHash = await bcrypt.hash('password123', 10);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@fiix.com' },
+    where: { email: 'admin@manvik.local' },
     update: {},
     create: {
-      email: 'admin@fiix.com',
+      email: 'admin@manvik.local',
       name: 'Admin User',
       password_hash: passwordHash,
       role: Role.ADMINISTRADOR,
@@ -32,10 +32,10 @@ async function main() {
   });
 
   const manager = await prisma.user.upsert({
-    where: { email: 'gestionador@fiix.com' },
+    where: { email: 'gestionador@manvik.local' },
     update: {},
     create: {
-      email: 'gestionador@fiix.com',
+      email: 'gestionador@manvik.local',
       name: 'Gestionador User',
       password_hash: passwordHash,
       role: Role.GESTIONADOR,
@@ -44,10 +44,10 @@ async function main() {
 
   // Técnicos base
   const tech1 = await prisma.user.upsert({
-    where: { email: 'tecnico@fiix.com' },
+    where: { email: 'tecnico@manvik.local' },
     update: {},
     create: {
-      email: 'tecnico@fiix.com',
+      email: 'tecnico@manvik.local',
       name: 'Juan Técnico',
       password_hash: passwordHash,
       role: Role.TECNICO,
@@ -55,10 +55,10 @@ async function main() {
   });
 
   const tech2 = await prisma.user.upsert({
-    where: { email: 'tecnico2@fiix.com' },
+    where: { email: 'tecnico2@manvik.local' },
     update: {},
     create: {
-      email: 'tecnico2@fiix.com',
+      email: 'tecnico2@manvik.local',
       name: 'Carlos López (Tech)',
       password_hash: passwordHash,
       role: Role.TECNICO,
@@ -66,10 +66,10 @@ async function main() {
   });
 
   const tech3 = await prisma.user.upsert({
-    where: { email: 'tecnico3@fiix.com' },
+    where: { email: 'tecnico3@manvik.local' },
     update: {},
     create: {
-      email: 'tecnico3@fiix.com',
+      email: 'tecnico3@manvik.local',
       name: 'Ana Gómez (Tech)',
       password_hash: passwordHash,
       role: Role.TECNICO,

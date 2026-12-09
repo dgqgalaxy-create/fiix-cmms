@@ -82,7 +82,7 @@ export const enApp3: Record<string, string> = {
     'An unexpected error occurred. Please copy the text below and send it to your assistant to fix it right away:',
   'Volver al Inicio': 'Back to home',
   'Recargar Página': 'Reload page',
-  'GTZ CMMS': 'GTZ CMMS',
+  'Manvik': 'Manvik',
   'Listo': 'Done',
   'Reorganizar': 'Rearrange',
   'Salir': 'Exit',

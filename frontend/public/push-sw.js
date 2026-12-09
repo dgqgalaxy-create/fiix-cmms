@@ -7,12 +7,12 @@
  * - `vibrate` en showNotification: Android moderno a menudo lo ignora (manda el canal del SO).
  * - Si hay una pestaña/PWA en segundo plano, pedimos vibrar con postMessage + navigator.vibrate.
  * - Con la app totalmente cerrada, el usuario debe tener «Vibrar» activo en
- *   Ajustes → Apps → [GTZ CMMS o Chrome] → Notificaciones.
+ *   Ajustes → Apps → [Manvik o Chrome] → Notificaciones.
  */
 var DEFAULT_VIBRATE = [400, 120, 400, 120, 400];
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'GTZ CMMS', body: 'Nueva notificación', url: '/home', tag: 'fiix-cmms' };
+  let data = { title: 'Manvik', body: 'Nueva notificación', url: '/home', tag: 'manvik' };
   try {
     if (event.data) {
       const parsed = event.data.json();
@@ -27,14 +27,14 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const title = data.title || 'GTZ CMMS';
+  const title = data.title || 'Manvik';
   const url = data.url || '/home';
-  const tag = data.tag || url || 'fiix-cmms';
+  const tag = data.tag || url || 'manvik';
   const vibrate = Array.isArray(data.vibrate) && data.vibrate.length > 0 ? data.vibrate : DEFAULT_VIBRATE;
   const options = {
     body: data.body || '',
-    icon: '/icono_app.jpg',
-    badge: '/icono_app.jpg',
+    icon: '/brand/manvik-app-192.png',
+    badge: '/brand/manvik-app-192.png',
     data: { url, vibrate },
     tag,
     renotify: true,
@@ -66,7 +66,7 @@ self.addEventListener('push', (event) => {
         for (const client of clientList) {
           if (client.url && client.url.startsWith(self.location.origin)) {
             try {
-              client.postMessage({ type: 'fiix-vibrate', pattern: vibrate });
+              client.postMessage({ type: 'manvik-vibrate', pattern: vibrate });
             } catch {
               /* ignore */
             }

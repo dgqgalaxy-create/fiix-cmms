@@ -4,8 +4,8 @@ const { evaluateBackupHealth, judgeRestoredCounts, formatAge } = require('../src
 
 const NOW = Date.parse('2026-12-07T12:00:00Z');
 const hoursAgo = (h) => new Date(NOW - h * 3_600_000).toISOString();
-const okBackup = (h) => ({ at: hoursAgo(h), success: true, message: 'ok', db_file: 'fiix_x.sql.gz', db_bytes: 10, total_bytes: 20, duration_sec: 3, trigger: 'cron' });
-const okVerify = (h) => ({ at: hoursAgo(h), success: true, file: 'fiix_x.sql.gz', backup_at: null, message: 'ok', restored: null, live: null, duration_sec: 5 });
+const okBackup = (h) => ({ at: hoursAgo(h), success: true, message: 'ok', db_file: 'manvik_x.sql.gz', db_bytes: 10, total_bytes: 20, duration_sec: 3, trigger: 'cron' });
+const okVerify = (h) => ({ at: hoursAgo(h), success: true, file: 'manvik_x.sql.gz', backup_at: null, message: 'ok', restored: null, live: null, duration_sec: 5 });
 const okMirror = (h, sameDisk = false) => ({ at: hoursAgo(h), success: true, dir: '/nas', copied: ['a'], message: 'ok', same_disk: sameDisk });
 
 test('todo al día con copia espejo y prueba reciente → ok', () => {

@@ -2,14 +2,14 @@
 
 ## Versión actual (estable)
 
-v1.136.0, 9 de diciembre de 2026: Corrección: stock de inventario importado desde Google Sheets [Alcance y despliegue](releases/v1.136.0.md). **Canal estable.**
+v1.137.0, 9 de diciembre de 2026: Nueva marca Manvik (nombre, logo e íconos); se retira el nombre anterior [Alcance y despliegue](releases/v1.137.0.md). **Canal estable.**
 
 ## Versión estable vigente
 
 v1.66.0, 29 de septiembre de 2026. Punto de restauración: `v1.66.0-stable` / `backup/v1.66.0-stable`. Ver [mejoras y validación](releases/v1.66.0.md).
 
 ## ¿Qué estamos construyendo?
-Un Sistema Computarizado de Gestión de Mantenimiento (CMMS / GMAO) self-hosted para entornos industriales. Nombre del producto: **GTZ CMMS**.
+Un Sistema Computarizado de Gestión de Mantenimiento (CMMS / GMAO) self-hosted para entornos industriales. Nombre del producto: **Manvik**.
 
 ## Filosofía de Diseño
 - **Estética industrial:** base slate/emerald, interfaces limpias y usables en escritorio y móvil (capa específica para técnicos en celular).

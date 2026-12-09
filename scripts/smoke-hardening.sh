@@ -1,7 +1,7 @@
 #!/bin/bash
 # Smoke de endurecimiento v1.56.26+ (estabilidad / seguridad / rendimiento API).
 # Uso:
-#   BASE_URL=http://127.0.0.1:3000 EMAIL=admin@fiix.com PASS=password123 \
+#   BASE_URL=http://127.0.0.1:3000 EMAIL=admin@manvik.local PASS=password123 \
 #     bash ./scripts/smoke-hardening.sh
 #
 # Usa la contraseña REAL del admin (no el placeholder). Tras seed: password123.
@@ -27,7 +27,7 @@ need_cmd() { command -v "$1" >/dev/null 2>&1 || { echo "Falta: $1" >&2; exit 2; 
 need_cmd curl
 need_cmd python3
 
-echo "=== Smoke endurecimiento FIIX ==="
+echo "=== Smoke endurecimiento Manvik ==="
 echo "BASE_URL=${BASE_URL}"
 echo
 
@@ -99,7 +99,7 @@ try:
  print(d.get('error') or d.get('message') or sys.stdin.read()[:120])
 except Exception:
  print('')" 2>/dev/null || true)"
-      fail "Login HTTP ${LOGIN_CODE}${ERR_MSG:+ — ${ERR_MSG}} (revisa EMAIL/PASS; seed: admin@fiix.com / password123)"
+      fail "Login HTTP ${LOGIN_CODE}${ERR_MSG:+ — ${ERR_MSG}} (revisa EMAIL/PASS; seed: admin@manvik.local / password123)"
     else
       TOKEN="$(echo "$LOGIN_JSON" | python3 -c "import json,sys; print(json.load(sys.stdin).get('token') or '')" 2>/dev/null || true)"
       if [ -n "$TOKEN" ]; then
@@ -174,7 +174,7 @@ print('items page=',d.get('page'),'total=',d.get('total'),'rows=',len(d.get('dat
     fi
 
     # KPI top failing (no debe 500)
-    KPI_CODE="$(curl -s -o /tmp/fiix-kpi-smoke.json -w '%{http_code}' --connect-timeout 20 \
+    KPI_CODE="$(curl -s -o /tmp/manvik-kpi-smoke.json -w '%{http_code}' --connect-timeout 20 \
       -H "Authorization: Bearer ${TOKEN}" \
       "${BASE_URL}/api/kpis/top-failures" 2>/dev/null || true)"
     KPI_CODE="${KPI_CODE:-000}"
@@ -202,7 +202,7 @@ PY
   fi
 else
   warn "Sin EMAIL/PASS — se omiten checks autenticados (login, paginación, KPI, uploads+token)"
-  info "Ejemplo: EMAIL=admin@fiix.com PASS=password123 bash ./scripts/smoke-hardening.sh"
+  info "Ejemplo: EMAIL=admin@manvik.local PASS=password123 bash ./scripts/smoke-hardening.sh"
   info "Importante: PASS debe ser la contraseña real (no 'tu_password')."
 fi
 

@@ -42,7 +42,24 @@ jobs:
           UPDATE_TO_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          cd ~/fiix-cmms
+          # Carpeta de la app en el servidor: variable APP_DIR del repositorio (Settings →
+          # Variables → Actions) o, si no está, la carpeta de $HOME que tiene la app instalada
+          # (.git + update.sh + docker-compose.yml + .env). Se prefiere ~/manvik si existe.
+          APP_DIR="${{ vars.APP_DIR }}"
+          if [ -z "$APP_DIR" ]; then
+            for d in "$HOME/manvik" "$HOME"/*; do
+              if [ -d "$d/.git" ] && [ -f "$d/update.sh" ] && [ -f "$d/docker-compose.yml" ] && [ -f "$d/.env" ]; then
+                APP_DIR="$d"
+                break
+              fi
+            done
+          fi
+          if [ -z "$APP_DIR" ] || [ ! -f "$APP_DIR/update.sh" ]; then
+            echo "No encuentro la carpeta de la app en el servidor; define la variable APP_DIR del repositorio." >&2
+            exit 1
+          fi
+          echo "Carpeta de la app: $APP_DIR"
+          cd "$APP_DIR"
           git restore .
           # Commit en uso antes de actualizar: update.sh lo registra para poder volver a él.
           export DEPLOY_BEFORE_SHA="$(git rev-parse --short HEAD)"

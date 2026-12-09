@@ -10,7 +10,7 @@
  *  G) Administrador: cerrar sesiones de otra persona y restablecer su contraseña.
  *  H) Bitácora: éxitos/fallos, aviso a admins tras 5 fallos, bloqueo por exceso, resumen.
  *  I) Migración de sesión antigua (token) a cookie y cierre de sesión.
- * Base temporal fiix_cmms_test_session. Nunca toca la base operativa.
+ * Base temporal manvik_test_session. Nunca toca la base operativa.
  */
 import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
@@ -64,7 +64,7 @@ async function loginApp(email: string, password = PASS) {
 async function main() {
   assert.ok(BASE.startsWith('http://127.0.0.1:'), 'SESSION_TEST_BASE inválida');
   const url = process.env.DATABASE_URL ?? '';
-  assert.ok(url.includes('fiix_cmms_test_session'), `Negado: DATABASE_URL no es de prueba (${url})`);
+  assert.ok(url.includes('manvik_test_session'), `Negado: DATABASE_URL no es de prueba (${url})`);
 
   const hash = await bcrypt.hash(PASS, 10);
   const admin = await prisma.user.create({

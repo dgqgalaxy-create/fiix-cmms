@@ -51,7 +51,7 @@ export const UsersPage = () => {
   const [requesterSearch, setRequesterSearch] = useState('');
 
   // Vista del Directorio: tarjetas (default) o tabla; se guarda por usuario.
-  const viewKey = `fiix_users_view_v1_${user?.userId ?? user?.id ?? 'anon'}`;
+  const viewKey = `manvik_users_view_v1_${user?.userId ?? user?.id ?? 'anon'}`;
   const [viewMode, setViewMode] = useState<'cards' | 'table'>(() => {
     if (restorePersonnel?.viewMode) return restorePersonnel.viewMode;
     try {

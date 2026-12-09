@@ -1,5 +1,5 @@
 /**
- * Glosario de conceptos, indicadores y parámetros de GTZ CMMS.
+ * Glosario de conceptos, indicadores y parámetros de Manvik.
  *
  * Se muestra en el Manual (sección «Glosario») con búsqueda por término o
  * definición, para que el usuario final sepa a qué se refiere cada dato.

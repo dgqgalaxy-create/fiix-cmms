@@ -12,7 +12,7 @@ if [[ ! -f backend/.env ]]; then
   read -r -s -p "Contraseña PostgreSQL (usuario postgres): " PG_PASS
   echo
   cat > backend/.env <<EOF
-DATABASE_URL="postgresql://postgres:${PG_PASS}@localhost:5432/fiix_cmms?schema=public"
+DATABASE_URL="postgresql://postgres:${PG_PASS}@localhost:5432/${DB_NAME:-manvik}?schema=public"
 JWT_SECRET="mi_secreto_super_seguro_para_jwt_123"
 EOF
   echo "Creado backend/.env"
@@ -38,6 +38,6 @@ sleep 3
 echo
 echo "Frontend: http://localhost:5173"
 echo "Backend:  http://localhost:3000"
-echo "Login seed: admin@fiix.com / password123"
+echo "Login seed: admin@manvik.local / password123"
 echo "Logs: $ROOT/.run/*.log"
 echo "Parar: kill \$(cat $ROOT/.run/backend.pid) \$(cat $ROOT/.run/frontend.pid)"

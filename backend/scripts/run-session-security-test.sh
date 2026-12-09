@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de integración AISLADA: sesión en cookie httpOnly, CSRF, cierre de sesiones
 # (token_version), bitácora de inicios de sesión y aviso por intentos fallidos.
-# Arranca el servidor REAL contra una base temporal fiix_cmms_test_session y la borra al terminar.
+# Arranca el servidor REAL contra una base temporal manvik_test_session y la borra al terminar.
 # NUNCA toca la base operativa.
 set -euo pipefail
 cd "$(dirname "$0")/.." # backend/
@@ -11,18 +11,18 @@ set -a
 source .env
 set +a
 
-TEST_DB="fiix_cmms_test_session"
+TEST_DB="manvik_test_session"
 PORT="${SESSION_TEST_PORT:-3198}"
 BASE="${DATABASE_URL%%\?*}"
 case "$BASE" in
-  */fiix_cmms | */fiix_cmms/*) ;;
+  *://*/[A-Za-z]*) ;;
   *)
     echo "DATABASE_URL inesperada (${BASE}); abortando sin tocar nada." >&2
     exit 1
     ;;
 esac
-ADMIN_URL="${BASE%/fiix_cmms}/postgres"
-TEST_URL="${BASE%/fiix_cmms}/${TEST_DB}?schema=public"
+ADMIN_URL="${BASE%/*}/postgres"
+TEST_URL="${BASE%/*}/${TEST_DB}?schema=public"
 
 if ! psql "$ADMIN_URL" -q -c 'SELECT 1' >/dev/null 2>&1; then
   LOCAL_USER="$(whoami)"
@@ -35,7 +35,7 @@ fi
 export DATABASE_URL="$TEST_URL"
 export PORT="$PORT"
 export JWT_SECRET="session-test-secret-0123456789abcdef"
-LOG="$(mktemp -t fiix_session_srv.XXXXXX)"
+LOG="$(mktemp -t manvik_session_srv.XXXXXX)"
 
 SRV_PID=""
 cleanup() {

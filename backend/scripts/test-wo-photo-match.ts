@@ -23,7 +23,7 @@ async function main() {
     'Solicitudes Mantenimiento 2026 - Formulario Solicitudes.csv'
   );
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fiix-wo-test-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'manvik-wo-test-'));
   try {
     await extractZipToDir(zip, tmp);
     const imagesRoot = resolveWorkOrderImagesRoot(tmp);

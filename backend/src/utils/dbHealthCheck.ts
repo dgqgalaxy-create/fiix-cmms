@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import prisma from '../config/prisma';
 
-const STATE_FILE = process.env.FIIX_DB_HEALTH_STATE_FILE
-  || path.join('/tmp', 'fiix-db-health-state');
+const STATE_FILE = process.env.MANVIK_DB_HEALTH_STATE_FILE
+  || path.join('/tmp', 'manvik-db-health-state');
 const REMINDER_MS = (Number(process.env.HEALTHCHECK_REMINDER_HOURS) || 6) * 60 * 60 * 1000;
 
 type DbHealthState = {

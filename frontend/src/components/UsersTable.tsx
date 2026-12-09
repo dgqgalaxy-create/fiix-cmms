@@ -102,7 +102,7 @@ export const UsersTable = ({ users, onRowClick, onToggleActive, onDelete, patter
   return (
     <>
       <DataTable
-        storageKey="fiix-personal-users"
+        storageKey="manvik-personal-users"
         rows={sortedUsers}
         rowKey={(user) => user.id}
         sortBy={sortField}

@@ -42,7 +42,7 @@ export const FileLibraryPage = () => {
   const [folderFilter, setFolderFilter] = useState<string>('');
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'grid' | 'list'>(() => {
-    try { return localStorage.getItem('fiix-files-view') === 'list' ? 'list' : 'grid'; }
+    try { return localStorage.getItem('manvik-files-view') === 'list' ? 'list' : 'grid'; }
     catch { return 'grid'; }
   });
   const [isLoading, setIsLoading] = useState(true);
@@ -81,7 +81,7 @@ export const FileLibraryPage = () => {
 
   const changeView = (mode: 'grid' | 'list') => {
     setView(mode);
-    try { localStorage.setItem('fiix-files-view', mode); } catch { /* opcional */ }
+    try { localStorage.setItem('manvik-files-view', mode); } catch { /* opcional */ }
   };
 
   const handleDelete = async (doc: DocumentItem) => {

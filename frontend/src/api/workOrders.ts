@@ -286,7 +286,7 @@ async function queueOfflineWorkOrderWithPhotos(id: string, data: any) {
   }
 
   const body: OfflineMultipartBody = {
-    __fiixMultipart: true,
+    __offlineMultipart: true,
     fields,
     files,
   };
@@ -295,7 +295,7 @@ async function queueOfflineWorkOrderWithPhotos(id: string, data: any) {
 
   await addOfflineRequest(`${BACKEND_URL}/api/work-orders/${id}`, 'PATCH', headers, body);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('fiix-offline-sync-done'));
+    window.dispatchEvent(new Event('manvik-offline-sync-done'));
   }
 }
 

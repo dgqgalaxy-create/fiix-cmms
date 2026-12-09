@@ -110,7 +110,7 @@ export default function RequestTrackingPortal() {
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="bg-slate-900 p-4 text-white shadow-md">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
-          <img src="/icono_app.jpg" alt="Logo" className="h-10 w-10 rounded-lg object-cover" />
+          <img src="/brand/manvik-app-192.png" alt="Manvik" className="h-10 w-10 rounded-lg object-cover" />
           <div><h1 className="text-lg font-bold">Portal de Mantenimiento</h1><p className="text-xs text-slate-400">Seguimiento de solicitudes</p></div>
         </div>
       </header>

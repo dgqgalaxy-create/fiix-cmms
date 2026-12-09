@@ -76,7 +76,7 @@ export async function ensureZoneForAssetImport(
  * whose category is Activo/Activos. Does not delete Item rows.
  *
  * Match by exact asset name only (same as Solicitudes Equipo:).
- * Do NOT use Item ID (Fiix MTTO-####) as Asset.internal_code — that code is for
+ * Do NOT use Item ID (MTTO-####) as Asset.internal_code — that code is for
  * inventory; new assets always get generateAssetInternalCode (MTTO-NNNN-S-DDD-T).
  * Section left null (Sin sección / letra X) — inventory CSV has no section column.
  * Photos are assigned later from the Items_Images zip → uploads/assets/.
@@ -130,7 +130,7 @@ export async function syncAssetsFromActivosInventory(prisma: DbClient = defaultP
     try {
       const zone = await zoneForLocation(item.location?.name);
 
-      // Solo por nombre exacto — nunca sobrescribir internal_code con Item ID Fiix.
+      // Solo por nombre exacto — nunca sobrescribir internal_code con el Item ID del inventario.
       const existing = await prisma.asset.findFirst({ where: { name: assetName } });
 
       if (existing) {

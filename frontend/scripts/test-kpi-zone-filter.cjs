@@ -79,7 +79,7 @@ async function main() {
   await sleep(3000);
   const login = await ev(
     '(async () => {'
-    + " const r = await fetch('" + APP + "/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@fiix.com', password: 'password123' }) });"
+    + " const r = await fetch('" + APP + "/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@manvik.local', password: 'password123' }) });"
     + ' const d = await r.json();'
     + " if (!d.token) return 'SIN_TOKEN';"
     + " localStorage.setItem('token', d.token);"

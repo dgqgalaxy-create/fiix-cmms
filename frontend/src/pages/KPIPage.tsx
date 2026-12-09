@@ -197,7 +197,7 @@ export const KPIPage = () => {
   const [zoneFocus, setZoneFocus] = useState<string>('');
   const [isSavingZones, setIsSavingZones] = useState(false);
   // Orden de bloques por usuario (localStorage); null = predeterminado.
-  const kpiBlocksKey = `fiix_kpi_blocks_v1_${user?.userId ?? user?.id ?? 'anon'}`;
+  const kpiBlocksKey = `manvik_kpi_blocks_v1_${user?.userId ?? user?.id ?? 'anon'}`;
   const [blockOrder, setBlockOrder] = useState<KpiBlockKey[] | null>(null);
   const [dragEnabled, setDragEnabled] = useState(false);
   const [dragKey, setDragKey] = useState<KpiBlockKey | null>(null);
@@ -694,7 +694,7 @@ export const KPIPage = () => {
       <div className="hidden print:flex justify-between items-end border-b-2 border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Reporte de Indicadores</h1>
-          <p className="text-slate-500 mt-1">GTZ CMMS — Mantenimiento</p>
+          <p className="text-slate-500 mt-1">Manvik — Mantenimiento</p>
         </div>
         <div className="text-right text-sm text-slate-600">
           <p className="font-bold">Generado:</p>

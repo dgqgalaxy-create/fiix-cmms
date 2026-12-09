@@ -648,7 +648,7 @@ export const Dashboard = () => {
       <div className="hidden print:flex justify-between items-baseline border-b border-slate-800 pb-0.5 mb-1">
         <div className="flex items-baseline gap-2">
           <h1 className="text-xs font-bold text-slate-900 tracking-tight">Órdenes de Trabajo</h1>
-          <p className="text-[9px] text-slate-500">GTZ CMMS</p>
+          <p className="text-[9px] text-slate-500">Manvik</p>
         </div>
         <p className="text-[9px] text-slate-600">
           {formatDate(new Date())} · {(exportList?.length ?? historyTotal)} OT

@@ -77,8 +77,8 @@ export async function showIncomingChatSystemNotification(opts: IncomingChatNotif
 
   const options: NotificationOptions & { vibrate?: number[]; silent?: boolean; renotify?: boolean } = {
     body: opts.body,
-    icon: '/icono_app.jpg',
-    badge: '/icono_app.jpg',
+    icon: '/brand/manvik-app-192.png',
+    badge: '/brand/manvik-app-192.png',
     tag: opts.tag,
     renotify: true,
     silent: false,

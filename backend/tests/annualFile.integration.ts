@@ -1,6 +1,6 @@
 /**
  * Prueba de integración AISLADA del expediente anual (solo lectura).
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-annual-file-test.sh
  */
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { plantDateParts, plantWallClockToDate } from '../src/utils/plantTimezone
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

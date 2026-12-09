@@ -6,14 +6,15 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-fiix_dev_pass}
-      POSTGRES_DB: fiix_cmms
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-manvik_dev_pass}
+      # Nombre de la base: DB_NAME del .env (update.sh deja fijado el de instalaciones anteriores).
+      POSTGRES_DB: ${DB_NAME:-manvik}
     volumes:
-      # Volumen nuevo para PG 17; el antiguo «fiix-cmms_pgdata» (PG 16) se conserva
-      # intacto como respaldo por si se necesita volver atrás.
+      # Volumen nuevo para PG 17; el antiguo «pgdata» (PG 16) se conserva intacto como
+      # respaldo por si se necesita volver atrás.
       - pgdata17:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d fiix_cmms"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${DB_NAME:-manvik}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,9 +29,13 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-fiix_dev_pass}@db:5432/fiix_cmms?schema=public
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:-manvik_dev_pass}@db:5432/${DB_NAME:-manvik}?schema=public
       PORT: 3000
       JWT_SECRET: ${JWT_SECRET:-cambia_este_secreto_jwt}
+      # Repositorio de GitHub para el aviso de «versión nueva» (update.sh lo toma del remoto git).
+      GITHUB_REPO: ${GITHUB_REPO:-}
+      GITHUB_BRANCH: ${GITHUB_BRANCH:-main}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       BACKUP_DIR: /backups
       # Copia espejo FUERA del servidor (forma anterior, sigue funcionando): BACKUP_MIRROR_HOST_DIR
       # en .env con una carpeta del host (p. ej. /mnt/nas/gtz-respaldos). Ahora es más fácil elegir

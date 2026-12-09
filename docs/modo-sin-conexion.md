@@ -24,7 +24,7 @@ está hecho.
 | Pieza | Archivo |
 |---|---|
 | Qué lecturas se guardan, llave, vigencia y limpieza (puro, con pruebas) | `frontend/src/utils/offlineReadPolicy.ts` |
-| Copia en IndexedDB (`fiix-offline-reads`), por usuario | `frontend/src/utils/offlineReadCache.ts` |
+| Copia en IndexedDB (`manvik-offline-reads`), por usuario | `frontend/src/utils/offlineReadCache.ts` |
 | Guardar al leer / servir la copia sin respuesta | `frontend/src/api/axios.ts` (interceptor de respuesta) |
 | Descarga previa para técnicos | `frontend/src/utils/offlineWarmup.ts`, llamada desde `Layout.tsx` |
 | Aviso «datos de hace X» | `frontend/src/components/OfflineBanner.tsx` |

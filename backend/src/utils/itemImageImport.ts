@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 
-/** Carpeta de staging en la raíz del repo: data/Items_Images/ (casing exacto del export Fiix). */
+/** Carpeta de staging en la raíz del repo: data/Items_Images/ (casing exacto del export de AppSheet). */
 export function getItemImagesDir(): string {
   return path.join(__dirname, '../../../data/Items_Images');
 }
@@ -25,7 +25,7 @@ function getAssetsUploadDir(): string {
 
 /**
  * Extrae el Item ID / internal_code desde el nombre de archivo real.
- * Patrones soportados (export Fiix y simplificado):
+ * Patrones soportados (export de AppSheet y simplificado):
  *   MTTO-0001.Image.163526.png  → MTTO-0001
  *   E2-0.Image.120000.jpg       → E2-0
  *   MTTO-0001.jpg               → MTTO-0001
@@ -33,13 +33,13 @@ function getAssetsUploadDir(): string {
 export function extractItemCodeFromFilename(filename: string): string | null {
   let base = path.basename(filename, path.extname(filename));
   if (!base) return null;
-  // Drive a veces antepone "Image " al nombre del export Fiix.
+  // Drive a veces antepone "Image " al nombre del export de AppSheet.
   base = base.replace(/^Image\s+/i, '').trim();
   if (!base) return null;
 
-  const fiixMatch = base.match(/^(.+)\.Image\.\d+$/i);
-  if (fiixMatch?.[1]) {
-    return fiixMatch[1].trim();
+  const exportMatch = base.match(/^(.+)\.Image\.\d+$/i);
+  if (exportMatch?.[1]) {
+    return exportMatch[1].trim();
   }
 
   return base.trim() || null;
@@ -116,7 +116,7 @@ function listImageFiles(folderPath: string): string[] {
 }
 
 /**
- * Localiza la carpeta con fotos tras descomprimir un zip Fiix.
+ * Localiza la carpeta con fotos tras descomprimir un zip exportado.
  * Soporta raíz plana o carpeta Items_Images/ (con o sin un nivel extra).
  */
 export function resolveItemImagesRoot(extractRoot: string): string | null {
@@ -367,7 +367,7 @@ export async function assignItemImagesFromFolder(
 }
 
 /**
- * Descomprime un zip de fotos (export Fiix), asigna imágenes y limpia el temp.
+ * Descomprime un zip de fotos (export de AppSheet), asigna imágenes y limpia el temp.
  * No rompe la importación CSV si el zip está vacío o no hay coincidencias.
  */
 export async function assignItemImagesFromZip(
@@ -390,7 +390,7 @@ export async function assignItemImagesFromZip(
 
   const extractDir = path.join(
     os.tmpdir(),
-    `fiix-item-images-${Date.now()}-${Math.round(Math.random() * 1e9)}`
+    `manvik-item-images-${Date.now()}-${Math.round(Math.random() * 1e9)}`
   );
 
   try {

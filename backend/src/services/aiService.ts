@@ -31,7 +31,7 @@ const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 const DEFAULT_TIMEZONE = 'America/Mexico_City';
 
-const SYSTEM_PROMPT = `Eres GTZ AI, el asistente virtual experto de mantenimiento industrial para el sistema GTZ CMMS.
+const SYSTEM_PROMPT = `Eres Manvik AI, el asistente virtual experto de mantenimiento industrial para el sistema Manvik.
 
 Tu objetivo es asistir a técnicos, supervisores y administradores de planta en la gestión de mantenimiento. Puedes consultar información real de la base de datos mediante herramientas de solo lectura.
 
@@ -210,7 +210,7 @@ const TOOLS = [
     type: 'function' as const,
     function: {
       name: 'get_app_guide',
-      description: 'Obtiene instrucciones y guías sobre cómo realizar operaciones en el sistema GTZ CMMS.',
+      description: 'Obtiene instrucciones y guías sobre cómo realizar operaciones en el sistema Manvik.',
       parameters: {
         type: 'object',
         required: ['topic'],
@@ -977,11 +977,11 @@ Permiso para ver costos de inventario: ${canViewInventoryCosts(userInfo) ? 'SÍ'
     };
     if (baseURL.includes('openrouter.ai')) {
       headers['HTTP-Referer'] = process.env.AI_APP_URL || 'http://localhost:3000';
-      headers['X-Title'] = 'GTZ CMMS AI Assistant';
+      headers['X-Title'] = 'Manvik AI Assistant';
     }
 
     if (debug) {
-      console.log(`[GTZ AI] Ronda ${round + 1}/${maxRounds} → ${activeModel} (${provider})`);
+      console.log(`[Manvik AI] Ronda ${round + 1}/${maxRounds} → ${activeModel} (${provider})`);
     }
 
     let response: any;
@@ -1010,7 +1010,7 @@ Permiso para ver costos de inventario: ${canViewInventoryCosts(userInfo) ? 'SÍ'
         activeModel = fallbackModel;
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;
         console.warn(
-          `[GTZ AI] El modelo ${previousModel} no está disponible (${status || 'sin estado'}). Se usará el respaldo ${fallbackModel}.`
+          `[Manvik AI] El modelo ${previousModel} no está disponible (${status || 'sin estado'}). Se usará el respaldo ${fallbackModel}.`
         );
         // Repite la misma ronda con el modelo de respaldo.
         round -= 1;
@@ -1029,7 +1029,7 @@ Permiso para ver costos de inventario: ${canViewInventoryCosts(userInfo) ? 'SÍ'
       toolCallsExecuted += message.tool_calls.length;
       if (debug) {
         console.log(
-          `[GTZ AI] Herramientas solicitadas: ${message.tool_calls
+          `[Manvik AI] Herramientas solicitadas: ${message.tool_calls
             .map((call: any) => call?.function?.name)
             .join(', ')}`
         );
@@ -1071,10 +1071,10 @@ Permiso para ver costos de inventario: ${canViewInventoryCosts(userInfo) ? 'SÍ'
         try {
           result = await executeTool(fnName, fnArgs, userInfo);
           if (debug) {
-            console.log(`[GTZ AI] ${fnName} ejecutada correctamente.`);
+            console.log(`[Manvik AI] ${fnName} ejecutada correctamente.`);
           }
         } catch (error) {
-          console.error(`[GTZ AI] Error ejecutando ${fnName}:`, error);
+          console.error(`[Manvik AI] Error ejecutando ${fnName}:`, error);
           result = {
             error:
               'No fue posible consultar esa información en este momento. Intenta de nuevo o reformula la pregunta.'
@@ -1093,7 +1093,7 @@ Permiso para ver costos de inventario: ${canViewInventoryCosts(userInfo) ? 'SÍ'
 
     const reply = typeof message.content === 'string' ? message.content.trim() : '';
     if (debug) {
-      console.log(`[GTZ AI] Respuesta final recibida (${reply.length} caracteres).`);
+      console.log(`[Manvik AI] Respuesta final recibida (${reply.length} caracteres).`);
     }
     return {
       reply:

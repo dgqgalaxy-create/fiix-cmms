@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState, lazy, Suspense, type ReactNode } from 'react';
 import { Home, Package, QrCode, ListChecks, MessageSquare } from 'lucide-react';
-import { parseFiixQr } from '../utils/fiixQr';
+import { parseCmmsQr } from '../utils/cmmsQr';
 import { getChatUnreadSummary } from '../api/chat';
 import { getMineOpenCount } from '../api/workOrders';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
@@ -77,7 +77,7 @@ export const TechnicianBottomNav = () => {
   useSocketRefresh(['refresh_work_orders', 'work_order_updated'], refreshMineBadge);
 
   const handleScan = (code: string) => {
-    const parsed = parseFiixQr(code);
+    const parsed = parseCmmsQr(code);
     if (!parsed.id) {
       notify('No se leyó ningún código QR.');
       return;

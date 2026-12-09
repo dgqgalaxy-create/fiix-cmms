@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Vigilancia externa (API :3000 + PostgreSQL)
+# Manvik — Vigilancia externa (API :3000 + PostgreSQL)
 # ============================================================
 # Pensado para cron cada 5 min (funciona con Docker o nativo).
 #
@@ -8,13 +8,16 @@
 #   ./scripts/healthcheck.sh
 #   HEALTHCHECK_REMINDER_HOURS=6 ./scripts/healthcheck.sh
 #
-# Estado: /tmp/fiix-health-state (solo avisa al pasar a unhealthy
+# Estado: /tmp/manvik-health-state (solo avisa al pasar a unhealthy
 # y envía recordatorios cada N horas mientras siga caído).
 # ============================================================
 set -uo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE_FILE="${HEALTHCHECK_STATE_FILE:-/tmp/fiix-health-state}"
+# shellcheck source=scripts/lib-db.sh
+source "${APP_DIR}/scripts/lib-db.sh"
+DB_NAME="$(app_db_name)"
+STATE_FILE="${HEALTHCHECK_STATE_FILE:-/tmp/manvik-health-state}"
 REMINDER_HOURS="${HEALTHCHECK_REMINDER_HOURS:-6}"
 
 if [ -f "${APP_DIR}/.env" ]; then
@@ -40,7 +43,7 @@ read_env_var() {
 telegram_enabled_in_db() {
   local flag=""
   if command -v docker >/dev/null 2>&1 && (cd "$APP_DIR" && docker compose ps --services 2>/dev/null | grep -qw "db"); then
-    flag="$( (cd "$APP_DIR" && docker compose exec -T db psql -U postgres -d fiix_cmms -At -c \
+    flag="$( (cd "$APP_DIR" && docker compose exec -T db psql -U postgres -d "${DB_NAME}" -At -c \
       "SELECT telegram_enabled::text FROM \"SystemSettings\" ORDER BY id ASC LIMIT 1;" 2>/dev/null) || true)"
   elif command -v psql >/dev/null 2>&1; then
     local db_url
@@ -77,7 +80,7 @@ load_telegram_creds() {
   local row=""
   if [ "$enabled_rc" -eq 0 ]; then
     if command -v docker >/dev/null 2>&1 && (cd "$APP_DIR" && docker compose ps --services 2>/dev/null | grep -qw "db"); then
-      row="$( (cd "$APP_DIR" && docker compose exec -T db psql -U postgres -d fiix_cmms -At -c \
+      row="$( (cd "$APP_DIR" && docker compose exec -T db psql -U postgres -d "${DB_NAME}" -At -c \
         "SELECT COALESCE(telegram_bot_token,''), COALESCE(telegram_chat_id,'') FROM \"SystemSettings\" WHERE telegram_enabled = true LIMIT 1;" \
         2>/dev/null) || true)"
     elif command -v psql >/dev/null 2>&1; then
@@ -238,7 +241,7 @@ check_db() {
   fi
 
   if command -v docker >/dev/null 2>&1 && (cd "$APP_DIR" && docker compose ps --services 2>/dev/null | grep -qw "db"); then
-    if (cd "$APP_DIR" && docker compose exec -T db pg_isready -U postgres -d fiix_cmms -q 2>/dev/null); then
+    if (cd "$APP_DIR" && docker compose exec -T db pg_isready -U postgres -d "${DB_NAME}" -q 2>/dev/null); then
       echo "healthy"
       return 0
     fi
@@ -269,7 +272,7 @@ check_db() {
   echo "healthy"
 }
 
-echo "=== GTZ CMMS healthcheck $(date -Iseconds 2>/dev/null || date) ==="
+echo "=== Manvik healthcheck $(date -Iseconds 2>/dev/null || date) ==="
 load_state
 
 API_NOW="$(check_api)"

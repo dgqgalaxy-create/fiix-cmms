@@ -24,7 +24,7 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
-  storageKey = 'fiix-ui-theme',
+  storageKey = 'manvik-ui-theme',
   ...props
 }: ThemeProviderProps) {
   const { user } = useAuth();

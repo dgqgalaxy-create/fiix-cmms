@@ -1,4 +1,4 @@
-/** Regresiones v1.64.0. Ejecutar solo con DATABASE_URL de una base fiix_cmms_test_* vacía. */
+/** Regresiones v1.64.0. Ejecutar solo con DATABASE_URL de una base manvik_test_* vacía. */
 import assert from 'node:assert/strict';
 import { Client } from 'pg';
 import prisma from '../src/config/prisma';
@@ -14,7 +14,7 @@ function response() {
  const r:any={code:200,body:null}; r.status=(n:number)=>{r.code=n;return r};r.json=(b:any)=>{r.body=b;return r};return r;
 }
 async function main() {
- assert.ok(process.env.DATABASE_URL?.includes('fiix_cmms_test_'));
+ assert.ok(process.env.DATABASE_URL?.includes('manvik_test_'));
  for(const ip of ['::ffff:127.0.0.1','::ffff:7f00:1','0:0:0:0:0:ffff:a00:1','2002:7f00:1::','64:ff9b::7f00:1','2001:db8::1']) assert.ok(isPrivateIp(ip),ip);
  assert.equal(isPrivateIp('2606:4700:4700::1111'),false);
  assert.equal(isImageContentType('image/svg+xml'),false);

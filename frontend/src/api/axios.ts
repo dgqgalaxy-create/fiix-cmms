@@ -132,7 +132,7 @@ const queueIfOffline = async (config: {
 
   await addOfflineRequest(absolute, method, headers, body);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event('fiix-offline-sync-done'));
+    window.dispatchEvent(new Event('manvik-offline-sync-done'));
   }
   return true;
 };
@@ -198,7 +198,7 @@ api.interceptors.response.use(
       // Durante una restauración la BD se vacía/recrea y las peticiones concurrentes
       // pueden recibir 401 temporal: no desloguear; el flujo de restauración cierra
       // la sesión por su cuenta al terminar (con su aviso en el login).
-      if (localStorage.getItem('fiix_restoring') === '1') {
+      if (localStorage.getItem('manvik_restoring') === '1') {
         return Promise.reject(error);
       }
       clearCachedSession();

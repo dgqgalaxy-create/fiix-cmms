@@ -6,7 +6,7 @@
  *  - no duplica filas ya existentes (dedupe por Inventory ID y por tupla);
  *  - reporta (fila + motivo) las filas que no se pueden importar.
  *
- * Base temporal `fiix_cmms_test_*`; NUNCA toca la base operativa.
+ * Base temporal `manvik_test_*`; NUNCA toca la base operativa.
  * Ejecutar desde backend/: bash scripts/run-import-safety-test.sh
  */
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { parseCsvDate } from '../src/utils/parseCsvDate';
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

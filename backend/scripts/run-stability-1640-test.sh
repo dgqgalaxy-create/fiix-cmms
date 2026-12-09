@@ -13,17 +13,17 @@ if [ -z "${TEST_DATABASE_ADMIN_URL:-}" ]; then
   fi
   BASE="${DATABASE_URL%%\?*}"
   case "$BASE" in
-    */fiix_cmms) ;;
-    *) echo "Define TEST_DATABASE_ADMIN_URL (…/postgres) o un DATABASE_URL …/fiix_cmms en backend/.env" >&2; exit 2 ;;
+    *://*/[A-Za-z]*) ;;
+    *) echo "Define TEST_DATABASE_ADMIN_URL (…/postgres) o un DATABASE_URL …/<base> en backend/.env" >&2; exit 2 ;;
   esac
-  TEST_DATABASE_ADMIN_URL="${BASE%/fiix_cmms}/postgres"
+  TEST_DATABASE_ADMIN_URL="${BASE%/*}/postgres"
   if ! psql "$TEST_DATABASE_ADMIN_URL" -q -c 'SELECT 1' >/dev/null 2>&1; then
     HOSTPORT="${BASE#*@}"; HOSTPORT="${HOSTPORT%%/*}"
     TEST_DATABASE_ADMIN_URL="postgresql://$(whoami)@${HOSTPORT}/postgres"
   fi
 fi
 case "$TEST_DATABASE_ADMIN_URL" in */postgres) ;; *) echo 'La URL de prueba debe terminar en /postgres'; exit 2;; esac
-test_db="fiix_cmms_test_stability_$$"
+test_db="manvik_test_stability_$$"
 cleanup() { psql "$TEST_DATABASE_ADMIN_URL" -q -c "DROP DATABASE IF EXISTS \"$test_db\" WITH (FORCE)" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 psql "$TEST_DATABASE_ADMIN_URL" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$test_db\""

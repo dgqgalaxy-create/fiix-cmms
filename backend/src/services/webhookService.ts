@@ -77,7 +77,7 @@ export async function testWebhook(webhookId: string): Promise<{ ok: boolean; sta
   const body = JSON.stringify({
     event: 'ping',
     sent_at: new Date().toISOString(),
-    data: { message: 'Prueba desde GTZ CMMS' },
+    data: { message: 'Prueba desde Manvik' },
   });
   const signature = createHmac('sha256', hook.secret).update(body).digest('hex');
   try {

@@ -43,15 +43,15 @@ tanto haya llegado otro push.
 
 Antes de reconstruir:
 
-- **Respaldo de la base** con `scripts/backup.sh` (en `~/fiix-backups` del servidor). Si falla, la
+- **Respaldo de la base** con `scripts/backup.sh` (en `~/manvik-backups` del servidor). Si falla, la
   actualización se cancela. Forzar sin respaldo (no recomendado): `SKIP_PREUPDATE_BACKUP=1 ./update.sh`.
 - **Imagen en uso** etiquetada como `gtz-cmms-app:previous`.
 - Cada intento queda en `.deploy/history.log`:
 
 ```
 # fecha | commit anterior | commit nuevo | respaldo previo | resultado
-2026-12-07 21:06 | 1b77b04 | 1f9b03a | /home/…/fiix_20261207_2106.sql.gz | FALLÓ_SALUD
-2026-12-07 21:06 | 1f9b03a | 1b77b04 | /home/…/fiix_20261207_2106.sql.gz | ROLLBACK
+2026-12-07 21:06 | 1b77b04 | 1f9b03a | /home/…/manvik_20261207_2106.sql.gz | FALLÓ_SALUD
+2026-12-07 21:06 | 1f9b03a | 1b77b04 | /home/…/manvik_20261207_2106.sql.gz | ROLLBACK
 ```
 
 Resultados posibles: `OK`, `CANCELADA_SIN_RESPALDO`, `FALLÓ_BUILD`, `FALLÓ_SALUD`, `ROLLBACK`, `ROLLBACK+BD`.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Instalación inicial con Docker Compose
+# Manvik — Instalación inicial con Docker Compose
 # ============================================================
 # Prepara el entorno Docker, configura credenciales en .env,
 # construye y levanta los contenedores en Ubuntu / Debian.
@@ -36,7 +36,7 @@ ask_secret() {
   echo "$reply"
 }
 
-echo "=== Instalación GTZ CMMS (Docker Compose) ==="
+echo "=== Instalación Manvik (Docker Compose) ==="
 echo "Directorio del proyecto: ${APP_DIR}"
 echo
 
@@ -85,10 +85,10 @@ ok "Docker Compose disponible (${COMPOSE_CMD})"
 
 # --- 3. Retirar PM2 legado si estuviera presente ---
 if command -v pm2 >/dev/null 2>&1; then
-  if pm2 describe fiix-backend >/dev/null 2>&1 || pm2 describe fiix-frontend >/dev/null 2>&1; then
+  if pm2 describe manvik-backend >/dev/null 2>&1 || pm2 describe manvik-frontend >/dev/null 2>&1; then
     info "Retirando servicios previos de PM2 para evitar colisión de puertos..."
-    pm2 delete fiix-backend >/dev/null 2>&1 || true
-    pm2 delete fiix-frontend >/dev/null 2>&1 || true
+    pm2 delete manvik-backend >/dev/null 2>&1 || true
+    pm2 delete manvik-frontend >/dev/null 2>&1 || true
     pm2 save >/dev/null 2>&1 || true
     ok "PM2 desactivado."
   fi
@@ -104,7 +104,7 @@ else
   DEFAULT_DB_PASS="$(openssl rand -hex 12 2>/dev/null || echo "cmms_pass_$(date +%s)")"
   DB_PASS="$(ask "Contraseña para PostgreSQL (interna del contenedor)" "$DEFAULT_DB_PASS")"
 
-  DEFAULT_JWT="$(openssl rand -hex 24 2>/dev/null || echo "fiix_jwt_$(date +%s)_secret")"
+  DEFAULT_JWT="$(openssl rand -hex 24 2>/dev/null || echo "manvik_jwt_$(date +%s)_secret")"
   JWT_SECRET="$(ask "JWT_SECRET (firma de sesiones)" "$DEFAULT_JWT")"
 
   PORT_CHOICE="$(ask "Puerto HTTP a publicar" "3000")"
@@ -149,7 +149,7 @@ IP_LAN="$(hostname -I 2>/dev/null | awk '{print $1}' || echo "localhost")"
 echo
 echo "============================================================"
 if [ "$SUCCESS" -eq 1 ]; then
-  ok "¡GTZ CMMS instalado y funcionando correctamente!"
+  ok "¡Manvik instalado y funcionando correctamente!"
 else
   warn "Los contenedores están iniciando pero /api/health aún no responde 200."
   echo "  Revisa el avance con: ${COMPOSE_CMD} logs -f app"
@@ -157,9 +157,9 @@ fi
 echo "============================================================"
 echo "Acceso web local:  http://${IP_LAN}:${PORT}"
 echo "Usuarios iniciales de prueba:"
-echo "  - Administrador: admin@fiix.com / password123"
-echo "  - Gestionador:   gestionador@fiix.com / password123"
-echo "  - Técnico:       tecnico@fiix.com / password123"
+echo "  - Administrador: admin@manvik.local / password123"
+echo "  - Gestionador:   gestionador@manvik.local / password123"
+echo "  - Técnico:       tecnico@manvik.local / password123"
 echo
 echo "Comandos útiles de mantenimiento:"
 echo "  - Ver logs en vivo:        ${COMPOSE_CMD} logs -f app"

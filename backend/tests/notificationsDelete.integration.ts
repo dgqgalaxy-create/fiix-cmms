@@ -1,6 +1,6 @@
 /**
  * Prueba de integración AISLADA del borrado de notificaciones.
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-notifications-delete-test.sh
  */
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ function makeRes() {
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

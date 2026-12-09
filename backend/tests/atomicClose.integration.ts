@@ -1,7 +1,7 @@
 /**
  * Prueba de integración AISLADA del cierre de OT + consumo de repuestos (todo-o-nada).
  *
- * Corre contra una base temporal (fiix_cmms_test_*), NUNCA contra la operativa.
+ * Corre contra una base temporal (manvik_test_*), NUNCA contra la operativa.
  * Ejecutar desde backend/ con:
  *   bash scripts/run-atomic-close-test.sh
  *
@@ -132,7 +132,7 @@ async function counts(workOrderId: string) {
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

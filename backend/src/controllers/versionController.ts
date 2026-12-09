@@ -50,7 +50,7 @@ export function compareSemver(a: string, b: string): number {
  * Repo privado: define GITHUB_TOKEN (classic con `repo` o fine-grained Contents: Read).
  */
 async function fetchGithubFrontendVersion(): Promise<{ version: string | null; error?: string }> {
-  const repo = (process.env.GITHUB_REPO || 'dgqgalaxy-create/fiix-cmms').trim();
+  const repo = (process.env.GITHUB_REPO || 'dgqgalaxy-create/manvik').trim();
   const branch = (process.env.GITHUB_BRANCH || 'main').trim();
   const token = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
 
@@ -59,7 +59,7 @@ async function fetchGithubFrontendVersion(): Promise<{ version: string | null; e
 
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
-    'User-Agent': 'fiix-cmms-version-check',
+    'User-Agent': 'manvik-version-check',
     'X-GitHub-Api-Version': '2022-11-28',
   };
   if (token) {
@@ -89,7 +89,7 @@ async function fetchGithubFrontendVersion(): Promise<{ version: string | null; e
       const rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/frontend/package.json`;
       const rawHeaders: Record<string, string> = {
         Accept: 'application/json',
-        'User-Agent': 'fiix-cmms-version-check',
+        'User-Agent': 'manvik-version-check',
       };
       if (token) rawHeaders.Authorization = `Bearer ${token}`;
       const rawRes = await fetch(rawUrl, { signal: controller.signal, headers: rawHeaders });

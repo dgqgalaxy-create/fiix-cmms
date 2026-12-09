@@ -65,7 +65,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     icon: 'home',
     tagline: 'Empieza en 5 pasos, sin leer todo el manual.',
     purpose:
-      'GTZ CMMS sirve para que ninguna falla se pierda: se reporta, se asigna, se repara y queda registrado con evidencia, refacciones y tiempos.',
+      'Manvik sirve para que ninguna falla se pierda: se reporta, se asigna, se repara y queda registrado con evidencia, refacciones y tiempos.',
     actions: [
       '1. Da de alta tu maquinaria en Activos (nombre, zona, marca y modelo).',
       '2. Carga el personal en Personal y sus horarios en Horarios.',

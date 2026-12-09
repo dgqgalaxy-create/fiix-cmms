@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Restaurar un respaldo (compatible con Docker)
+# Manvik — Restaurar un respaldo (compatible con Docker)
 # ============================================================
 # Restaura un dump de PostgreSQL y opcionalmente los archivos subidos (uploads).
 # ADVERTENCIA: Sobrescribe la base de datos actual.
@@ -8,7 +8,10 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="${BACKUP_DIR:-$HOME/fiix-backups}"
+# shellcheck source=scripts/lib-db.sh
+source "${APP_DIR}/scripts/lib-db.sh"
+DB_NAME="$(app_db_name)"
+BACKUP_DIR="${BACKUP_DIR:-$HOME/manvik-backups}"
 RESTORE_UPLOADS=1
 ASSUME_YES=0
 FILE=""
@@ -18,7 +21,7 @@ for arg in "$@"; do
     --no-uploads) RESTORE_UPLOADS=0 ;;
     --yes) ASSUME_YES=1 ;;
     -h|--help)
-      echo "Uso: $0 <fiix_YYYYMMDD_HHMM.sql.gz> [--no-uploads] [--yes]"
+      echo "Uso: $0 <manvik_AAAAMMDD_HHMM.sql.gz> [--no-uploads] [--yes]"
       echo "  --yes  no pide escribir RESTAURAR (lo usa rollback.sh --with-db)"
       exit 0
       ;;
@@ -32,15 +35,15 @@ for arg in "$@"; do
 done
 
 if [ -z "$FILE" ]; then
-  echo "Uso: $0 <fiix_YYYYMMDD_HHMM.sql.gz> [--no-uploads]"
+  echo "Uso: $0 <manvik_AAAAMMDD_HHMM.sql.gz> [--no-uploads]"
   echo "Respaldos en ${BACKUP_DIR}:"
-  ls -1t "${BACKUP_DIR}"/fiix_*.sql.gz 2>/dev/null || echo "  (ninguno)"
+  ls -1t "${BACKUP_DIR}"/*_[0-9]*_[0-9]*.sql.gz 2>/dev/null || echo "  (ninguno)"
   exit 1
 fi
 
 BASE="$(basename "$FILE")"
-if [[ ! "$BASE" =~ ^fiix_[0-9]{8}_[0-9]{4}\.sql\.gz$ ]]; then
-  echo "Nombre inválido: $BASE (esperado fiix_YYYYMMDD_HHMM.sql.gz)" >&2
+if [[ ! "$BASE" =~ ^[a-z]+_[0-9]{8}_[0-9]{4}\.sql\.gz$ ]]; then
+  echo "Nombre inválido: $BASE (esperado manvik_AAAAMMDD_HHMM.sql.gz)" >&2
   exit 1
 fi
 
@@ -69,7 +72,7 @@ if [ -n "$COMPOSE_CMD" ]; then
   fi
 fi
 
-echo "=== Restaurar GTZ CMMS ==="
+echo "=== Restaurar Manvik ==="
 echo "Archivo: ${SQL_PATH}"
 echo "Modo:    $([ "$IS_DOCKER_RUNNING" -eq 1 ] && echo "Contenedor Docker (servicio db)" || echo "Local / Host")"
 echo ""
@@ -97,7 +100,7 @@ if [ "$IS_DOCKER_RUNNING" -eq 1 ]; then
   {
     echo "$SQL_PREPARE"
     gunzip -c "${SQL_PATH}" | sed '/^SET transaction_timeout = 0;$/d'
-  } | (cd "$APP_DIR" && $COMPOSE_CMD exec -T db psql -U postgres -d fiix_cmms -q -v ON_ERROR_STOP=1 --single-transaction)
+  } | (cd "$APP_DIR" && $COMPOSE_CMD exec -T db psql -U postgres -d "${DB_NAME}" -q -v ON_ERROR_STOP=1 --single-transaction)
 else
   if ! command -v psql >/dev/null 2>&1; then
     echo "psql no está instalado en el host ni hay contenedor Docker activo." >&2
@@ -108,7 +111,7 @@ else
       DATABASE_URL="$(grep -E '^DATABASE_URL=' "${APP_DIR}/backend/.env" | tail -n 1 | cut -d '=' -f2- | tr -d '"')"
     fi
   fi
-  DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/fiix_cmms?schema=public}"
+  DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/${DB_NAME}?schema=public}"
   DATABASE_URL="$(printf '%s' "${DATABASE_URL}" | sed -E 's/([?&])schema=[^&]*//g; s/\?&/?/g; s/[?&]$//')"
 
   {
@@ -119,7 +122,7 @@ fi
 echo "  [OK] Base de datos restaurada."
 
 if [ "$RESTORE_UPLOADS" -eq 1 ]; then
-  STAMP="${BASE#fiix_}"
+  STAMP="${BASE#*_}"
   STAMP="${STAMP%.sql.gz}"
   UPLOADS_FILE="${BACKUP_DIR}/uploads_${STAMP}.tar.gz"
   if [ -f "$UPLOADS_FILE" ]; then

@@ -26,7 +26,8 @@
 set -uo pipefail
 
 LOOKBACK_MIN="${LOOKBACK_MIN:-45}"
-LOG_TAG="[fiix-gha-watchdog]"
+LOG_TAG="[gha-watchdog]"
+APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 log() { echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') ${LOG_TAG} $*"; }
 
@@ -49,10 +50,10 @@ resolve_unit() {
     echo "${ACTIONS_RUNNER_UNIT}"
     return 0
   fi
-  # Preferir el de este repo (fiix-cmms); si no, el primer actions.runner.*
+  # Preferir el runner de este repositorio (mismo nombre que la carpeta de la app); si no, el primero
   local u
   u="$(systemctl list-units --type=service --all --no-legend 'actions.runner.*' 2>/dev/null \
-    | awk '{print $1}' | grep -i 'fiix-cmms' | head -n1 || true)"
+    | awk '{print $1}' | grep -i -- "$(basename "${APP_DIR}")" | head -n1 || true)"
   if [ -z "$u" ]; then
     u="$(systemctl list-units --type=service --all --no-legend 'actions.runner.*' 2>/dev/null \
       | awk '{print $1}' | head -n1 || true)"
@@ -60,7 +61,7 @@ resolve_unit() {
   if [ -z "$u" ]; then
     # Units disabled/inactive a veces solo salen en list-unit-files
     u="$(systemctl list-unit-files --type=service --no-legend 'actions.runner.*' 2>/dev/null \
-      | awk '{print $1}' | grep -i 'fiix-cmms' | head -n1 || true)"
+      | awk '{print $1}' | grep -i -- "$(basename "${APP_DIR}")" | head -n1 || true)"
   fi
   if [ -z "$u" ]; then
     u="$(systemctl list-unit-files --type=service --no-legend 'actions.runner.*' 2>/dev/null \

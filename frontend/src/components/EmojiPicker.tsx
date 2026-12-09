@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-const RECENT_KEY = 'fiix_chat_emoji_recent';
+const RECENT_KEY = 'manvik_chat_emoji_recent';
 const RECENT_MAX = 32;
 
 const readRecent = (): string[] => {

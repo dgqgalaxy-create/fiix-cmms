@@ -8,7 +8,7 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { ContextMenu } from './common/ContextMenu';
 
 /** Preferencias de la tabla de OT (anchos, columnas ocultas y vista). */
-const WO_TABLE_KEY = 'fiix-wo-table-v1';
+const WO_TABLE_KEY = 'manvik-wo-table-v1';
 type WoCol = 'folio' | 'asset' | 'techs' | 'date' | 'status';
 
 interface Props {

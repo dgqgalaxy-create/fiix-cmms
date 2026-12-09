@@ -1,4 +1,4 @@
-# Estrategia de Backups — GTZ CMMS
+# Estrategia de Backups — Manvik
 
 **Importante:** La base de datos PostgreSQL es el **corazón del sistema**. Un backup fallido = pérdida total de datos históricos, órdenes de trabajo, activos, etc.
 
@@ -29,21 +29,21 @@ Garantizar que en caso de fallo de servidor, corrupción de datos o ataque, pued
 ### Paso 1: Crear carpeta de backups
 
 ```bash
-sudo mkdir -p /backups/fiix-cmms
-sudo chown $USER:$USER /backups/fiix-cmms
-chmod 700 /backups/fiix-cmms
+sudo mkdir -p /backups/manvik
+sudo chown $USER:$USER /backups/manvik
+chmod 700 /backups/manvik
 ```
 
-### Paso 2: Script de backup diario (`/usr/local/bin/fiix-backup.sh`)
+### Paso 2: Script de backup diario (`/usr/local/bin/manvik-backup.sh`)
 
 ```bash
 #!/bin/bash
 set -e
 
-BACKUP_DIR="/backups/fiix-cmms"
-DB_NAME="fiix_cmms"
+BACKUP_DIR="/backups/manvik"
+DB_NAME="manvik"
 DB_USER="postgres"
-UPLOADS_DIR="$HOME/fiix-cmms/backend/uploads"
+UPLOADS_DIR="$HOME/manvik/backend/uploads"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 
 # Log function
@@ -66,7 +66,7 @@ fi
 # 2. Backup de uploads (solo si cambió)
 log_msg "Respaldando uploads..."
 if [ -d "$UPLOADS_DIR" ]; then
-  tar -czf "$BACKUP_DIR/uploads_$TIMESTAMP.tar.gz" -C "$HOME/fiix-cmms/backend" uploads/
+  tar -czf "$BACKUP_DIR/uploads_$TIMESTAMP.tar.gz" -C "$HOME/manvik/backend" uploads/
   if [ $? -eq 0 ]; then
     log_msg "✓ Uploads respaldados: uploads_$TIMESTAMP.tar.gz"
   else
@@ -78,7 +78,7 @@ fi
 
 # 3. Backup de .env
 log_msg "Respaldando .env..."
-cp "$HOME/fiix-cmms/backend/.env" "$BACKUP_DIR/.env_$TIMESTAMP"
+cp "$HOME/manvik/backend/.env" "$BACKUP_DIR/.env_$TIMESTAMP"
 log_msg "✓ .env respaldado"
 
 # 4. Limpiar backups antiguos (mantener últimos 30 días)
@@ -94,22 +94,22 @@ log_msg "=== Backup completado exitosamente ==="
 ### Paso 3: Instalar script en cron (ejecutar a las 2 AM diariamente)
 
 ```bash
-sudo cp /path/a/fiix-backup.sh /usr/local/bin/fiix-backup.sh
-sudo chmod +x /usr/local/bin/fiix-backup.sh
+sudo cp /path/a/manvik-backup.sh /usr/local/bin/manvik-backup.sh
+sudo chmod +x /usr/local/bin/manvik-backup.sh
 
 # Agregar a crontab (como root para acceso a pg_dump)
 sudo crontab -e
-# Pegar: 0 2 * * * /usr/local/bin/fiix-backup.sh >> /backups/fiix-cmms/backup.log 2>&1
+# Pegar: 0 2 * * * /usr/local/bin/manvik-backup.sh >> /backups/manvik/backup.log 2>&1
 ```
 
 ### Paso 4: Verificar backups
 
 ```bash
 # Ver últimos backups
-ls -lh /backups/fiix-cmms/
+ls -lh /backups/manvik/
 
 # Ver log
-tail -f /backups/fiix-cmms/backup.log
+tail -f /backups/manvik/backup.log
 ```
 
 ---
@@ -126,13 +126,13 @@ Si el servidor está en AWS/Azure/Google Cloud, considera:
 ### Alternativa: Backup a S3 / Google Storage
 
 ```bash
-# Agregar a fiix-backup.sh después de crear db_$TIMESTAMP.sql.gz:
+# Agregar a manvik-backup.sh después de crear db_$TIMESTAMP.sql.gz:
 
 # Copiar a AWS S3
-aws s3 cp "$BACKUP_DIR/db_$TIMESTAMP.sql.gz" "s3://mi-bucket-backups/fiix-cmms/"
+aws s3 cp "$BACKUP_DIR/db_$TIMESTAMP.sql.gz" "s3://mi-bucket-backups/manvik/"
 
 # O a Google Cloud Storage
-gsutil cp "$BACKUP_DIR/db_$TIMESTAMP.sql.gz" "gs://mi-bucket-backups/fiix-cmms/"
+gsutil cp "$BACKUP_DIR/db_$TIMESTAMP.sql.gz" "gs://mi-bucket-backups/manvik/"
 ```
 
 ---
@@ -146,7 +146,7 @@ gsutil cp "$BACKUP_DIR/db_$TIMESTAMP.sql.gz" "gs://mi-bucket-backups/fiix-cmms/"
 docker compose stop app
 
 # 2. Descomprimir y restaurar
-gunzip < /backups/fiix-cmms/db_20260826_020000.sql.gz | psql -U postgres -d fiix_cmms
+gunzip < /backups/manvik/db_20260826_020000.sql.gz | psql -U postgres -d manvik
 
 # 3. Reiniciar
 docker compose start app
@@ -155,14 +155,14 @@ docker compose start app
 ### Restaurar Uploads
 
 ```bash
-cd ~/fiix-cmms/backend
-tar -xzf /backups/fiix-cmms/uploads_20260826_020000.tar.gz
+cd ~/manvik/backend
+tar -xzf /backups/manvik/uploads_20260826_020000.tar.gz
 ```
 
 ### Restaurar .env
 
 ```bash
-cp /backups/fiix-cmms/.env_20260826_020000 ~/fiix-cmms/backend/.env
+cp /backups/manvik/.env_20260826_020000 ~/manvik/backend/.env
 # Editar si algo cambió desde el backup
 ```
 
@@ -172,7 +172,7 @@ cp /backups/fiix-cmms/.env_20260826_020000 ~/fiix-cmms/backend/.env
 
 Después de restaurar, verifica:
 
-- [ ] **BD accesible:** `psql -U postgres -d fiix_cmms -c "SELECT COUNT(*) FROM usuarios;"`
+- [ ] **BD accesible:** `psql -U postgres -d manvik -c "SELECT COUNT(*) FROM usuarios;"`
 - [ ] **App inicia:** `docker compose start app && docker compose logs -f app`
 - [ ] **Web accessible:** `curl http://localhost:3000`
 - [ ] **Socket.IO conecta:** Abre navegador → DevTools → Network → chequea conexión WebSocket
@@ -215,7 +215,7 @@ Agrega alertas en tu servidor (Telegram via SLA del proyecto):
 # Ejemplo: alertar si backup falla
 if [ ! -f "$BACKUP_DIR/db_$(date +%Y%m%d)*.sql.gz" ]; then
   curl -X POST https://api.telegram.org/bot$TOKEN/sendMessage \
-    -d "chat_id=$CHAT_ID&text=⚠️ Backup de fiix-cmms no se ejecutó hoy"
+    -d "chat_id=$CHAT_ID&text=⚠️ Backup de Manvik no se ejecutó hoy"
 fi
 ```
 

@@ -290,7 +290,7 @@ function downloadPublicUrlToFile(
         parsed,
         {
           headers: {
-            'User-Agent': 'fiix-cmms-drive-import/1.57',
+            'User-Agent': 'manvik-drive-import/1.57',
             ...(cookieHeader ? { Cookie: cookieHeader } : {}),
           },
         },
@@ -409,7 +409,7 @@ export async function downloadPublicDriveFolderToTemp(
   onProgress?: (p: DriveDownloadProgress) => void,
   opts?: { signal?: AbortSignal }
 ): Promise<DriveDownloadResult> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `fiix-${label}-`));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `manvik-${label}-`));
   const errors: string[] = [];
   const signal = opts?.signal;
   /** Corta entre archivos: latencia máxima = una descarga (60 s). */

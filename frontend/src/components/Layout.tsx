@@ -117,7 +117,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             <Menu size={20} />
           </button>
           <span className="font-bold text-lg tracking-tight truncate">
-            {isTechMobileShell && user?.role === 'TECNICO' ? 'Mis tareas' : 'GTZ CMMS'}
+            {isTechMobileShell && user?.role === 'TECNICO' ? 'Mis tareas' : 'Manvik'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -206,8 +206,8 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           type="button"
           onClick={() => setIsAIOpen(true)}
           className={`fixed ${isTechMobileShell ? 'bottom-24' : 'bottom-5'} right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 md:bottom-6 md:right-6 print:hidden`}
-          aria-label="Abrir asistente GTZ AI"
-          title="Abrir asistente GTZ AI"
+          aria-label="Abrir asistente Manvik AI"
+          title="Abrir asistente Manvik AI"
         >
           <Sparkles size={18} />
           <span className="hidden sm:inline">Asistente IA</span>

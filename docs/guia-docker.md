@@ -1,4 +1,4 @@
-# Guía Docker — GTZ CMMS
+# Guía Docker — Manvik
 
 Despliegue alternativo en contenedores para quien prefiera no instalar Node.js + PostgreSQL de forma nativa (ver `install.sh`). La app es **un solo proceso** (Express) que sirve la API y el frontend compilado (`frontend/dist`) en el puerto `3000`.
 
@@ -23,7 +23,7 @@ sudo usermod -aG docker $USER   # re-inicia sesión después
 | Archivo | Propósito |
 |---|---|
 | `Dockerfile` | Compila backend + frontend y deja una imagen ligera con `pg_dump`/`psql`/`tar` (respaldos). |
-| `docker-compose.yml` | Levanta `db` (PostgreSQL 17) + `app` (GTZ CMMS). Lee las variables del `.env` de la raíz (incluida `CORS_ORIGINS`); no contiene ningún dominio hardcodeado. |
+| `docker-compose.yml` | Levanta `db` (PostgreSQL 17) + `app` (Manvik). Lee las variables del `.env` de la raíz (incluida `CORS_ORIGINS`); no contiene ningún dominio hardcodeado. |
 | `.env.example` | Plantilla comentada del `.env` de la raíz. **Sí se versiona** (no lleva secretos); el `.env` real está en `.gitignore`. |
 | `.gitignore` | Excluye `.env`, `backend/uploads/` y respaldos, para que nunca se suban secretos ni datos al repositorio. |
 | `.dockerignore` | Evita subir `node_modules`, `dist`, secretos y datos al contexto de build. |
@@ -34,7 +34,7 @@ sudo usermod -aG docker $USER   # re-inicia sesión después
 ## 3. Levantar
 
 ```bash
-cd fiix-cmms
+cd manvik
 
 # 1) Crea el .env raíz con tus claves (docker compose lo lee solo).
 #    Hay una plantilla comentada en .env.example:
@@ -57,7 +57,7 @@ Variables útiles (todas opcionales, con defaults de prueba):
 
 | Variable | Default | Descripción |
 |---|---|---|
-| `DB_PASSWORD` | `fiix_dev_pass` | Contraseña de PostgreSQL. |
+| `DB_PASSWORD` | `manvik_dev_pass` | Contraseña de PostgreSQL. |
 | `JWT_SECRET` | `cambia_este_secreto_jwt` | Secreto para firmar tokens. **Cámbialo.** |
 | `PORT` | `3000` | Puerto publicado en el host. |
 | `SKIP_DB_PUSH` | `0` | Pon `1` para no aplicar el esquema al arrancar (cuando restauras un backup). |
@@ -101,14 +101,14 @@ Acceso desde la red: **`http://<IP-del-servidor>:3000`**.
 ## 5. Probar con datos reales (restaurar backup)
 
 1. Genera un respaldo en el servidor actual (botón «Crear respaldo» en Opciones de Desarrollador, o `scripts/backup.sh`).
-2. Copia los 4 archivos (`fiix_*.sql.gz`, `uploads_*.tar.gz`, `data_*.tar.gz`, `env_*.env`) a la máquina Docker.
+2. Copia los 4 archivos (`manvik_*.sql.gz`, `uploads_*.tar.gz`, `data_*.tar.gz`, `env_*.env`) a la máquina Docker.
 3. Arranca **sin** tocar el esquema y restaura:
 
 ```bash
 SKIP_DB_PUSH=1 DB_PASSWORD=tu_clave JWT_SECRET=tu_secreto docker compose up -d --build
 
 # Restaurar base de datos
-gunzip -c fiix_20260831_0200.sql.gz | docker compose exec -T db psql -U postgres -d fiix_cmms -v ON_ERROR_STOP=1
+gunzip -c manvik_20260831_0200.sql.gz | docker compose exec -T db psql -U postgres -d manvik -v ON_ERROR_STOP=1
 
 # Restaurar fotos y data (copiando dentro de los volúmenes)
 tar -xzf uploads_20260831_0200.tar.gz -C backend/
@@ -119,7 +119,7 @@ docker compose cp data app:/app/
 docker compose restart app
 ```
 
-> Forma más simple (recomendada): con la app ya levantada, entra con el admin demo y usa **Opciones de Desarrollador → «Restaurar desde archivo»** para subir el `fiix_*.sql.gz` (y el `uploads_*.tar.gz` si quieres las fotos) sin tocar la terminal; o **«Restaurar respaldo»** si los archivos ya están dentro del volumen `backups`.
+> Forma más simple (recomendada): con la app ya levantada, entra con el admin demo y usa **Opciones de Desarrollador → «Restaurar desde archivo»** para subir el `manvik_*.sql.gz` (y el `uploads_*.tar.gz` si quieres las fotos) sin tocar la terminal; o **«Restaurar respaldo»** si los archivos ya están dentro del volumen `backups`.
 
 ---
 
@@ -138,7 +138,7 @@ docker compose stop          # solo detiene, sin eliminar nada
 >
 > Lo mismo aplica a `docker volume prune`, `docker system prune --volumes` y
 > `docker compose rm -v`. Para empezar de cero en un entorno de **pruebas**, usa antes
-> un nombre de proyecto distinto (`docker compose -p fiix-test up`) en lugar de borrar
+> un nombre de proyecto distinto (`docker compose -p manvik-test up`) en lugar de borrar
 > volúmenes de producción.
 >
 > Si necesitas liberar espacio, elimina solo la imagen vieja
@@ -156,7 +156,7 @@ Internet
   → Cloudflare  (DNS + TLS + WAF)
   → Cloudflare Tunnel  (cloudflared, servicio systemd nativo en el host Ubuntu)
   → http://localhost:3000
-  → GTZ CMMS  (contenedor «app», Docker)
+  → Manvik  (contenedor «app», Docker)
   → PostgreSQL 17  (contenedor «db», volumen pgdata17)
 ```
 
@@ -241,14 +241,14 @@ curl -i -H "Origin: https://cmms.ejemplo.com" http://localhost:3000/api/health
 >
 > El mismo procedimiento sirve para nginx, Caddy o Tailscale Funnel: publica el puerto
 > `3000` y añade el hostname público a `CORS_ORIGINS`. Para nginx ya hay un ejemplo de
-> proxy inverso en [`deploy/nginx-fiix.conf`](../deploy/nginx-fiix.conf).
+> proxy inverso en [`deploy/nginx-manvik.conf`](../deploy/nginx-manvik.conf).
 
 ---
 
 ## 8. Nota sobre HTTPS (cámara)
 
 - El **Portal de Solicitudes** (`/request`) captura fotos con `<input type="file" capture>`, por lo que **funciona sobre HTTP** sin dominio ni HTTPS.
-- Lo que sí exige HTTPS es el **escáner QR en vivo** (`getUserMedia`). Cloudflare Tunnel (sección 7) da HTTPS gratis y sin abrir puertos; la alternativa es un dominio + Let's Encrypt con nginx (ver [`deploy/nginx-fiix.conf`](../deploy/nginx-fiix.conf)).
+- Lo que sí exige HTTPS es el **escáner QR en vivo** (`getUserMedia`). Cloudflare Tunnel (sección 7) da HTTPS gratis y sin abrir puertos; la alternativa es un dominio + Let's Encrypt con nginx (ver [`deploy/nginx-manvik.conf`](../deploy/nginx-manvik.conf)).
 
 ---
 
@@ -257,7 +257,7 @@ curl -i -H "Origin: https://cmms.ejemplo.com" http://localhost:3000/api/health
 Procedimiento oficial:
 
 ```bash
-cd ~/fiix-cmms
+cd ~/manvik
 git restore .          # revierte solo archivos VERSIONADOS (evita conflictos con el pull)
 git pull --ff-only origin main
 sudo docker compose up -d --build

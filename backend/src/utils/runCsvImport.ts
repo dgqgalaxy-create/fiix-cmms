@@ -340,7 +340,7 @@ export async function processCsvImportFiles(
 
   setImportProgress('csv', 22, 'Importando datos a la base (puede tardar)…');
 
-// Fechas Fiix CSV: dd/mm/yyyy (ver parseCsvDate). No usar new Date('05/07/…') (mm/dd US).
+// Fechas del CSV: dd/mm/yyyy (ver parseCsvDate). No usar new Date('05/07/…') (mm/dd US).
 const parseSafeDate = parseCsvDate;
 
 // Parseo robusto de números que pueden venir con coma como separador de miles
@@ -647,7 +647,7 @@ if (userFile) {
         continue;
       }
 
-      // 2) Si ya existe por nombre (p. ej. creado por el calendario con @fiix.com),
+      // 2) Si ya existe por nombre (p. ej. creado por el calendario con @manvik.local),
       //    reutilízalo y actualiza su email en vez de duplicar.
       const byName = nameKey ? userByNormName.get(nameKey) : undefined;
       if (byName) {

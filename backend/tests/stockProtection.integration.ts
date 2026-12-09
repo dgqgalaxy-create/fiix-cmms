@@ -10,7 +10,7 @@
  *  F) Un Técnico NO puede cancelar una orden de compra; Gestionador sí.
  *  G) Dos recepciones simultáneas de la misma OC: una sola suma stock (anti-duplicado).
  *
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-stock-purchase-test.sh
  */
 import assert from 'node:assert/strict';
@@ -72,7 +72,7 @@ async function changePoStatus(params: {
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

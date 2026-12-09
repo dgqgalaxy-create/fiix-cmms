@@ -3,7 +3,7 @@
  *  1) Candado de importación: exclusión mutua real (no dos importaciones a la vez).
  *  2) Proxy de imágenes: validación anti-SSRF (protocolo, hosts e IPs privadas).
  *  3) Preferencias: el cliente NO puede pisar el candado del menú de desarrollador.
- * Base temporal fiix_cmms_test_*; NUNCA toca la operativa.
+ * Base temporal manvik_test_*; NUNCA toca la operativa.
  * Ejecutar desde backend/: bash scripts/run-hardening-test.sh
  */
 import assert from 'node:assert/strict';
@@ -33,7 +33,7 @@ function makeRes() {
 
 async function main() {
   const dbName = process.env.DATABASE_URL ?? '';
-  if (!dbName.includes('fiix_cmms_test')) {
+  if (!dbName.includes('manvik_test')) {
     throw new Error(`Negado: DATABASE_URL no apunta a una base de prueba (${dbName})`);
   }
 

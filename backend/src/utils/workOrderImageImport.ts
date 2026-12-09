@@ -284,7 +284,7 @@ export async function assignWorkOrderImagesFromZip(
     return empty;
   }
 
-  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fiix-wo-images-'));
+  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'manvik-wo-images-'));
   try {
     await extractZipToDir(zipPath, extractDir);
     const root = resolveWorkOrderImagesRoot(extractDir);

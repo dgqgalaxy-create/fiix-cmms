@@ -3,14 +3,14 @@
  * Opciones de Desarrollador), útil si no puedes entrar por el candado de contraseña.
  *
  * ¡DESTRUCTIVO! Borra TODOS los datos (usuarios, activos, OTs, inventario, turnos,
- * compras, etc.) y deja solo un administrador: admin@fiix.com / password123
+ * compras, etc.) y deja solo un administrador: admin@manvik.local / password123
  * (al entrar te pedirá cambiarla).
  *
  * Se conserva: el catálogo de actividades de checklist (ChecklistActivity) y las
  * migraciones de Prisma (_prisma_migrations).
  *
  * Uso:
- *   cd ~/fiix-cmms/backend
+ *   cd <carpeta de la app>/backend
  *   node scripts/wipe_database.js --yes
  */
 require('dotenv').config();
@@ -51,7 +51,7 @@ async function main() {
   await prisma.user.create({
     data: {
       name: 'Administrador',
-      email: 'admin@fiix.com',
+      email: 'admin@manvik.local',
       password_hash: passwordHash,
       role: 'ADMINISTRADOR',
       is_active: true,
@@ -60,7 +60,7 @@ async function main() {
   });
 
   console.log('✅ Base de datos borrada.');
-  console.log('   Admin creado: admin@fiix.com / password123 (te pedirá cambiarla al entrar).');
+  console.log('   Admin creado: admin@manvik.local / password123 (te pedirá cambiarla al entrar).');
 }
 
 main()

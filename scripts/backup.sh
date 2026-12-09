@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# GTZ CMMS — Respaldo manual (compatible con Docker)
+# Manvik — Respaldo manual (compatible con Docker)
 # ============================================================
 # Dump de PostgreSQL + compresión de uploads.
 # Nota: La aplicación también realiza este respaldo automáticamente
@@ -9,7 +9,10 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="${BACKUP_DIR:-$HOME/fiix-backups}"
+# shellcheck source=scripts/lib-db.sh
+source "${APP_DIR}/scripts/lib-db.sh"
+DB_NAME="$(app_db_name)"
+BACKUP_DIR="${BACKUP_DIR:-$HOME/manvik-backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 TIMESTAMP="$(date +%Y%m%d_%H%M)"
 # Código de salida: 0 si la base quedó respaldada; 1 si no (update.sh lo usa para no
@@ -18,10 +21,10 @@ DB_OK=0
 
 mkdir -p "${BACKUP_DIR}"
 
-echo "=== Respaldo GTZ CMMS (${TIMESTAMP}) ==="
+echo "=== Respaldo Manvik (${TIMESTAMP}) ==="
 echo "Directorio de respaldos: ${BACKUP_DIR}"
 
-DUMP_FILE="${BACKUP_DIR}/fiix_${TIMESTAMP}.sql.gz"
+DUMP_FILE="${BACKUP_DIR}/manvik_${TIMESTAMP}.sql.gz"
 UPLOADS_FILE="${BACKUP_DIR}/uploads_${TIMESTAMP}.tar.gz"
 
 # Detectar Docker Compose
@@ -42,18 +45,18 @@ fi
 # --- 1. Respaldo de Base de Datos ---
 if [ "$IS_DOCKER_RUNNING" -eq 1 ]; then
   echo "  --> Generando dump de PostgreSQL desde el contenedor Docker 'db'..."
-  (cd "$APP_DIR" && $COMPOSE_CMD exec -T db pg_dump -U postgres -d fiix_cmms --no-owner --no-acl) | gzip > "${DUMP_FILE}"
+  (cd "$APP_DIR" && $COMPOSE_CMD exec -T db pg_dump -U postgres -d "${DB_NAME}" --no-owner --no-acl) | gzip > "${DUMP_FILE}"
 else
   # Cargar variables locales
   if [ -z "${DATABASE_URL:-}" ]; then
     if [ -f "${APP_DIR}/.env" ]; then
       DB_PASS="$(grep -E '^DB_PASSWORD=' "${APP_DIR}/.env" | tail -n1 | cut -d'=' -f2- | tr -d ' "' || echo 'postgres')"
-      DATABASE_URL="postgresql://postgres:${DB_PASS}@localhost:5432/fiix_cmms?schema=public"
+      DATABASE_URL="postgresql://postgres:${DB_PASS}@localhost:5432/${DB_NAME}?schema=public"
     elif [ -f "${APP_DIR}/backend/.env" ]; then
       DATABASE_URL="$(grep -E '^DATABASE_URL=' "${APP_DIR}/backend/.env" | tail -n1 | cut -d'=' -f2- | tr -d '"')"
     fi
   fi
-  DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/fiix_cmms?schema=public}"
+  DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/${DB_NAME}?schema=public}"
   DATABASE_URL="$(printf '%s' "${DATABASE_URL}" | sed -E 's/([?&])schema=[^&]*//g; s/\?&/?/g; s/[?&]$//')"
 
   if command -v pg_dump >/dev/null 2>&1; then
@@ -86,7 +89,8 @@ if [ -s "${UPLOADS_FILE}" ]; then
 fi
 
 # --- 3. Retención ---
-find "${BACKUP_DIR}" -maxdepth 1 -type f \( -name 'fiix_*.sql.gz' -o -name 'uploads_*.tar.gz' \) -mtime "+${KEEP_DAYS}" -delete
+# Respaldos de BD con sello (manvik_… y los de versiones anteriores) y sus uploads.
+find "${BACKUP_DIR}" -maxdepth 1 -type f \( -name '*_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9].sql.gz' -o -name 'uploads_*.tar.gz' \) -mtime "+${KEEP_DAYS}" -delete
 
 if [ "$DB_OK" -ne 1 ]; then
   echo "=== Respaldo INCOMPLETO: la base de datos no se respaldó ===" >&2

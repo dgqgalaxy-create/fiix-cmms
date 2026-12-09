@@ -6,7 +6,7 @@ import { extractZipToDir, slugifyName } from './itemImageImport';
 
 const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 
-/** Carpeta de staging: data/Vendors_Images/ (export Fiix). */
+/** Carpeta de staging: data/Vendors_Images/ (export de AppSheet). */
 export function getVendorImagesDir(): string {
   return path.join(__dirname, '../../../data/Vendors_Images');
 }
@@ -29,9 +29,9 @@ export function extractVendorIdFromFilename(filename: string): string | null {
   base = base.replace(/^(Logo|Image)\s+/i, '').trim();
   if (!base) return null;
 
-  const fiixMatch = base.match(/^(.+)\.Logo\.\d+$/i);
-  if (fiixMatch?.[1]) {
-    return fiixMatch[1].trim();
+  const exportMatch = base.match(/^(.+)\.Logo\.\d+$/i);
+  if (exportMatch?.[1]) {
+    return exportMatch[1].trim();
   }
 
   return base.trim() || null;
@@ -67,7 +67,7 @@ function listImageFiles(folderPath: string): string[] {
 }
 
 /**
- * Localiza la carpeta con logos tras descomprimir un zip Fiix.
+ * Localiza la carpeta con logos tras descomprimir un zip exportado.
  * Soporta raíz plana o carpeta Vendors_Images/ (con o sin un nivel extra).
  */
 export function resolveVendorImagesRoot(extractRoot: string): string | null {
@@ -199,7 +199,7 @@ export async function assignVendorLogosFromFolder(
 }
 
 /**
- * Descomprime un zip de logos (export Fiix), asigna y limpia el temp.
+ * Descomprime un zip de logos (export de AppSheet), asigna y limpia el temp.
  * No rompe la importación CSV si el zip está vacío o no hay coincidencias.
  */
 export async function assignVendorLogosFromZip(zipPath: string): Promise<VendorImageImportResult> {
@@ -218,7 +218,7 @@ export async function assignVendorLogosFromZip(zipPath: string): Promise<VendorI
 
   const extractDir = path.join(
     os.tmpdir(),
-    `fiix-vendor-images-${Date.now()}-${Math.round(Math.random() * 1e9)}`
+    `manvik-vendor-images-${Date.now()}-${Math.round(Math.random() * 1e9)}`
   );
 
   try {

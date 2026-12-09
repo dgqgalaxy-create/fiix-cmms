@@ -118,7 +118,7 @@ export const OfflinePendingTray = ({ open, onClose }: { open: boolean; onClose: 
       /* ignore */
     }
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('fiix-offline-sync-done'));
+      window.dispatchEvent(new Event('manvik-offline-sync-done'));
     }
   };
 

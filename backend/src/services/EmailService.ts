@@ -35,7 +35,7 @@ export const sendEmailAlert = async (subject: string, text: string, html: string
     }
 
     await transporter.sendMail({
-      from: `"GTZ CMMS" <${smtpUser}>`,
+      from: `"Manvik" <${smtpUser}>`,
       to: escalationEmail,
       subject,
       text,

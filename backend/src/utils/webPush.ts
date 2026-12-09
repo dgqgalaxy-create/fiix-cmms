@@ -112,7 +112,7 @@ export async function sendWebPushToUser(
     title: payload.title,
     body: payload.body,
     url: payload.url || '/home',
-    tag: payload.tag || payload.url || 'fiix-cmms',
+    tag: payload.tag || payload.url || 'manvik',
     vibrate: payload.vibrate || [400, 120, 400, 120, 400],
   });
 

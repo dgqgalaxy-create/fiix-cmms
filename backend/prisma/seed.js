@@ -9,13 +9,20 @@ const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
+  // Solo en una instalación nueva (sin usuarios): nunca crea cuentas con contraseña conocida
+  // en una base que ya está en uso (el arranque de Docker corre este seed cada vez).
+  if ((await prisma.user.count()) > 0) {
+    console.log('Seed omitido: la base ya tiene usuarios.');
+    return;
+  }
+
   const passwordHash = await bcrypt.hash('password123', 10);
 
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@fiix.com' },
+    where: { email: 'admin@manvik.local' },
     update: {},
     create: {
-      email: 'admin@fiix.com',
+      email: 'admin@manvik.local',
       name: 'Admin User',
       password_hash: passwordHash,
       role: 'ADMINISTRADOR',
@@ -24,10 +31,10 @@ async function main() {
   });
 
   const gestionador = await prisma.user.upsert({
-    where: { email: 'gestionador@fiix.com' },
+    where: { email: 'gestionador@manvik.local' },
     update: {},
     create: {
-      email: 'gestionador@fiix.com',
+      email: 'gestionador@manvik.local',
       name: 'Gestionador User',
       password_hash: passwordHash,
       role: 'GESTIONADOR',
@@ -36,10 +43,10 @@ async function main() {
   });
 
   const tecnico = await prisma.user.upsert({
-    where: { email: 'tecnico@fiix.com' },
+    where: { email: 'tecnico@manvik.local' },
     update: {},
     create: {
-      email: 'tecnico@fiix.com',
+      email: 'tecnico@manvik.local',
       name: 'Tecnico User',
       password_hash: passwordHash,
       role: 'TECNICO',
