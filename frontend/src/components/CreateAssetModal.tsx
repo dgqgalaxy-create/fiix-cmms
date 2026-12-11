@@ -19,6 +19,7 @@ import {
 import { SearchableSelect } from './ui/SearchableSelect';
 import { Skeleton } from './common/Skeleton';
 import { asApiError } from '../utils/apiError';
+import { useFieldConfig } from '../api/fieldConfig';
 
 interface Props {
   isOpen: boolean;
@@ -31,6 +32,9 @@ interface Props {
 
 export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defaultParentId }: Props) => {
   const { closing, requestClose } = useAnimatedClose(onClose, isOpen);
+  // Campos propios que la empresa ocultó, renombró o hizo obligatorios (Configuración).
+  const f = useFieldConfig('ASSET');
+  const mark = (key: string, byDefault = false) => (f.required(key, byDefault) ? ' *' : ' (Opcional)');
   useEscapeKey(requestClose, isOpen && !closing);
   useBackToClose(requestClose, isOpen);
   const [internalCode, setInternalCode] = useState('');
@@ -272,6 +276,26 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
         setError('Debes indicar si es Activo fijo o Controlable');
         return;
       }
+      const requiredChecks: Array<[string, string, boolean, boolean]> = [
+        ['category', 'Categoría', !!categoryId, false],
+        ['brand', 'Marca', !!brand.trim(), true],
+        ['model', 'Modelo', !!model.trim(), true],
+        ['vendor', 'Proveedor', !!vendorId, false],
+        ['price', 'Precio de compra', price !== '', false],
+        ['acquisition_date', 'Fecha de adquisición', !!acquisitionDate, false],
+        ['useful_life', 'Vida útil (años)', usefulLife !== '', false],
+        ['residual_value', 'Valor residual', residualValue !== '', false],
+        ['serial_number', 'Número de serie', !!serialNumber.trim(), false],
+        ['description', 'Descripción', !!description.trim(), false],
+        // Archivos: al editar ya puede tener uno guardado; solo se exigen al registrar.
+        ['image', 'Foto del equipo', !!imageFile || !!initialData, false],
+        ['document', 'Ficha técnica / manual', !!documentFile || !!initialData, false],
+      ];
+      const missing = requiredChecks.find(([key, , filled, byDefault]) => f.required(key, byDefault) && !filled);
+      if (missing) {
+        setError(`El campo «${f.label(missing[0], missing[1])}» es obligatorio`);
+        return;
+      }
       setIsSubmitting(true);
       setError('');
       
@@ -354,9 +378,11 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                     : 'Formato MTTO-NNNN-S-DDD-T. NNNN y DDD se asignan al guardar.'}
                 </p>
               </div>
+              {f.show('category') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Categoría</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('category', 'Categoría')}{f.required('category') ? ' *' : ''}</label>
                 <select
+                  required={f.required('category')}
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
@@ -367,6 +393,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                   ))}
                 </select>
               </div>
+              )}
 
               <div>
                 <label title="Operativo: en producción. En mantenimiento: fuera por trabajo. Fuera de servicio: no puede operar." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Estado *</label>
@@ -385,12 +412,13 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
               </div>
             </div>
 
+            {f.show('parent') && (
             <div>
               <label
                 title="Úsalo para armar la jerarquía: línea → equipo → componente. Vacío = equipo principal."
                 className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
               >
-                Pertenece a (equipo padre)
+                {f.label('parent', 'Pertenece a (equipo padre)')}
               </label>
               <SearchableSelect
                 value={parentId}
@@ -406,6 +434,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                 {!initialData && parentId && ' La zona y sección se toman del equipo padre (puedes cambiarlas).'}
               </p>
             </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -479,6 +508,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
               </div>
             </div>
 
+            {f.show('flags') && (
             <div className="flex flex-wrap gap-2">
               <label className="flex items-center gap-2.5 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 cursor-pointer">
                 <input
@@ -501,21 +531,27 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                 <span className="text-xs text-slate-400">(se oculta por defecto)</span>
               </label>
             </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {f.show('brand') && (
               <div>
-                <label title="Fabricante del equipo (ej. Siemens, ABB)." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Marca *</label>
-                <input type="text" required className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="Goulds" value={brand} onChange={(e) => setBrand(e.target.value)} />
+                <label title="Fabricante del equipo (ej. Siemens, ABB)." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('brand', 'Marca')}{f.required('brand', true) ? ' *' : ''}</label>
+                <input type="text" required={f.required('brand', true)} className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="Goulds" value={brand} onChange={(e) => setBrand(e.target.value)} />
               </div>
+              )}
+              {f.show('model') && (
               <div>
-                <label title="Modelo o número de parte del fabricante." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Modelo *</label>
-                <input type="text" required className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="3196" value={model} onChange={(e) => setModel(e.target.value)} />
+                <label title="Modelo o número de parte del fabricante." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('model', 'Modelo')}{f.required('model', true) ? ' *' : ''}</label>
+                <input type="text" required={f.required('model', true)} className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="3196" value={model} onChange={(e) => setModel(e.target.value)} />
               </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {f.show('vendor') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Proveedor (Opcional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('vendor', 'Proveedor')}{mark('vendor')}</label>
                 {isLoadingVendors ? (
                   <div className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 dark:text-slate-400"><Skeleton className="h-3 w-24" /></div>
                 ) : (
@@ -531,55 +567,73 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                   />
                 )}
               </div>
+              )}
+              {f.show('price') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Precio de Compra (Opcional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('price', 'Precio de Compra')}{mark('price')}</label>
                 <div className="relative">
                   <span className="absolute left-4 top-2.5 text-slate-500 dark:text-slate-400">$</span>
                   <input type="number" step="0.01" min="0" className="w-full pl-8 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="0.00" value={price} onChange={(e) => setPrice(e.target.value)} />
                 </div>
               </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {f.show('acquisition_date') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Fecha de adquisición</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('acquisition_date', 'Fecha de adquisición')}{f.required('acquisition_date') ? ' *' : ''}</label>
                 <input type="date" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" value={acquisitionDate} onChange={(e) => setAcquisitionDate(e.target.value)} />
               </div>
+              )}
+              {f.show('useful_life') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Vida útil (años)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('useful_life', 'Vida útil (años)')}{f.required('useful_life') ? ' *' : ''}</label>
                 <input type="number" min="1" step="1" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="10" value={usefulLife} onChange={(e) => setUsefulLife(e.target.value)} />
               </div>
+              )}
+              {f.show('residual_value') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Valor residual</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('residual_value', 'Valor residual')}{f.required('residual_value') ? ' *' : ''}</label>
                 <input type="number" min="0" step="0.01" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="0.00" value={residualValue} onChange={(e) => setResidualValue(e.target.value)} />
               </div>
+              )}
             </div>
 
+            {f.show('serial_number') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Número de Serie (Opcional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('serial_number', 'Número de Serie')}{mark('serial_number')}</label>
                 <input type="text" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="SN-12345" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
               </div>
             </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {f.show('image') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Foto del Equipo (Opcional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('image', 'Foto del Equipo')}{mark('image')}</label>
                 <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-600 dark:text-slate-400 text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition-all cursor-pointer" />
               </div>
+              )}
+              {f.show('document') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Ficha Técnica/Manual (Opcional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('document', 'Ficha Técnica/Manual')}{mark('document')}</label>
                 <input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setDocumentFile(e.target.files?.[0] || null)} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-600 dark:text-slate-400 text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-all cursor-pointer" />
               </div>
+              )}
             </div>
 
+            {f.show('description') && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Descripción (Opcional)</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('description', 'Descripción')}{mark('description')}</label>
               <textarea rows={2} className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all resize-none" placeholder="Detalles adicionales..." value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
+            )}
 
+            {f.show('parts') && (
             <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Refacciones que usa este activo</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('parts', 'Refacciones que usa este activo')}</label>
               <p className="text-xs text-slate-400 mb-2">Selecciona del inventario y asigna la cantidad.</p>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
@@ -634,6 +688,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                 </ul>
               )}
             </div>
+            )}
           </form>
         </div>
 

@@ -794,6 +794,8 @@ model SystemSettings {
   /// el inicio de sesión, el menú, reportes y etiquetas QR; Manvik queda como marca del producto.
   company_name                String?
   company_logo_file           String?
+  /// Campos propios de Manvik ocultos, renombrados u obligatorios por entidad (ver utils/fieldConfig.ts).
+  field_config                Json?
   updated_at                  DateTime @updatedAt
 }
 

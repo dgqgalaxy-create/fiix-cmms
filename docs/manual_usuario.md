@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.138.1 - 9 de Diciembre, 2026)*
+*(Versión 1.139.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,26 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.139.0 — 11 de diciembre de 2026
+
+### Adaptar los campos a tu empresa
+
+- Ve a **Configuración → Campos personalizados** (solo Administrador) y elige la pestaña: Órdenes, Activos o Repuestos.
+- En **Campos de Manvik**, por cada campo puedes:
+  - quitar **Mostrar** para ocultarlo de los formularios (los datos ya capturados se conservan);
+  - escribir otro **nombre**, por ejemplo «Reportó» en vez de «Nombre del solicitante»;
+  - marcar **Obligatorio** para que no se pueda guardar sin él.
+- Pulsa **Guardar campos**. Los formularios abiertos se actualizan solos.
+- Los campos indispensables (título, zona, activo, nombre…) siempre se muestran. Para apagar un módulo completo usa **Configuración → Características**.
+
+### Revisión de inventario
+
+- Ve a **Inventario → Revisión de inventario**.
+- **Copias de importaciones antiguas:** salidas o entradas repetidas que dejó una importación vieja. Vienen marcadas; pulsa **Eliminar seleccionados**.
+- **Posibles dobles capturas:** revisa cada grupo y marca solo los movimientos que sobran.
+- **Stock que no cuadra:** después de quitar repetidos, pulsa **Corregir stock**. Si dice «Requiere conteo físico», haz un conteo de ese repuesto.
+- Solo el Administrador puede eliminar o corregir; todo queda en la auditoría.
 
 ## Novedades v1.138.1 — 9 de diciembre de 2026
 

@@ -9,6 +9,7 @@ import { Request, Response } from 'express';
 import { mergePortalConfig } from '../utils/portalConfig';
 import type { Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
+import { missingRequiredField } from '../utils/fieldConfig';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { emitRefresh, emitWorkOrderUpdated } from '../utils/socket';
 import { parseEstimatedHours } from '../utils/laborEstimate';
@@ -729,6 +730,12 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
     
     if (files && files['request_image']) {
       request_image_url = `/uploads/${files['request_image'][0].filename}`;
+    }
+
+    const missing = await missingRequiredField('WORK_ORDER', req.body, files);
+    if (missing) {
+      res.status(400).json({ error: missing });
+      return;
     }
 
     // Horas estimadas: planeación, solo Administrador/Gestionador.

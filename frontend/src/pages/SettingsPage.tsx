@@ -10,6 +10,7 @@ import { ErrorEventsPanel } from '../components/system/ErrorEventsPanel';
 import { ChecklistCatalogue } from '../components/ChecklistCatalogue';
 import { UomCatalogue } from '../components/UomCatalogue';
 import { ListChecks, Scale, KeyRound, Bug, Building2 } from 'lucide-react';
+import { BuiltInFieldsSettings } from '../components/settings/BuiltInFieldsSettings';
 import { CompanyBrandingSettings } from '../components/settings/CompanyBrandingSettings';
 import { useAuth } from '../context/AuthContext';
 import { MODULE_FEATURES } from '../api/features';
@@ -155,7 +156,7 @@ const mergePolicy = (raw: unknown): SlaPolicy => {
 };
 
 /** Pestañas que se pueden abrir con ?tab= en la URL. */
-const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'datetime', 'developer', 'errors', 'features', 'integrations', 'language', 'permissions', 'portal', 'sessions', 'sla', 'uom'];
+const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'company', 'custom_fields', 'datetime', 'developer', 'errors', 'features', 'integrations', 'language', 'permissions', 'portal', 'sessions', 'sla', 'uom'];
 
 export const SettingsPage = () => {
   const { hasPermission, user, updateUserPreferences } = useAuth();
@@ -1360,6 +1361,8 @@ export const SettingsPage = () => {
                   </button>
                 </div>
               </div>
+
+              <BuiltInFieldsSettings entity={cfEntity} />
             </div>
           )}
 

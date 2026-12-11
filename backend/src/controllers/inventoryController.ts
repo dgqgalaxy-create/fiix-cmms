@@ -5,6 +5,7 @@ import path from 'path';
 import { Request, Response } from 'express';
 import type { Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
+import { missingRequiredField } from '../utils/fieldConfig';
 import { generateInventoryCode } from '../utils/codeGenerator';
 import { imageSearch } from '@mudbill/duckduckgo-images-api';
 import axios from 'axios';
@@ -702,6 +703,12 @@ export const createItem = async (req: Request, res: Response): Promise<void> => 
       purchase_cost, stock, minimum_inventory, is_active, uom, qty_mode
     } = req.body;
     const user_id = (req as any).user?.userId as string | undefined;
+
+    const missingField = await missingRequiredField('ITEM', req.body);
+    if (missingField) {
+      res.status(400).json({ error: missingField });
+      return;
+    }
 
     const mode = qty_mode === 'DECIMAL' ? 'DECIMAL' : 'INTEGER';
     const stockParsed = parseQty(stock !== undefined && stock !== '' ? stock : 0, mode, {

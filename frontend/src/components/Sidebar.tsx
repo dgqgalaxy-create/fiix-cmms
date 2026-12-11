@@ -222,6 +222,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           { name: t('nav.inventory.locations'), to: '/inventory?tab=locations' },
           { name: t('nav.inventory.vendors'), to: '/inventory?tab=vendors' },
           ...(user?.role !== 'OBSERVADOR' ? [{ name: 'Conteos físicos', to: '/inventory/counts' }] : []),
+          ...(hasPermission('MANAGE_INVENTORY') ? [{ name: 'Revisión de inventario', to: '/inventory/review' }] : []),
           { name: t('nav.inventory.kits'), to: '/kits' },
           { name: t('nav.inventory.assets'), to: '/assets' },
         ],

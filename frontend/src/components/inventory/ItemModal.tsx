@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { notify, confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
 import { CopyTextButton } from '../common/CopyTextButton';
+import { useFieldConfig } from '../../api/fieldConfig';
 
 type DateFilter = 'all' | 'this_week' | 'last_week' | 'this_month' | 'last_3_months';
 
@@ -100,6 +101,8 @@ export const ItemModal = ({
   useEffect(() => { if (isOpen) setClosing(false); }, [isOpen]);
 
   const { hasPermission } = useAuth();
+  // Campos propios que la empresa ocultó, renombró o hizo obligatorios (Configuración).
+  const f = useFieldConfig('ITEM');
   const isDrawer = variant === 'drawer';
   const [tab, setTab] = useState<'detalle' | 'movimientos' | 'equipos' | 'archivos'>('detalle');
   const canDeleteItems = hasPermission('DELETE_ITEMS');
@@ -292,6 +295,20 @@ export const ItemModal = ({
     try {
       if (Number(formData.minimum_inventory) <= 0) {
         setError('El stock mínimo debe ser mayor a 0');
+        setIsSubmitting(false);
+        return;
+      }
+
+      const requiredChecks: Array<[string, string, boolean]> = [
+        ['description', 'Descripción', !!formData.description.trim()],
+        ['category', 'Categoría', !!formData.category_id],
+        ['location', 'Ubicación', !!formData.location_id],
+        ['vendor', 'Proveedor', !!formData.vendor_id],
+        ['cost', 'Costo', formData.purchase_cost !== '' && formData.purchase_cost !== null],
+      ];
+      const missing = requiredChecks.find(([key, , filled]) => f.required(key) && !filled);
+      if (missing) {
+        setError(`El campo «${f.label(missing[0], missing[1])}» es obligatorio`);
         setIsSubmitting(false);
         return;
       }
@@ -541,8 +558,9 @@ export const ItemModal = ({
           <div className={isDrawer ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 md:grid-cols-3 gap-8'}>
             {/* Columna Izquierda: Imagen y Estado */}
             <div className="space-y-6">
+              {f.show('image') && (
               <div>
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">Imagen del Repuesto</label>
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{f.label('image', 'Imagen del Repuesto')}</label>
                 <div 
                   className={`border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-center hover:bg-slate-50 dark:hover:bg-slate-800 dark:bg-slate-950 transition-colors cursor-pointer relative group overflow-hidden ${isDrawer ? 'max-w-[240px]' : ''}`}
                   onClick={() => document.getElementById('image-upload')?.click()}
@@ -582,6 +600,7 @@ export const ItemModal = ({
                   </button>
                 )}
               </div>
+              )}
 
               <div>
                 <label className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 transition-colors">
@@ -629,10 +648,12 @@ export const ItemModal = ({
                 />
               </div>
 
+              {f.show('description') && (
               <div>
-                <label title="Detalle opcional para distinguirlo (material, acabado, uso)." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Descripción</label>
+                <label title="Detalle opcional para distinguirlo (material, acabado, uso)." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">{f.label('description', 'Descripción')}{f.required('description') ? ' *' : ''}</label>
                 <textarea
                   rows={2}
+                  required={f.required('description')}
                   readOnly={readOnly}
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -640,10 +661,12 @@ export const ItemModal = ({
                   placeholder="Detalles técnicos, notas..."
                 />
               </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {f.show('category') && (
                 <div>
-                  <label title="Familia del repuesto; agrupa búsquedas y reportes." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Categoría</label>
+                  <label title="Familia del repuesto; agrupa búsquedas y reportes." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">{f.label('category', 'Categoría')}{f.required('category') ? ' *' : ''}</label>
                   <SearchableSelect
                     disabled={readOnly}
                     value={formData.category_id}
@@ -654,8 +677,10 @@ export const ItemModal = ({
                     placeholder="Buscar categoría…"
                   />
                 </div>
+                )}
+                {f.show('location') && (
                 <div>
-                  <label title="Lugar físico donde se guarda (estante, almacén, zona)." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Ubicación</label>
+                  <label title="Lugar físico donde se guarda (estante, almacén, zona)." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">{f.label('location', 'Ubicación')}{f.required('location') ? ' *' : ''}</label>
                   <SearchableSelect
                     disabled={readOnly}
                     value={formData.location_id}
@@ -666,8 +691,10 @@ export const ItemModal = ({
                     placeholder="Buscar ubicación…"
                   />
                 </div>
+                )}
+                {f.show('vendor') && (
                 <div>
-                  <label title="Quién lo surte. Sin proveedor no se puede generar una compra automática." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Proveedor</label>
+                  <label title="Quién lo surte. Sin proveedor no se puede generar una compra automática." className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">{f.label('vendor', 'Proveedor')}{f.required('vendor') ? ' *' : ''}</label>
                   <SearchableSelect
                     disabled={readOnly}
                     value={formData.vendor_id}
@@ -678,11 +705,13 @@ export const ItemModal = ({
                     placeholder="Buscar proveedor…"
                   />
                 </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+                {f.show('cost') && (
                 <div>
-                  <label title="Precio unitario de compra; se usa para valuar inventario y el costo de las refacciones." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Costo ($)</label>
+                  <label title="Precio unitario de compra; se usa para valuar inventario y el costo de las refacciones." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{f.label('cost', 'Costo ($)')}{f.required('cost') ? ' *' : ''}</label>
                   <input
                     type="number"
                     step="0.01"
@@ -693,6 +722,7 @@ export const ItemModal = ({
                     className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
                   />
                 </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
                     {item ? 'Stock Actual' : 'Stock inicial'}
@@ -720,7 +750,7 @@ export const ItemModal = ({
                   )}
                 </div>
                 <div>
-                  <label title="Cantidad mínima que debe existir; al bajar de ahí el repuesto entra en «Stock bajo»." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Stock Mínimo</label>
+                  <label title="Cantidad mínima que debe existir; al bajar de ahí el repuesto entra en «Stock bajo»." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{f.label('minimum_inventory', 'Stock Mínimo')}</label>
                   <input
                     type="number"
                     step={qtyStep(formData.qty_mode)}
@@ -733,7 +763,7 @@ export const ItemModal = ({
                   />
                 </div>
                 <div>
-                  <label title="Unidad de medida: pieza, metro, litro, kilogramo…" className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Unidad</label>
+                  <label title="Unidad de medida: pieza, metro, litro, kilogramo…" className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{f.label('uom', 'Unidad')}</label>
                   <SearchableSelect
                     required
                     disabled={readOnly}
@@ -756,8 +786,9 @@ export const ItemModal = ({
                     inputClassName="w-full px-3 py-2 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
                   />
                 </div>
+                {f.show('qty_mode') && (
                 <div>
-                  <label title="Enteros: solo piezas completas. Decimales: permite fracciones (metros, litros)." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Cantidades</label>
+                  <label title="Enteros: solo piezas completas. Decimales: permite fracciones (metros, litros)." className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{f.label('qty_mode', 'Cantidades')}</label>
                   <SearchableSelect
                     disabled={readOnly}
                     value={formData.qty_mode}
@@ -771,6 +802,7 @@ export const ItemModal = ({
                     inputClassName="w-full px-3 py-2 pr-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800"
                   />
                 </div>
+                )}
               </div>
             </div>
           </div>

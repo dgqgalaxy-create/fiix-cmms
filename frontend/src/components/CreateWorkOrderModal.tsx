@@ -13,6 +13,7 @@ import { SearchableSelect } from './ui/SearchableSelect';
 import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categories';
 import { useAuth } from '../context/AuthContext';
 import { asApiError } from '../utils/apiError';
+import { useFieldConfig } from '../api/fieldConfig';
 
 interface Props {
   isOpen: boolean;
@@ -22,6 +23,9 @@ interface Props {
 
 export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
   const { user } = useAuth();
+  // Campos propios que la empresa ocultó, renombró o hizo obligatorios (Configuración).
+  const f = useFieldConfig('WORK_ORDER');
+  const opt = (key: string, byDefault = false) => (f.required(key, byDefault) ? null : <span className="text-xs font-normal text-slate-400">(opcional)</span>);
   // Horas estimadas: dato de planeación (Administrador / Gestionador).
   const canEstimate = user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR';
   const [estimatedHours, setEstimatedHours] = useState('');
@@ -96,8 +100,18 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setError('Debes seleccionar una zona');
       return;
     }
-    if (!requesterName.trim()) {
-      setError('El nombre del solicitante es obligatorio');
+    const requiredChecks: Array<[string, string, boolean]> = [
+      ['description', 'Descripción', !!description.trim()],
+      ['category', 'Categoría', !!categoryId],
+      ['scheduled_date', 'Fecha programada', !!scheduledDate],
+      ['due_date', 'Fecha límite', !!dueDate],
+      ['requester', 'Nombre del solicitante', !!requesterName.trim()],
+      ['assigned_technicians', 'Personal asignado', assignedTechniciansIds.length > 0],
+      ['request_image', 'Foto de la falla', !!requestImage],
+    ];
+    const missing = requiredChecks.find(([key, , filled]) => f.required(key, key === 'requester') && !filled);
+    if (missing) {
+      setError(`El campo «${f.label(missing[0], missing[1])}» es obligatorio`);
       return;
     }
     if (scheduledDate && dueDate && dueDate < scheduledDate) {
@@ -116,23 +130,23 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       
       const payload = new FormData();
       payload.append('title', title);
-      payload.append('description', description);
+      if (f.show('description')) payload.append('description', description);
       payload.append('asset_id', assetId);
       payload.append('zone_id', zoneId);
       payload.append('priority', priority);
       payload.append('maintenance_type', maintenanceType);
-      if (categoryId) payload.append('category_id', categoryId);
-      payload.append('machine_stopped', String(machineStopped));
-      payload.append('requester_name', requesterName.trim());
+      if (categoryId && f.show('category')) payload.append('category_id', categoryId);
+      payload.append('machine_stopped', String(f.show('machine_stopped') && machineStopped));
+      if (f.show('requester')) payload.append('requester_name', requesterName.trim());
       payload.append('production_group', productionGroup);
-      if (scheduledDate) payload.append('scheduled_date', scheduledDate);
-      if (dueDate) payload.append('due_date', dueDate);
-      if (canEstimate && estimateValue) payload.append('estimated_hours', estimateValue);
+      if (scheduledDate && f.show('scheduled_date')) payload.append('scheduled_date', scheduledDate);
+      if (dueDate && f.show('due_date')) payload.append('due_date', dueDate);
+      if (canEstimate && estimateValue && f.show('estimated_hours')) payload.append('estimated_hours', estimateValue);
       
-      if (assignedTechniciansIds.length > 0) {
+      if (assignedTechniciansIds.length > 0 && f.show('assigned_technicians')) {
         assignedTechniciansIds.forEach(id => payload.append('assigned_technicians_ids', id));
       }
-      if (requestImage) {
+      if (requestImage && f.show('request_image')) {
         payload.append('request_image', requestImage);
       }
       
@@ -202,16 +216,19 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
               />
             </div>
 
+            {f.show('description') && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Descripción</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('description', 'Descripción')} {opt('description')}</label>
               <textarea
                 rows={3}
+                required={f.required('description')}
                 className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all resize-none"
                 placeholder="Detalla el problema o tarea a realizar..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -265,8 +282,9 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {f.show('priority') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Prioridad</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('priority', 'Prioridad')}</label>
                 <SearchableSelect
                   required
                   value={priority}
@@ -280,12 +298,15 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
               </div>
+              )}
 
+              {f.show('category') && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                  Categoría <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                  {f.label('category', 'Categoría')} {opt('category')}
                 </label>
                 <SearchableSelect
+                  required={f.required('category')}
                   value={categoryId}
                   onChange={setCategoryId}
                   options={[
@@ -296,9 +317,11 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
               </div>
+              )}
 
+              {f.show('maintenance_type') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Tipo de Mantenimiento</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('maintenance_type', 'Tipo de Mantenimiento')}</label>
                 <SearchableSelect
                   required
                   value={maintenanceType}
@@ -312,40 +335,47 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
               </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {f.show('scheduled_date') && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                  📅 Fecha programada <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                  📅 {f.label('scheduled_date', 'Fecha programada')} {opt('scheduled_date')}
                 </label>
                 <input
                   type="date"
+                  required={f.required('scheduled_date')}
                   className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
                 />
                 <p className="mt-1 text-[11px] text-slate-400">Cuándo se realizará el trabajo.</p>
               </div>
+              )}
+              {f.show('due_date') && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                  ⏰ Fecha límite <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                  ⏰ {f.label('due_date', 'Fecha límite')} {opt('due_date')}
                 </label>
                 <input
                   type="date"
+                  required={f.required('due_date')}
                   className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                 />
                 <p className="mt-1 text-[11px] text-slate-400">Si pasa sin cerrarse, aparecerá como vencida.</p>
               </div>
+              )}
             </div>
 
-            {canEstimate && (
+            {canEstimate && f.show('estimated_hours') && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="wo-estimated-hours" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">
-                    ⏱ Horas estimadas <span className="text-xs font-normal text-slate-400">(opcional)</span>
+                    ⏱ {f.label('estimated_hours', 'Horas estimadas')} <span className="text-xs font-normal text-slate-400">(opcional)</span>
                   </label>
                   <input
                     id="wo-estimated-hours"
@@ -367,9 +397,10 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {f.show('requester') && (
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Nombre del Solicitante</label>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">{f.label('requester', 'Nombre del Solicitante')} {opt('requester', true)}</label>
                   <button
                     type="button"
                     onClick={() => setIsAddRequesterOpen(true)}
@@ -379,7 +410,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   </button>
                 </div>
                 <SearchableSelect
-                  required
+                  required={f.required('requester', true)}
                   value={requesterName}
                   onChange={setRequesterName}
                   options={requesters.map((req) => ({ value: req.name, label: req.name }))}
@@ -387,9 +418,11 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
               </div>
+              )}
 
+              {f.show('production_group') && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Grupo de Producción</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{f.label('production_group', 'Grupo de Producción')}</label>
                 <SearchableSelect
                   required
                   value={productionGroup}
@@ -405,8 +438,10 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
               </div>
+              )}
             </div>
 
+            {f.show('machine_stopped') && (
             <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
               <label className="flex items-center gap-3 cursor-pointer">
                 <input
@@ -416,14 +451,16 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   onChange={(e) => setMachineStopped(e.target.checked)}
                 />
                 <div>
-                  <span className="font-medium text-slate-800 dark:text-slate-100 block">Paro de máquina</span>
+                  <span className="font-medium text-slate-800 dark:text-slate-100 block">{f.label('machine_stopped', 'Paro de máquina')}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">¿Esta falla detuvo la producción?</span>
                 </div>
               </label>
             </div>
+            )}
 
+            {f.show('assigned_technicians') && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">Personal asignado</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">{f.label('assigned_technicians', 'Personal asignado')} {f.required('assigned_technicians') && <span className="text-red-500">*</span>}</label>
               {isLoading ? (
                 <div className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-500 dark:text-slate-400 flex items-center gap-2">
                   <Loader2 className="animate-spin" size={16} /> Cargando personal...
@@ -458,9 +495,11 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                 </div>
               )}
             </div>
+            )}
 
+            {f.show('request_image') && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">📸 Foto de la Falla (Opcional)</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">📸 {f.label('request_image', 'Foto de la Falla')} {f.required('request_image') ? <span className="text-red-500">*</span> : '(Opcional)'}</label>
               <div className="flex gap-2">
                 <label className="flex-1 flex flex-col items-center justify-center py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors text-slate-600 dark:text-slate-400">
                   <span className="text-xl mb-1">📷</span>
@@ -492,6 +531,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                 </div>
               )}
             </div>
+            )}
           </form>
         </div>
 

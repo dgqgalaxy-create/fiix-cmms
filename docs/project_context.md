@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.138.1, 9 de diciembre de 2026: Corrección: duplicados con acentos distintos en movimientos importados [Alcance y despliegue](releases/v1.138.1.md). **Canal estable.**
+v1.139.0, 9 de diciembre de 2026: Campos configurables y revisión de inventario [Alcance y despliegue](releases/v1.139.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { AssetKind, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
+import { missingRequiredField } from '../utils/fieldConfig';
 import { computeDepreciation } from '../utils/depreciation';
 import { emitRefresh } from '../utils/socket';
 import { resolveAssetZoneSection } from '../utils/assetSection';
@@ -449,6 +450,11 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
       parts,
     } = req.body;
     const parentId = parseParentInput(req.body.parent_id) ?? null;
+    const missingField = await missingRequiredField('ASSET', req.body, (req as any).files);
+    if (missingField) {
+      res.status(400).json({ error: missingField });
+      return;
+    }
 
     if (!name || !String(name).trim()) {
       res.status(400).json({ error: 'El nombre del equipo es obligatorio' });

@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: Configuración → Campos personalizados → «Campos de Manvik». Oculta los campos que tu empresa no usa, cámbiales el nombre o hazlos obligatorios en los formularios de órdenes, activos y repuestos.",
+    "Nuevo: Inventario → Revisión de inventario. Encuentra copias de importaciones antiguas, salidas capturadas dos veces y repuestos cuyo stock no cuadra con sus movimientos; el Administrador los corrige en un clic y queda en la auditoría.",
     "Corrección: al importar movimientos de AppSheet se eliminan las salidas repetidas que solo cambiaban en acentos o mayúsculas del motivo (p. ej. MTTO-0168 marcaba 29 en lugar de 35). Se corrigen en todos los repuestos en la siguiente importación.",
     "Nuevo: Configuración → Empresa. Sube el logo y escribe el nombre de tu empresa; aparecen en el inicio de sesión, el menú, los reportes impresos, la orden de compra y las etiquetas QR. Después de actualizar, sube el logo de tu empresa.",
     "Nuevo: la app ahora se llama Manvik, con logo nuevo (engrane con M) en el inicio de sesión, el menú, la pestaña del navegador y el ícono de la app instalada. Tus datos, usuarios y respaldos no cambian.",

@@ -22,6 +22,7 @@ const FileLibraryPage = lazy(() => import('./pages/FileLibraryPage').then((m) =>
 const StatsPage = lazy(() => import('./pages/StatsPage').then((m) => ({ default: m.StatsPage })));
 const TeamPerformancePage = lazy(() => import('./pages/TeamPerformancePage').then((m) => ({ default: m.TeamPerformancePage })));
 const InventoryCountsPage = lazy(() => import('./pages/InventoryCountsPage').then((m) => ({ default: m.InventoryCountsPage })));
+const InventoryReviewPage = lazy(() => import('./pages/InventoryReviewPage').then((m) => ({ default: m.InventoryReviewPage })));
 const InventoryCountDetailPage = lazy(() => import('./pages/InventoryCountDetailPage').then((m) => ({ default: m.InventoryCountDetailPage })));
 const InventoryCompliancePage = lazy(() => import('./pages/InventoryCompliancePage').then((m) => ({ default: m.InventoryCompliancePage })));
 const WorkloadPage = lazy(() => import('./pages/WorkloadPage').then((m) => ({ default: m.WorkloadPage })));
@@ -250,6 +251,7 @@ function App() {
             } 
           />
 
+          <Route path="/inventory/review" element={<ProtectedRoute><Layout><InventoryReviewPage /></Layout></ProtectedRoute>} />
           <Route path="/inventory/counts" element={<ProtectedRoute><Layout><InventoryCountsPage /></Layout></ProtectedRoute>} />
           <Route path="/inventory/counts/:id" element={<ProtectedRoute><Layout><InventoryCountDetailPage /></Layout></ProtectedRoute>} />
 

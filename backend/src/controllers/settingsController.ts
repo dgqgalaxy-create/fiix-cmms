@@ -5,6 +5,7 @@ import { emitRefresh } from '../utils/socket';
 import { invalidateImportTimeoutCache } from '../utils/importCancel';
 import { clearFeatureCache } from '../utils/features';
 import { mergePortalConfig } from '../utils/portalConfig';
+import { BUILT_IN_FIELDS, clearFieldConfigCache, getFieldConfig, sanitizeFieldConfig } from '../utils/fieldConfig';
 
 export const getSettings = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -255,5 +256,38 @@ export const getPublicLanguage = async (_req: Request, res: Response): Promise<v
   } catch (error) {
     console.error('Error obteniendo el idioma:', error);
     res.status(500).json({ error: 'No se pudo obtener el idioma' });
+  }
+};
+/**
+ * GET /api/settings/field-config — campos propios de Manvik ocultos, renombrados u obligatorios.
+ * Cualquier usuario autenticado (los formularios lo necesitan); incluye el catálogo de campos.
+ */
+export const getFieldConfigHandler = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    res.json({ fields: BUILT_IN_FIELDS, config: await getFieldConfig(true) });
+  } catch (error) {
+    console.error('Error obteniendo configuración de campos:', error);
+    res.status(500).json({ error: 'No se pudo obtener la configuración de campos' });
+  }
+};
+
+/** PUT /api/settings/field-config — guarda la configuración completa (solo Administrador). */
+export const updateFieldConfigHandler = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const config = sanitizeFieldConfig(req.body?.config);
+    const existing = await prisma.systemSettings.findFirst({ select: { id: true } });
+    if (existing) {
+      await prisma.systemSettings.update({ where: { id: existing.id }, data: { field_config: config } });
+    } else {
+      await prisma.systemSettings.create({
+        data: { email_enabled: false, sla_enabled: true, sla_policy: DEFAULT_SLA_POLICY, field_config: config },
+      });
+    }
+    clearFieldConfigCache();
+    emitRefresh('refresh_settings');
+    res.json({ fields: BUILT_IN_FIELDS, config });
+  } catch (error) {
+    console.error('Error guardando configuración de campos:', error);
+    res.status(500).json({ error: 'No se pudo guardar la configuración de campos' });
   }
 };

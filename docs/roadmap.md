@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.139.0 (11 de diciembre de 2026) — Estable
+
+- Nuevo: **Campos de Manvik** configurables (ocultar, renombrar, hacer obligatorios) en los formularios de órdenes, activos y repuestos.
+- Nuevo: **Inventario → Revisión de inventario**: copias de importaciones antiguas, dobles capturas y stock descuadrado, con corrección en un clic para Administrador.
+
+[Detalle de la versión](releases/v1.139.0.md).
+
 ### Novedades en v1.138.1 (9 de diciembre de 2026) — Estable
 
 - Corrección: al importar movimientos de AppSheet se eliminan las copias viejas que solo cambiaban en acentos o mayúsculas del motivo (p. ej. MTTO-0168 marcaba 29 en vez de 35). Se corrigen todas en la siguiente importación.

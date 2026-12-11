@@ -9,7 +9,8 @@ import {
   getInventorySummary,
   searchImages, proxyImage
 } from '../controllers/inventoryController';
-import { authenticate, requirePermission, requireWritable } from '../middlewares/authMiddleware';
+import { authenticate, requirePermission, requireRole, requireWritable } from '../middlewares/authMiddleware';
+import { getInventoryReview, recalcInventoryStock, removeDuplicateMovements } from '../controllers/inventoryReviewController';
 import { createDiskUploader, createDocumentUploader } from '../middlewares/upload';
 import path from 'path';
 import { guardUuidParams } from '../middlewares/uuidParams';
@@ -29,6 +30,12 @@ router.use(authenticate);
 // ==========================================
 // RUTAS DE CATALOGOS Y RESUMEN
 // ==========================================
+// Revisión de inventario: stock descuadrado, copias de imports antiguos y dobles capturas.
+// Ver: inventario. Corregir/eliminar: solo Administrador (queda en auditoría).
+router.get('/review', requirePermission('MANAGE_INVENTORY'), getInventoryReview);
+router.post('/review/recalc', requireWritable, requireRole(['ADMINISTRADOR']), recalcInventoryStock);
+router.post('/review/remove-movements', requireWritable, requireRole(['ADMINISTRADOR']), removeDuplicateMovements);
+
 // Summary
 router.get('/summary', getInventorySummary);
 
