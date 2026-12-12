@@ -2,7 +2,7 @@
 import { DetailSkeleton } from '../components/common/Skeleton';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { dateFnsLocale, dateFnsPattern } from '../i18n/locale';
 import {
   ArrowLeft,
   Save,
@@ -693,7 +693,7 @@ export default function ChecklistFormPage() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 print:text-[11px] print:leading-tight">Check List Diario de Mantenimiento</h1>
             <p className="text-slate-500 dark:text-slate-400 font-medium mt-1 print:mt-0 print:text-[8px] print:leading-tight">
-              {format(parseDateOnly(checklist.date), "EEEE, d 'de' MMMM 'de' yyyy", { locale: es }).toUpperCase()}
+              {format(parseDateOnly(checklist.date), dateFnsPattern("EEEE, d 'de' MMMM 'de' yyyy"), { locale: dateFnsLocale() }).toUpperCase()}
             </p>
           </div>
         </div>

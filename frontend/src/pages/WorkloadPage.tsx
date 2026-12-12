@@ -9,8 +9,10 @@ import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
 import { formatDateOnly } from '../utils/dateUtils';
 import { asApiError } from '../utils/apiError';
+import { uiLanguage } from '../i18n/locale';
 
 const DAY_LABELS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const SHIFT_TITLES: Record<string, string> = {
   MIXTO: 'Mixto',
@@ -101,7 +103,7 @@ export function WorkloadPage() {
       const date = new Date(day.date);
       return {
         key: day.date,
-        label: `${DAY_LABELS[date.getUTCDay()]} ${date.getUTCDate()}`,
+        label: `${(uiLanguage() === 'en' ? DAY_LABELS_EN : DAY_LABELS)[date.getUTCDay()]} ${date.getUTCDate()}`,
       };
     }) ?? [];
   }, [data]);

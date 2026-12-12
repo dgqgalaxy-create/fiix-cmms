@@ -79,6 +79,7 @@ import { notify } from '../utils/feedback';
 import type { Zone } from '../api/zones';
 import { Skeleton } from '../components/common/Skeleton';
 import { useBranding } from '../context/BrandingContext';
+import { appLocale } from '../i18n/locale';
 
 type MetricStatus = 'good' | 'warn' | 'bad' | 'neutral';
 
@@ -160,13 +161,13 @@ const panelClass = 'rounded-2xl border border-slate-200 bg-white dark:border-sla
 
 const formatHours = (hours: number): string => {
   if (!Number.isFinite(hours) || hours <= 0) return '0 h';
-  return `${hours.toLocaleString('es-MX', { maximumFractionDigits: 1 })} h`;
+  return `${hours.toLocaleString(appLocale(), { maximumFractionDigits: 1 })} h`;
 };
 
 /** Versión corta para tablas densas (ej. 1,5h). */
 const formatHoursCompact = (hours: number): string => {
   if (!Number.isFinite(hours) || hours <= 0) return '0h';
-  return `${hours.toLocaleString('es-MX', { maximumFractionDigits: 1 })}h`;
+  return `${hours.toLocaleString(appLocale(), { maximumFractionDigits: 1 })}h`;
 };
 
 const progressPct = (metric: KPIMetric, moreIsBetter: boolean) => {
@@ -498,8 +499,8 @@ export const KPIPage = () => {
 
   const formatPeriodLabel = () => {
     if (!data?.period) return PERIOD_OPTIONS.find((p) => p.value === period)?.label || period;
-    const start = new Date(data.period.start).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
-    const end = new Date(data.period.end).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+    const start = new Date(data.period.start).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' });
+    const end = new Date(data.period.end).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
     return `${start} — ${end}`;
   };
 

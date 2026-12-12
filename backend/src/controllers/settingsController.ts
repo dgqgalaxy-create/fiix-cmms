@@ -235,17 +235,27 @@ export const getFeatures = async (_req: Request, res: Response): Promise<void> =
  * Disponible para cualquier usuario autenticado (lo usa el frontend para
  * formatear fechas y horas en toda la aplicación).
  */
-export const getDateTimePreferences = async (_req: Request, res: Response): Promise<void> => {
+export const getDateTimePreferences = async (req: Request, res: Response): Promise<void> => {
   try {
     const settings = await prisma.systemSettings.findFirst({
       select: { time_zone: true, date_format: true, time_format: true, language: true, inventory_show_discontinued: true },
     });
+    // Cada usuario puede elegir su idioma; si no eligió, sigue el del sistema.
+    const userId = (req as any).user?.userId as string | undefined;
+    const me = userId
+      ? await prisma.user.findUnique({ where: { id: userId }, select: { preferences: true } })
+      : null;
+    const own = (me?.preferences as Record<string, unknown> | null)?.language;
+    const userLanguage = own === 'es' || own === 'en' ? own : null;
+    const systemLanguage = settings?.language ?? 'es';
     res.json({
       inventory_show_discontinued: settings?.inventory_show_discontinued ?? false,
       time_zone: settings?.time_zone ?? 'America/Mexico_City',
       date_format: settings?.date_format ?? 'DD/MM/YYYY',
       time_format: settings?.time_format ?? '24',
-      language: settings?.language ?? 'es',
+      language: userLanguage ?? systemLanguage,
+      system_language: systemLanguage,
+      user_language: userLanguage,
     });
   } catch (error) {
     console.error('Error obteniendo preferencias de fecha:', error);

@@ -2,6 +2,7 @@ import { X, Info, Rocket, Server, Shield, CheckCircle2, BookOpen } from 'lucide-
 import { Link } from 'react-router-dom';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { APP_VERSION } from '../version';
+import { uiLanguage } from '../i18n/locale';
 
 interface VersionModalProps {
   isOpen: boolean;
@@ -37,6 +38,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: la app completa en inglés — pantallas, Manual, Glosario, mensajes del servidor, fechas, PDF y Excel.",
+    "Nuevo: cada persona elige su idioma con el botón EN / ES del menú lateral; Configuración → Idioma queda como idioma del sistema.",
+    "Corrección: la traducción al inglés ya no se apaga sola tras unos minutos de uso.",
     "Nuevo: el Administrador actualiza el sistema desde la app. El aviso «Hay una versión nueva» muestra las novedades, pide tu contraseña y sigue el avance; a todos se les avisa y la app se recarga sola. Si algo falla, regresa sola a la versión anterior. (Se instala una vez en el servidor; ver manual.)",
     "Cambio: el aviso de versión nueva ya no muestra comandos y solo el Administrador puede actualizar. El despliegue automático desde GitHub queda apagado.",
     "Mejora: la lista de repuestos muestra solo los activos por defecto, con selector Activos / Descontinuados / Todos y aviso cuando la búsqueda coincide con descontinuados ocultos. Se cambia en Configuración → Características → Inventario.",
@@ -710,6 +714,11 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3 uppercase tracking-wider flex items-center gap-2">
               <span className="text-amber-500 text-lg">✨</span> Novedades (v{version})
             </h3>
+            {uiLanguage() === 'en' && (
+              <p className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                The version history is kept in its original language (Spanish).
+              </p>
+            )}
             <ul className="space-y-2">
               {changelog.map((change, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-400">

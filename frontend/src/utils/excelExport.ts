@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { localizeRows, tx } from '../i18n/exportText';
 
 export type ExcelSheet = {
   name: string;
@@ -25,7 +26,7 @@ export function downloadWorkbook(filename: string, sheets: ExcelSheet[]): void {
   const usedNames = new Set<string>();
 
   for (const sheet of sheets) {
-    let name = (sheet.name || 'Hoja').replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Hoja';
+    let name = tx(sheet.name || 'Hoja').replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Hoja';
     let n = 1;
     while (usedNames.has(name)) {
       const suffix = `_${n++}`;
@@ -36,7 +37,7 @@ export function downloadWorkbook(filename: string, sheets: ExcelSheet[]): void {
     const rows = sheet.rows?.length
       ? sheet.rows
       : [{ '(sin datos)': '' }];
-    const ws = XLSX.utils.json_to_sheet(rows);
+    const ws = XLSX.utils.json_to_sheet(localizeRows(rows));
     if (sheet.columnWidths?.length) {
       ws['!cols'] = sheet.columnWidths.map((width) => ({ wch: width }));
     }

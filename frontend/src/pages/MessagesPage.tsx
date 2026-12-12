@@ -46,6 +46,7 @@ import { Skeleton } from '../components/common/Skeleton';
 import { confirmAction } from '../utils/feedback';
 import { useLatest } from '../hooks/useLatest';
 import { asApiError } from '../utils/apiError';
+import { appLocale } from '../i18n/locale';
 
 type ComposeMode = null | 'direct' | 'group';
 
@@ -155,9 +156,9 @@ const dayLabel = (iso: string): string => {
   yesterday.setDate(now.getDate() - 1);
   if (sameCalendarDay(d, yesterday)) return 'Ayer';
   if (d.getFullYear() === now.getFullYear()) {
-    return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+    return d.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' });
   }
-  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 /** Hora compacta para la lista: hoy → 10:32, ayer → Ayer, luego dd/mm. */
@@ -172,7 +173,7 @@ const lastMsgTime = (iso: string): string => {
     d.getFullYear() === now.getFullYear()
       ? { day: '2-digit', month: '2-digit' }
       : { day: '2-digit', month: '2-digit', year: '2-digit' };
-  return d.toLocaleDateString('es-MX', opts);
+  return d.toLocaleDateString(appLocale(), opts);
 };
 
 /** Agrupa mensajes consecutivos del mismo autor con ≤ 10 min de diferencia. */

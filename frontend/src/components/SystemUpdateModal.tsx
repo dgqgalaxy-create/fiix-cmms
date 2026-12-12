@@ -15,6 +15,7 @@ import {
 } from '../api/updater';
 import { forceClientUpdate } from '../utils/forceClientUpdate';
 import { notify } from '../utils/feedback';
+import { appLocale } from '../i18n/locale';
 
 type Props = {
   isOpen: boolean;
@@ -27,7 +28,7 @@ type Props = {
 const fmtTime = (iso?: string) => {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(appLocale(), { dateStyle: 'short', timeStyle: 'short' });
 };
 
 /**

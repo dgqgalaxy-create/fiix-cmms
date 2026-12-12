@@ -7,7 +7,7 @@ import type { Asset } from '../api/assets';
 import { getAssetMetrics, getAssetById } from '../api/assets';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { dateFnsLocale } from '../i18n/locale';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { ASSET_KIND_LABELS } from '../utils/assetSection';
 import { formatCurrency } from '../utils/currency';
@@ -269,7 +269,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                                   {formatWorkOrderFolio(wo.folio)} · {wo.title}
                                 </div>
                                 <div className="text-xs text-slate-400">
-                                  {format(new Date(wo.created_at), 'dd MMM yyyy', { locale: es })} · {wo.maintenance_type}
+                                  {format(new Date(wo.created_at), 'dd MMM yyyy', { locale: dateFnsLocale() })} · {wo.maintenance_type}
                                 </div>
                               </div>
                               <span className="text-[10px] font-bold uppercase shrink-0 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 h-fit">
@@ -319,7 +319,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                               <li key={pm.id} className="py-2.5 flex justify-between gap-2 text-sm">
                                 <span className="font-medium text-slate-800 dark:text-slate-100 truncate">{pm.title}</span>
                                 <span className={`text-xs font-semibold shrink-0 ${overdue ? 'text-red-600' : 'text-slate-500'}`}>
-                                  {format(due, 'dd MMM yyyy', { locale: es })}
+                                  {format(due, 'dd MMM yyyy', { locale: dateFnsLocale() })}
                                 </span>
                               </li>
                             );
@@ -743,7 +743,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                               </h4>
                             </div>
                             <span className="text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-2 py-1 rounded-md whitespace-nowrap ml-2">
-                              {format(new Date(wo.completed_at || wo.created_at), "dd MMM, yyyy", { locale: es })}
+                              {format(new Date(wo.completed_at || wo.created_at), "dd MMM, yyyy", { locale: dateFnsLocale() })}
                             </span>
                           </div>
                           <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">{wo.resolution_notes || wo.description || "Sin detalles de resolución."}</p>

@@ -6,6 +6,8 @@ import {
   type WeeklySummaryRow,
 } from './rosterWeeklySummary';
 import { formatDate } from './dateUtils';
+import { appLocale } from '../i18n/locale';
+import { localizePdf } from '../i18n/exportText';
 
 /** PDF del Resumen semanal de Horarios (solo lectura). */
 
@@ -28,7 +30,7 @@ const shortHours = (minutes: number): string => {
 };
 
 const dateLabel = (day: string): string =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('es-MX', {
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(appLocale(), {
     timeZone: 'America/Mexico_City',
     weekday: 'long',
     day: 'numeric',
@@ -37,7 +39,7 @@ const dateLabel = (day: string): string =>
   });
 
 const shortDate = (day: string): string =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('es-MX', {
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(appLocale(), {
     timeZone: 'America/Mexico_City',
     weekday: 'short',
     day: '2-digit',
@@ -51,7 +53,7 @@ export interface RosterWeeklyPdfInput {
 }
 
 export function downloadRosterWeeklyPdf({ startDay, endDay, rows }: RosterWeeklyPdfInput): void {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = localizePdf(new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }));
   const pageW = 297;
   const pageH = 210;
   const margin = 12;

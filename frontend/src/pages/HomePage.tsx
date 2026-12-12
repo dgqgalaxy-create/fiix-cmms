@@ -59,6 +59,7 @@ import { Modal } from '../components/ui/Modal';
 import { notify } from '../utils/feedback';
 import { MyDayPanel } from '../components/home/MyDayPanel';
 import { asApiError } from '../utils/apiError';
+import { appLocale } from '../i18n/locale';
 
 const isOpenWo = (wo: WorkOrder) => wo.status !== 'FINALIZADO' && wo.status !== 'ANULADO';
 const PRODUCTION_LINES: ProductionLine[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
@@ -355,7 +356,7 @@ export const HomePage = () => {
   };
 
   const formatPlanDue = (iso: string) =>
-    new Date(iso).toLocaleDateString('es-MX', {
+    new Date(iso).toLocaleDateString(appLocale(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -789,7 +790,7 @@ export const HomePage = () => {
               <p className="text-[10px] text-slate-500 truncate">
                 {lineStoppage.lastStoppage.assetName}
                 {' · '}
-                {new Date(lineStoppage.lastStoppage.created_at).toLocaleDateString('es-MX', {
+                {new Date(lineStoppage.lastStoppage.created_at).toLocaleDateString(appLocale(), {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
@@ -957,7 +958,7 @@ export const HomePage = () => {
                 ? <PulsingValue value={onDutyPersonnel.length} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
                 : <span className="mt-1 text-2xl font-black text-slate-900 dark:text-white">—</span>}
               <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                {rosterFailed ? 'Horario no disponible' : !personnelRoster ? 'Consultando horarios…' : `${new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric' })} · ${new Date(rosterNow).toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' })} · ${scheduledTodayCount} programado${scheduledTodayCount === 1 ? '' : 's'} hoy`}
+                {rosterFailed ? 'Horario no disponible' : !personnelRoster ? 'Consultando horarios…' : `${new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric' })} · ${new Date(rosterNow).toLocaleTimeString(appLocale(), { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' })} · ${scheduledTodayCount} programado${scheduledTodayCount === 1 ? '' : 's'} hoy`}
               </p>
             </button>
           </div>
@@ -968,7 +969,7 @@ export const HomePage = () => {
         isOpen={isOnDutyModalOpen}
         onClose={() => setIsOnDutyModalOpen(false)}
         title="Personal de mantenimiento en turno ahora"
-        description={`${new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Hora de planta`}
+        description={`${new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Hora de planta`}
         size="md"
         icon={<Users size={20} className="mt-0.5 text-emerald-600 dark:text-emerald-400" />}
       >

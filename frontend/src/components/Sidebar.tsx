@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, GitBranch, Settings, Calendar, ClipboardCheck, Clock, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, Gauge, FolderOpen, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, GitBranch, Settings, Calendar, ClipboardCheck, Clock, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, Gauge, FolderOpen, BarChart3, Languages } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import { getFeatures, isFeatureEnabled } from '../api/features';
@@ -150,7 +150,20 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const [isSessionsOpen, setIsSessionsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [orderedItems, setOrderedItems] = useState<NavItem[]>([]);
-  const { t } = useI18n();
+  const { t, language, setLanguage } = useI18n();
+  const [languageBusy, setLanguageBusy] = useState(false);
+  /** Idioma propio de esta persona (no cambia el de los demás). */
+  const toggleLanguage = async () => {
+    const next = language === 'en' ? 'es' : 'en';
+    setLanguageBusy(true);
+    try {
+      await updateMyPreferences({ language: next });
+      setLanguage(next);
+      window.location.reload();
+    } catch {
+      setLanguageBusy(false);
+    }
+  };
   const [notesBadge, setNotesBadge] = useState(0);
   const [chatBadge, setChatBadge] = useState(0);
   /** Grupos desplegables de la barra lateral (por ruta del módulo padre). */
@@ -515,32 +528,44 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 
           {user?.role === 'ADMINISTRADOR' && <BackupStatusBadge />}
 
-          <div className="flex gap-1.5 mb-2">
+          <div className="flex gap-1 mb-2">
             <button
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="flex items-center justify-center flex-1 gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors"
+              className="flex min-w-0 items-center justify-center flex-1 gap-1 px-1 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors"
               title={theme === 'dark' ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro"}
             >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              {theme === 'dark' ? <Sun size={15} className="shrink-0" /> : <Moon size={15} className="shrink-0" />}
               {theme === 'dark' ? 'Claro' : 'Oscuro'}
             </button>
 
             <button
               type="button"
+              onClick={() => void toggleLanguage()}
+              disabled={languageBusy}
+              className="flex shrink-0 items-center justify-center gap-1 px-1.5 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors disabled:opacity-50"
+              title={language === 'en' ? 'Cambiar a español (solo para ti)' : 'Switch to English (only for you)'}
+              aria-label={language === 'en' ? 'Cambiar a español' : 'Switch to English'}
+            >
+              <Languages size={14} className="shrink-0" />
+              {language === 'en' ? 'ES' : 'EN'}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsSessionsOpen(true)}
-              className="flex items-center justify-center flex-1 gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors"
+              className="flex min-w-0 items-center justify-center flex-1 gap-1 px-1 py-1.5 text-xs font-medium text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition-colors"
               title="Mis sesiones: accesos recientes y cerrar sesión en otros dispositivos"
             >
-              <KeyRound size={15} />
+              <KeyRound size={15} className="shrink-0" />
               Sesiones
             </button>
 
             <button 
               onClick={logout}
-              className="flex items-center justify-center flex-1 gap-1.5 px-2 py-1.5 text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
+              className="flex min-w-0 items-center justify-center flex-1 gap-1 px-1 py-1.5 text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-slate-800 rounded-lg transition-colors"
               title="Cerrar Sesión"
             >
-              <LogOut size={15} />
+              <LogOut size={15} className="shrink-0" />
               Salir
             </button>
           </div>

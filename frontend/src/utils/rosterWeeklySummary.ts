@@ -1,6 +1,7 @@
 import type { RosterResponse, TimeDebt } from '../api/roster';
 import { personnelDayStatus } from './personnelRoster';
 import { addDays } from './weeklyReport';
+import { appLocale } from '../i18n/locale';
 
 /** Tipos y cálculos del “Resumen semanal” de Horarios (solo lectura). */
 
@@ -92,7 +93,7 @@ export interface WeeklySummaryRow {
 }
 
 const dateLabel = (day: string): string =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('es-MX', {
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(appLocale(), {
     timeZone: 'America/Mexico_City',
     weekday: 'short',
     day: '2-digit',

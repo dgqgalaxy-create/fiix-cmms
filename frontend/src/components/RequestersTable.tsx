@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Edit2, Trash2, Building2, Mail } from 'lucide-react';
 import type { Requester } from '../api/requesters';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { dateFnsLocale, dateFnsPattern } from '../i18n/locale';
 import { ContextMenu } from './common/ContextMenu';
 import { DataTable } from './common/DataTable';
 import { confirmAction } from '../utils/feedback';
@@ -96,7 +96,7 @@ export const RequestersTable = ({ requesters, onEdit, onDelete, emptyMessage = '
             sortKey: 'date',
             render: (requester) => (
               <span className="whitespace-nowrap text-slate-500 dark:text-slate-400">
-                {format(new Date(requester.created_at), "d 'de' MMMM, yyyy", { locale: es })}
+                {format(new Date(requester.created_at), dateFnsPattern("d 'de' MMMM, yyyy"), { locale: dateFnsLocale() })}
               </span>
             ),
           },

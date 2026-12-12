@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Calendar as BigCalendar, dateFnsLocalizer, Views } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay } from 'date-fns';
+import { uiLanguage } from '../i18n/locale';
 import { es } from 'date-fns/locale/es';
+import { enGB } from 'date-fns/locale/en-GB';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import withDragAndDropRaw from 'react-big-calendar/lib/addons/dragAndDrop';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
@@ -22,7 +24,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 const withDragAndDrop = (withDragAndDropRaw as any).default || withDragAndDropRaw;
 const DnDCalendar = withDragAndDrop(BigCalendar);
 
-const locales = { 'es': es };
+const locales = { 'es': es, 'en': enGB };
 const localizer = dateFnsLocalizer({
   format,
   parse,
@@ -404,7 +406,7 @@ export const CalendarPage = () => {
               view={currentView}
               onView={(view: View) => setCurrentView(view)}
               views={[Views.MONTH, Views.WEEK, Views.DAY, Views.AGENDA]}
-              culture="es"
+              culture={uiLanguage()}
               style={{ height: '100%', minHeight: 420 }}
               messages={{
                 next: "Sig",

@@ -6,6 +6,7 @@ import {
 } from '../../api/workOrderCosts';
 import { confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
+import { appLocale } from '../../i18n/locale';
 
 interface Props {
   workOrderId: string;
@@ -126,7 +127,7 @@ export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite }: 
                       <p className="text-xs text-slate-500 dark:text-slate-400">{cost.description}</p>
                     )}
                     <p className="text-[11px] text-slate-400">
-                      {new Date(cost.incurred_at).toLocaleDateString('es-MX')}
+                      {new Date(cost.incurred_at).toLocaleDateString(appLocale())}
                       {cost.created_by?.name ? ` · ${cost.created_by.name}` : ''}
                     </p>
                   </div>

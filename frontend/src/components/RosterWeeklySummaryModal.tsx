@@ -14,9 +14,10 @@ import {
   weeklyTotals,
   type WeeklySummaryRow,
 } from '../utils/rosterWeeklySummary';
+import { appLocale } from '../i18n/locale';
 
 const shortDate = (day: string): string =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('es-MX', {
+  new Date(`${day}T12:00:00Z`).toLocaleDateString(appLocale(), {
     timeZone: 'America/Mexico_City',
     day: '2-digit',
     month: 'short',

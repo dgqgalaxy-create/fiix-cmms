@@ -1,3 +1,4 @@
+import { appLocale } from '../i18n/locale';
 /**
  * Texto de «última conexión» para las tarjetas de Personal.
  * `last_active` lo actualiza el heartbeat de la app (cada 30 s) y la conexión socket.
@@ -24,7 +25,7 @@ export function formatLastSeen(value?: string | null, now: number = Date.now()):
   const days = Math.floor(diff / DAY);
   if (days < 7) return `Última conexión: hace ${days} d`;
 
-  const date = new Date(at).toLocaleDateString('es-MX', {
+  const date = new Date(at).toLocaleDateString(appLocale(), {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -36,7 +37,7 @@ export function formatLastSeen(value?: string | null, now: number = Date.now()):
 export function formatLastSeenExact(value?: string | null): string {
   const at = value ? Date.parse(value) : NaN;
   if (!Number.isFinite(at)) return 'Sin conexiones registradas';
-  return new Date(at).toLocaleString('es-MX', {
+  return new Date(at).toLocaleString(appLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

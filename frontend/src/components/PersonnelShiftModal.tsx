@@ -5,7 +5,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBackToClose } from '../hooks/useBackToClose';
 import { X, Loader2, CalendarClock, Trash2, AlertTriangle, Check } from 'lucide-react';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { dateFnsLocale, dateFnsPattern } from '../i18n/locale';
 import { getPatternHistory, assignPattern, removePattern, type TechnicianPattern } from '../api/roster';
 import type { User } from '../api/users';
 import { confirmAction } from '../utils/feedback';
@@ -14,7 +14,7 @@ import { asApiError } from '../utils/apiError';
 const shortLabel = (type: string) =>
   type === 'MIXTO' ? 'Mixto' : type === '4X4_FIJO' ? '4x4 fijo' : type === '4X4_ROTATORIO' ? '4x4 rotatorio' : type;
 
-const fmtDay = (value: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), "d 'de' MMMM, yyyy", { locale: es });
+const fmtDay = (value: string) => format(new Date(`${value.slice(0, 10)}T12:00:00`), dateFnsPattern("d 'de' MMMM, yyyy"), { locale: dateFnsLocale() });
 
 /**
  * Turno de una persona con historial de patrones: aquí se programa un cambio

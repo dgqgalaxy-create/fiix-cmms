@@ -14,6 +14,19 @@ import { enApp7 } from './en-app-7';
 import { enApp8 } from './en-app-8';
 import { enApp9 } from './en-app-9';
 import { enApp10 } from './en-app-10';
+import { enApp11 } from './en-app-11';
+import { enApp12 } from './en-app-12';
+import { enApp13 } from './en-app-13';
+import { enApp14 } from './en-app-14';
+import { enApp15 } from './en-app-15';
+import { enApp16 } from './en-app-16';
+import { enApp17 } from './en-app-17';
+import { enApp18 } from './en-app-18';
+import { enApp19 } from './en-app-19';
+import { enApp20 } from './en-app-20';
+import { enApp21 } from './en-app-21';
+import { enApp22 } from './en-app-22';
+import { enApp23 } from './en-app-23';
 
 export const enApp: Record<string, string> = {
   // --- Comunes -----------------------------------------------------------------
@@ -324,4 +337,17 @@ export const enApp: Record<string, string> = {
   ...enApp8,
   ...enApp9,
   ...enApp10,
+  ...enApp11,
+  ...enApp12,
+  ...enApp13,
+  ...enApp14,
+  ...enApp15,
+  ...enApp16,
+  ...enApp17,
+  ...enApp18,
+  ...enApp19,
+  ...enApp20,
+  ...enApp21,
+  ...enApp22,
+  ...enApp23,
 };

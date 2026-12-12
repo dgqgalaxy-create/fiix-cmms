@@ -10,9 +10,10 @@ import { formatWorkOrderFolio } from '../utils/folio';
 import { monthDays, monthLabel, shiftMonth, addDays, plantDay, weekStart, weekNumber, weekQuery, weeklyReport, weeklyCompletions, repairMs, historyReport, REPORT_TZ, REPORT_STATUSES, REPORT_TYPES, REPORT_LABELS, TYPE_LABELS } from '../utils/weeklyReport';
 import { DetailSkeleton } from '../components/common/Skeleton';
 import { Skeleton } from '../components/common/Skeleton';
+import { appLocale } from '../i18n/locale';
 
-const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
-const timestamp = (value?: string) => value ? new Date(value).toLocaleString('es-MX', { timeZone: REPORT_TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const dayLabel = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
+const timestamp = (value?: string) => value ? new Date(value).toLocaleString(appLocale(), { timeZone: REPORT_TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const durationLabel = (ms: number): string => {
   const total = Math.round(ms / 60000);
   if (total < 60) return `${total} min`;

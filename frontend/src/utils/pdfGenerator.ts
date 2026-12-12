@@ -3,6 +3,7 @@ import type { WorkOrder } from '../api/workOrders';
 import { formatWorkOrderFolio } from './folio';
 import { formatDate, formatDateTime } from './dateUtils';
 import { mediaUrl } from './mediaUrl';
+import { localizePdf } from '../i18n/exportText';
 
 const loadImgAsBase64 = (url: string): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -24,7 +25,7 @@ const loadImgAsBase64 = (url: string): Promise<string> => {
 };
 
 export const generateWorkOrderPDF = async (workOrder: WorkOrder) => {
-  const doc = new jsPDF('p', 'mm', 'a4');
+  const doc = localizePdf(new jsPDF('p', 'mm', 'a4'));
   
   // Encabezado
   doc.setFontSize(22);

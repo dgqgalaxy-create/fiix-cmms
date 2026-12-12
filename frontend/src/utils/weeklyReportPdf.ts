@@ -2,6 +2,8 @@ import { jsPDF } from 'jspdf';
 import type { WorkOrder } from '../api/workOrders';
 import { formatWorkOrderFolio } from './folio';
 import { monthDays, monthLabel, addDays, REPORT_LABELS, REPORT_STATUSES, REPORT_TYPES, REPORT_TZ, repairMs, weekNumber, weeklyCompletions, weeklyReport } from './weeklyReport';
+import { appLocale } from '../i18n/locale';
+import { localizePdf } from '../i18n/exportText';
 
 export interface WeeklyPdfInput {
   monthly?: boolean;
@@ -12,8 +14,8 @@ export interface WeeklyPdfInput {
   updatedAt: string;
   now: number;
 }
-const dateTime = (value?: string) => value ? new Date(value).toLocaleString('es-MX', { timeZone: REPORT_TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
-const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short' });
+const dateTime = (value?: string) => value ? new Date(value).toLocaleString(appLocale(), { timeZone: REPORT_TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short' });
 
 /** Vector text and tables stay sharp and paginate independently of screen size. */
 export function buildWeeklyReportPdf(input: WeeklyPdfInput) {
@@ -24,7 +26,7 @@ export function buildWeeklyReportPdf(input: WeeklyPdfInput) {
   const end = addDays(monday, count - 1);
   const report = weeklyReport(orders, monday, today, count);
   const completions = weeklyCompletions(completed, monday, today, count);
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = localizePdf(new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }));
   const width = 273;
   let y = 0;
   const text = (value: string, x: number, top: number, size = 9, bold = false) => {

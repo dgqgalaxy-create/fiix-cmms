@@ -1,4 +1,5 @@
 import type { WorkOrder } from '../api/workOrders';
+import { appLocale, uiLanguage } from '../i18n/locale';
 
 export const REPORT_TZ = 'America/Mexico_City';
 export const REPORT_STATUSES = ['PENDIENTE', 'EN_PROCESO', 'EN_ESPERA', 'FINALIZADO', 'ANULADO'] as const;
@@ -80,7 +81,7 @@ export function weeklyCompletions(orders: WorkOrder[], monday: string, today: st
     const items = date > today ? [] : (byDay.get(date) ?? []);
     return {
       date,
-      name: dayCount === 7 ? ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'][index] : String(index + 1),
+      name: dayCount === 7 ? (uiLanguage() === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'])[index] : String(index + 1),
       PREVENTIVO: items.filter(order => order.maintenance_type === 'PREVENTIVO').length,
       CORRECTIVO: items.filter(order => order.maintenance_type === 'CORRECTIVO').length,
       SERVICIO: items.filter(order => order.maintenance_type === 'SERVICIO').length,
@@ -96,7 +97,7 @@ export function shiftMonth(day: string, count: number): string {
 export function monthDays(day: string): number {
   return Math.round((Date.parse(`${shiftMonth(day, 1)}T12:00:00Z`) - Date.parse(`${day.slice(0, 7)}-01T12:00:00Z`)) / 86400000);
 }
-export const monthLabel = (day: string) => new Date(`${day.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+export const monthLabel = (day: string) => new Date(`${day.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'UTC', month: 'long', year: 'numeric' });
 
 export interface HistoryKpi { valueMs: number | null; sample: number; }
 export interface HistoryReport {
@@ -111,7 +112,7 @@ export interface HistoryReport {
 
 const monthKey = (iso: string): string => plantDay(iso).slice(0, 7);
 const monthShort = (month: string): string =>
-  new Date(`${month}-01T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', month: 'short', year: '2-digit' });
+  new Date(`${month}-01T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'UTC', month: 'short', year: '2-digit' });
 
 /** Promedio (ms) de una lista de duraciones positivas. */
 function averageMs(values: number[]): { valueMs: number | null; sample: number } {

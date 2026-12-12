@@ -2,6 +2,8 @@ import { jsPDF } from 'jspdf';
 import type { TechnicianPerformanceDetail } from '../api/kpis';
 import { formatWorkOrderFolio } from './folio';
 import { formatDate } from './dateUtils';
+import { appLocale } from '../i18n/locale';
+import { localizePdf } from '../i18n/exportText';
 
 type Order = TechnicianPerformanceDetail['orders'][number];
 
@@ -19,7 +21,7 @@ const duration = (ms: number | null | undefined) => {
 };
 
 const date = (value?: string | null) => value
-  ? new Date(value).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+  ? new Date(value).toLocaleDateString(appLocale(), { day: '2-digit', month: 'short', year: 'numeric' })
   : '—';
 
 const statusLabel: Record<string, string> = {
@@ -33,7 +35,7 @@ const colors = {
 };
 
 export function buildTechnicianPerformancePdf({ data, periodLabel, orders, filtersLabel }: TechnicianPerformancePdfInput) {
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const doc = localizePdf(new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }));
   const pageW = 297;
   const margin = 12;
   const contentW = pageW - margin * 2;

@@ -38,6 +38,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { formatCurrency } from '../utils/currency';
 import { formatDateTime } from '../utils/dateUtils';
 import { parseCmmsQr } from '../utils/cmmsQr';
+import { localizePdf, localizeRows, tx } from '../i18n/exportText';
 
 const QRScannerModal = lazy(() => import('../components/common/QRScannerModal').then((m) => ({ default: m.QRScannerModal })));
 
@@ -475,14 +476,14 @@ export function InventoryCountDetailPage() {
       Nota: line.note ?? '',
     }));
     const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(rows), count.folio_label);
+    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(localizeRows(rows)), tx(count.folio_label));
     XLSX.writeFile(book, `conteo-${count.folio_label}.xlsx`);
   };
 
   /** Hoja para contar en papel (sin existencias del sistema). */
   const printSheet = () => {
     if (!count) return;
-    const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+    const doc = localizePdf(new jsPDF({ unit: 'mm', format: 'letter' }));
     const header = (page: number) => {
       doc.setFontSize(14);
       doc.setTextColor(20);

@@ -443,6 +443,8 @@ export const SettingsPage = () => {
     setLangMsg(null);
     try {
       await api.patch('/settings', { language: code });
+      // Quien cambia el idioma del sistema deja de usar uno propio, para ver el resultado.
+      await api.put('/users/me/preferences', { preferences: { language: null } }).catch(() => undefined);
       setLanguage(code);
       setLangMsg(t('language.saved'));
       window.setTimeout(() => window.location.reload(), 700);
@@ -900,7 +902,7 @@ export const SettingsPage = () => {
             <div className="space-y-4">
               <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div className="border-b border-slate-100 p-6 dark:border-slate-800">
-                  <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Idioma de la interfaz</h2>
+                  <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Idioma del sistema</h2>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('language.help')}</p>
                 </div>
                 <div className="grid gap-3 p-6 sm:grid-cols-2">

@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ts from 'typescript';
-const source = readFileSync(new URL('../src/utils/weeklyReport.ts', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { monthDays, shiftMonth, plantDay, weekStart, weekNumber, addDays, weeklyReport, repairMs, weekQuery, weeklyCompletions } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`);
+import { loadTs } from './loadTs.mjs';
+const { monthDays, shiftMonth, plantDay, weekStart, weekNumber, addDays, weeklyReport, repairMs, weekQuery, weeklyCompletions } = await loadTs('utils/weeklyReport');
 const order = (values = {}) => ({ id: 'one', created_at: '2026-09-21T15:00:00Z', status: 'PENDIENTE', maintenance_type: 'CORRECTIVO', ...values });
 
 test('plant timezone and Monday weeks handle midnight and year boundaries', () => {

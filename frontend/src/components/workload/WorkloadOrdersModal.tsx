@@ -3,6 +3,7 @@ import type { WorkloadOrder, WorkloadRow } from '../../api/workload';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useBackToClose } from '../../hooks/useBackToClose';
 import { formatHours } from '../../utils/laborHours';
+import { appLocale } from '../../i18n/locale';
 
 type Props = {
   row: WorkloadRow;
@@ -39,7 +40,7 @@ const formatDate = (value: string | null): string => {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+  return date.toLocaleDateString(appLocale(), { day: '2-digit', month: 'short' });
 };
 
 /**

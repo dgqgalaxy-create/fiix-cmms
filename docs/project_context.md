@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.140.0, 12 de diciembre de 2026: Actualizar el sistema desde la app (solo Administrador) [Alcance y despliegue](releases/v1.140.0.md). **Canal estable.**
+v1.141.0, 12 de diciembre de 2026: interfaz en inglés completa (pantallas, mensajes del servidor, fechas, PDF y Excel) e idioma propio por usuario. [Alcance y despliegue](releases/v1.141.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

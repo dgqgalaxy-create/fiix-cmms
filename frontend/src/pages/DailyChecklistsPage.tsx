@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { dateFnsLocale, dateFnsPattern } from '../i18n/locale';
 import { ClipboardCheck, Plus, CheckCircle, Clock, AlertCircle, ChevronUp, ChevronDown, ChevronRight, ArrowRightLeft, Ban } from 'lucide-react';
 import { getChecklistHistory, getTodayChecklist, createTodayChecklist } from '../api/checklists';
 import type { DailyChecklist } from '../api/checklists';
@@ -199,7 +199,7 @@ export default function DailyChecklistsPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 capitalize truncate">
-                    {format(parseDateOnly(checklist.date), "EEE d MMM", { locale: es })}
+                    {format(parseDateOnly(checklist.date), "EEE d MMM", { locale: dateFnsLocale() })}
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                     {checklist.technician?.name || 'Sin técnico'}
@@ -250,7 +250,7 @@ export default function DailyChecklistsPage() {
                 sortedHistory.map((checklist) => (
                   <tr key={checklist.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
                     <td className="px-6 py-4 text-slate-900 dark:text-slate-100 font-medium">
-                      {format(parseDateOnly(checklist.date), "EEEE, d 'de' MMMM", { locale: es })}
+                      {format(parseDateOnly(checklist.date), dateFnsPattern("EEEE, d 'de' MMMM"), { locale: dateFnsLocale() })}
                     </td>
                     <td className="px-6 py-4 text-slate-600 dark:text-slate-300">
                       {checklist.technician?.name || 'Sin técnico'}

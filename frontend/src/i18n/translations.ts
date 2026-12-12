@@ -108,7 +108,7 @@ export const es: Dict = {
   'settings.language': 'Idioma',
   'language.spanish': 'Español',
   'language.english': 'English',
-  'language.help': 'El idioma se aplica a toda la interfaz del sistema.',
+  'language.help': 'Es el idioma predeterminado para todos. Cada persona puede cambiar el suyo con el botón EN / ES del menú lateral.',
   'language.saved': 'Idioma guardado. Recargando…',
 };
 
@@ -205,7 +205,7 @@ export const en: Dict = {
   'settings.language': 'Language',
   'language.spanish': 'Español',
   'language.english': 'English',
-  'language.help': 'The language applies to the whole system interface.',
+  'language.help': 'This is the default language for everyone. Each person can change their own with the EN / ES button in the side menu.',
   'language.saved': 'Language saved. Reloading…',
 };
 

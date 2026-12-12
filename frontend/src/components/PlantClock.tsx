@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { formatDate, getDateTimePreferences } from '../utils/dateUtils';
+import { appLocale } from '../i18n/locale';
 
 /** Zona de planta por defecto (la preferencia configurada manda). */
 export const PLANT_TZ = 'America/Mexico_City';
@@ -30,7 +31,7 @@ export function PlantClock({
 
   let time: string;
   try {
-    time = new Intl.DateTimeFormat('es-MX', {
+    time = new Intl.DateTimeFormat(appLocale(), {
       timeZone,
       hour: '2-digit',
       minute: '2-digit',
@@ -38,7 +39,7 @@ export function PlantClock({
       hour12: prefs.time_format === '12',
     }).format(now);
   } catch {
-    time = new Intl.DateTimeFormat('es-MX', {
+    time = new Intl.DateTimeFormat(appLocale(), {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',

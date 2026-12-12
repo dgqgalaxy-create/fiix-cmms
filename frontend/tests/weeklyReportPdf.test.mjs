@@ -2,14 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import ts from 'typescript';
-const moduleUrl = name => {
-  let source = readFileSync(new URL(`../src/utils/${name}.ts`, import.meta.url), 'utf8');
-  let compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-  compiled = compiled.replace(/from '\.\/(\w+)'/g, (_, dependency) => `from '${moduleUrl(dependency)}'`);
-  compiled = compiled.replace("from 'jspdf'", `from '${import.meta.resolve('jspdf')}'`);
-  return `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`;
-};
-const { buildWeeklyReportPdf } = await import(moduleUrl('weeklyReportPdf'));
+import { loadTs } from './loadTs.mjs';
+const { buildWeeklyReportPdf } = await loadTs('utils/weeklyReportPdf');
 const base = { monday: '2026-09-21', today: '2026-09-24', updatedAt: '2026-09-24T18:00:00Z', now: Date.parse('2026-09-24T18:00:00Z'), orders: [], completed: [] };
 
 test('empty selected week exports valid PDF and no invalid percentages', () => {

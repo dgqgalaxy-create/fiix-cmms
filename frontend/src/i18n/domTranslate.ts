@@ -14,6 +14,7 @@
  *  - Las mutaciones se agrupan y aplican una sola vez por turno.
  */
 import { enApp } from './en-app';
+import { translatePattern } from './en-patterns';
 
 type Language = 'es' | 'en';
 
@@ -21,8 +22,11 @@ const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
 
 const originals = new WeakMap<Node, string>();
 const originalAttrs = new WeakMap<Element, Map<string, string>>();
-/** Elementos ya traducidos: evita reescribir en cada pasada. */
-const doneText = new WeakSet<Node>();
+/**
+ * Último valor que escribimos en cada nodo: si sigue igual no se toca. Si React lo cambia
+ * después (un contador, «Guardar» → «Guardando…»), se vuelve a traducir.
+ */
+const written = new WeakMap<Node, string>();
 
 let observer: MutationObserver | null = null;
 let active = false;
@@ -34,15 +38,40 @@ const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 function translate(value: string): string | null {
   const key = normalize(value);
   if (!key) return null;
-  const translation = enApp[key];
+  const translation = enApp[key] ?? translatePattern(key);
   if (!translation || translation === key) return null;
   return translation;
 }
 
+/** Texto de varios párrafos (avisos con «\n\n»): cada línea por separado. */
+function translateLines(value: string): string | null {
+  const whole = translate(value);
+  if (whole !== null) return whole;
+  let changed = false;
+  const result = value
+    .split('\n')
+    .map((line) => {
+      const hit = line.trim() ? translate(line) : null;
+      if (hit === null) return line;
+      changed = true;
+      return line.replace(line.trim(), hit);
+    })
+    .join('\n');
+  return changed ? result : null;
+}
+
+/** Traduce un texto suelto (diálogos `confirm`/`alert`, PDF, Excel) si hay traducción. */
+export function translateText(value: string): string {
+  if (!value) return value;
+  return (value.includes('\n') ? translateLines(value) : translate(value)) ?? value;
+}
+
 function translateTextNode(node: Node) {
-  if (doneText.has(node)) return;
   const current = node.nodeValue ?? '';
-  const translation = translate(current);
+  if (written.get(node) === current) return;
+  const translation = current.includes('\n') && current.trim().includes('\n')
+    ? translateLines(current)
+    : translate(current);
   if (translation === null) return;
 
   const leading = current.match(/^\s*/)?.[0] ?? '';
@@ -50,8 +79,8 @@ function translateTextNode(node: Node) {
   const next = `${leading}${translation}${trailing}`;
   if (next === current) return;
 
-  if (!originals.has(node)) originals.set(node, current);
-  doneText.add(node);
+  originals.set(node, current);
+  written.set(node, next);
   node.nodeValue = next;
 }
 
@@ -67,14 +96,16 @@ function translateAttributes(element: Element) {
       stored = new Map();
       originalAttrs.set(element, stored);
     }
-    if (!stored.has(attr)) stored.set(attr, value);
+    // El original es el último texto en español que puso la app (puede cambiar, p. ej. un reloj).
+    stored.set(attr, value);
     element.setAttribute(attr, translation);
   }
 }
 
 function applyTo(root: Node) {
   if (root.nodeType === Node.TEXT_NODE) {
-    translateTextNode(root);
+    const parent = root.parentElement?.tagName;
+    if (parent !== 'SCRIPT' && parent !== 'STYLE' && parent !== 'TEXTAREA') translateTextNode(root);
     return;
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
@@ -94,7 +125,8 @@ function applyTo(root: Node) {
     } else if (node.nodeType === Node.ELEMENT_NODE) {
       const element = node as Element;
       const tag = element.tagName;
-      if (tag !== 'SCRIPT' && tag !== 'STYLE' && tag !== 'TEXTAREA') {
+      // el contenido de un TEXTAREA es del usuario, pero su placeholder/título sí se traduce
+      if (tag !== 'SCRIPT' && tag !== 'STYLE') {
         translateAttributes(element);
       }
     }
@@ -110,15 +142,29 @@ function applySafely(root: Node) {
     applyTo(root);
   } finally {
     if (active && observer) {
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      observer.observe(document.body, OBSERVE);
     }
   }
 }
 
+const OBSERVE: MutationObserverInit = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: [...ATTRS],
+};
+
 const pendingRoots = new Set<Node>();
-/** Freno de seguridad: si algo entrara en ciclo, la traducción se apaga sola. */
-const MAX_PASSES = 600;
+/**
+ * Freno de seguridad: si algo entrara en ciclo, la traducción se apaga sola.
+ * Se mide por ventana de tiempo (no en total): el reloj de la barra lateral cambia cada
+ * segundo y, con un tope total, la app volvía sola al español tras ~10 min de uso.
+ */
+const LOOP_WINDOW_MS = 2000;
+const MAX_PASSES_PER_WINDOW = 400;
 let passes = 0;
+let windowStart = 0;
 
 function scheduleApply(root: Node) {
   if (!active) return;
@@ -127,7 +173,12 @@ function scheduleApply(root: Node) {
   scheduled = true;
   window.setTimeout(() => {
     scheduled = false;
-    if (passes >= MAX_PASSES) {
+    const now = Date.now();
+    if (now - windowStart > LOOP_WINDOW_MS) {
+      windowStart = now;
+      passes = 0;
+    }
+    if (passes >= MAX_PASSES_PER_WINDOW) {
       console.warn('[i18n] se desactiva la traducción del DOM tras demasiadas pasadas');
       active = false;
       observer?.disconnect();
@@ -161,7 +212,7 @@ function restore() {
     if (original === undefined) continue;
     if (textNode.nodeValue !== original) textNode.nodeValue = original;
     originals.delete(textNode);
-    doneText.delete(textNode);
+    written.delete(textNode);
   }
   document.body.querySelectorAll('*').forEach((element) => {
     const stored = originalAttrs.get(element);
@@ -188,20 +239,23 @@ export function syncDomTranslation(language: Language) {
   if (active) return;
   active = true;
   passes = 0;
+  windowStart = Date.now();
   applySafely(document.body);
 
   observer = new MutationObserver((mutations) => {
     if (!active) return;
     for (const mutation of mutations) {
       if (mutation.type === 'characterData') {
-        // texto nuevo (React volvió a pintar): limpia la marca y reintenta
-        doneText.delete(mutation.target);
+        // texto nuevo (React volvió a pintar): se reintenta; `written` evita reescribir lo nuestro
         scheduleApply(mutation.target);
       } else if (mutation.type === 'childList') {
         for (const added of Array.from(mutation.addedNodes)) scheduleApply(added);
+      } else if (mutation.type === 'attributes') {
+        // un title/placeholder que React volvió a poner en español
+        scheduleApply(mutation.target);
       }
     }
   });
 
-  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  observer.observe(document.body, OBSERVE);
 }

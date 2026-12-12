@@ -7,6 +7,8 @@ import { parse } from 'date-fns/parse';
 import { startOfWeek } from 'date-fns/startOfWeek';
 import { getDay } from 'date-fns/getDay';
 import { es } from 'date-fns/locale/es';
+import { enGB } from 'date-fns/locale/en-GB';
+import { dateFnsLocale, uiLanguage } from '../i18n/locale';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import { useAuth } from '../context/AuthContext';
@@ -26,7 +28,7 @@ import { RosterHoursModal, type HoursAssignment } from '../components/RosterHour
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
 
-const locales = { 'es': es };
+const locales = { 'es': es, 'en': enGB };
 const localizer = dateFnsLocalizer({ format, parse, startOfWeek, getDay, locales });
 // Cast is needed because vite/rollup export handling of this HOC can be tricky
 const withDragAndDropRaw = withDragAndDrop as any;
@@ -409,7 +411,7 @@ export const RosterPage = () => {
       const date = addDays(matrixWeekStart, index);
       const iso = format(date, 'yyyy-MM-dd');
       const holiday = data?.holidays?.find((h) => h.date.split('T')[0] === iso)?.name;
-      const weekday = format(date, 'EEE', { locale: es });
+      const weekday = format(date, 'EEE', { locale: dateFnsLocale() });
       return {
         iso,
         weekday: weekday.charAt(0).toUpperCase() + weekday.slice(1),
@@ -423,7 +425,7 @@ export const RosterPage = () => {
 
   const matrixWeekLabel = useMemo(() => {
     const end = addDays(matrixWeekStart, 6);
-    return `${format(matrixWeekStart, 'd MMM', { locale: es })} – ${format(end, 'd MMM yyyy', { locale: es })}`;
+    return `${format(matrixWeekStart, 'd MMM', { locale: dateFnsLocale() })} – ${format(end, 'd MMM yyyy', { locale: dateFnsLocale() })}`;
   }, [matrixWeekStart]);
 
   /** Mismas reglas de visibilidad que el calendario (técnico ve solo lo suyo). */
@@ -642,7 +644,7 @@ export const RosterPage = () => {
               date={currentDate}
               views={['month']}
               defaultView="month"
-              culture="es"
+              culture={uiLanguage()}
               style={{ height: '100%', minHeight: 400 }}
               messages={{
                 next: 'Siguiente',

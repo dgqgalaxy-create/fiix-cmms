@@ -6,6 +6,7 @@ import { formatWorkOrderFolio } from '../utils/folio';
 import { formatTime } from '../utils/dateUtils';
 import { mediaUrl } from '../utils/mediaUrl';
 import { ContextMenu } from './common/ContextMenu';
+import { appLocale } from '../i18n/locale';
 
 /** Preferencias de la tabla de OT (anchos, columnas ocultas y vista). */
 const WO_TABLE_KEY = 'manvik-wo-table-v1';
@@ -57,7 +58,7 @@ const formatPrintDate = (dateString?: string | null) => {
   try {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('es-MX', {
+    return d.toLocaleDateString(appLocale(), {
       day: '2-digit',
       month: '2-digit',
       year: '2-digit',

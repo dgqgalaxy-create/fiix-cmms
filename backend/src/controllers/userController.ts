@@ -286,6 +286,8 @@ export const getOnlineUsers = async (req: Request, res: Response): Promise<void>
   }
 };
 
+class InvalidPreferenceError extends Error {}
+
 export const updateMyPreferences = async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = (req as any).user?.userId;
@@ -329,6 +331,13 @@ export const updateMyPreferences = async (req: Request, res: Response): Promise<
       delete merged.dev_menu_lock;
     }
 
+    // Idioma propio: 'es' | 'en', o null para volver al idioma del sistema.
+    if ('language' in (incoming as Record<string, unknown>)) {
+      const language = (incoming as Record<string, unknown>).language;
+      if (language === null) delete merged.language;
+      else if (language !== 'es' && language !== 'en') throw new InvalidPreferenceError('Idioma inválido');
+    }
+
     return prisma.user.update({
       where: { id: userId },
       data: { preferences: merged as Prisma.InputJsonValue },
@@ -337,6 +346,10 @@ export const updateMyPreferences = async (req: Request, res: Response): Promise<
     });
     res.json({ id: user.id, preferences: user.preferences });
   } catch (error) {
+    if (error instanceof InvalidPreferenceError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
     console.error('Error updating preferences:', error);
     res.status(500).json({ error: 'Error al actualizar preferencias' });
   }

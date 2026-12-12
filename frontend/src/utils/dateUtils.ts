@@ -1,3 +1,4 @@
+import { appLocale } from '../i18n/locale';
 /**
  * Conversión y formato de fechas.
  *
@@ -76,7 +77,7 @@ function applyDateFormat(parts: { y: string; m: string; d: string }): string {
 export function formatTime(iso: string | Date): string {
   const date = typeof iso === 'string' ? new Date(iso) : iso;
   if (Number.isNaN(date.getTime())) return '—';
-  const formatter = new Intl.DateTimeFormat('es-MX', {
+  const formatter = new Intl.DateTimeFormat(appLocale(), {
     timeZone: withTimeZone(),
     hour: '2-digit',
     minute: '2-digit',

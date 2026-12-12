@@ -29,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../utils/currency';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatWorkOrderFolio } from '../utils/folio';
+import { localizePdf, localizeRows, tx } from '../i18n/exportText';
 
 const PERIODS = [
   { value: 7, label: '7 días' },
@@ -394,7 +395,7 @@ export function InventoryCompliancePage() {
   const handleExportExcel = () => {
     if (!report || !exportRows.length) return;
     const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(exportRows), 'Por persona');
+    XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(localizeRows(exportRows)), tx('Por persona'));
     const missing = rows.flatMap((row) =>
       row.missing_orders.map((order) => ({
         Persona: row.name,
@@ -405,13 +406,13 @@ export function InventoryCompliancePage() {
         Cerrada: formatDateTime(order.completed_at),
       }))
     );
-    if (missing.length) XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(missing), 'OT sin salida');
+    if (missing.length) XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(localizeRows(missing)), tx('OT sin salida'));
     XLSX.writeFile(book, `registro-salidas-${fileStamp}.xlsx`);
   };
 
   const handleExportPdf = () => {
     if (!report) return;
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const doc = localizePdf(new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }));
     doc.setFontSize(15);
     doc.text('Registro de salidas de inventario por persona', 12, 14);
     doc.setFontSize(9);

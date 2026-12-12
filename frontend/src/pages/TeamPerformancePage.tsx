@@ -29,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import { PerformanceSettingsModal } from '../components/performance/PerformanceSettingsModal';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { asApiError } from '../utils/apiError';
+import { localizePdf, localizeRows, tx } from '../i18n/exportText';
 
 const PERIODS = [
   { value: 7, label: '7 días' },
@@ -205,15 +206,15 @@ export function TeamPerformancePage() {
 
   const handleExportExcel = () => {
     if (!exportRows.length) return;
-    const sheet = XLSX.utils.json_to_sheet(exportRows);
+    const sheet = XLSX.utils.json_to_sheet(localizeRows(exportRows));
     const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, 'Desempeño');
+    XLSX.utils.book_append_sheet(book, sheet, tx('Desempeño'));
     XLSX.writeFile(book, `desempeno-equipo-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const handleExportPdf = () => {
     if (!report) return;
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const doc = localizePdf(new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }));
     doc.setFontSize(15);
     doc.text('Desempeño del equipo', 12, 14);
     doc.setFontSize(9);
