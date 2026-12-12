@@ -1,5 +1,11 @@
 # Despliegue seguro: candado, respaldo previo y vuelta atrás (v1.127.0)
 
+> **Desde v1.140.0** un push a `main` ya **no** despliega: el Administrador instala la versión nueva
+> desde la app («Hay una versión nueva» → «Actualizar ahora»), y el agente del servidor
+> (`scripts/manvik-updater.sh`, instalado una vez con `sudo bash ./scripts/install-updater.sh`) corre el
+> mismo `update.sh` descrito abajo (respaldo previo y vuelta atrás). El flujo de GitHub Actions queda solo
+> para correrlo a mano. Detalle: [releases/v1.140.0.md](releases/v1.140.0.md).
+
 Un push a `main` ya no instala directo en el servidor. Ahora pasa por tres protecciones.
 
 ```

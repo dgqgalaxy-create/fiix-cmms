@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.139.1, 9 de diciembre de 2026: Repuestos descontinuados ocultos por defecto [Alcance y despliegue](releases/v1.139.1.md). **Canal estable.**
+v1.140.0, 12 de diciembre de 2026: Actualizar el sistema desde la app (solo Administrador) [Alcance y despliegue](releases/v1.140.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

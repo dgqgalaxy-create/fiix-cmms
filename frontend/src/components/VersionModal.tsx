@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: el Administrador actualiza el sistema desde la app. El aviso «Hay una versión nueva» muestra las novedades, pide tu contraseña y sigue el avance; a todos se les avisa y la app se recarga sola. Si algo falla, regresa sola a la versión anterior. (Se instala una vez en el servidor; ver manual.)",
+    "Cambio: el aviso de versión nueva ya no muestra comandos y solo el Administrador puede actualizar. El despliegue automático desde GitHub queda apagado.",
     "Mejora: la lista de repuestos muestra solo los activos por defecto, con selector Activos / Descontinuados / Todos y aviso cuando la búsqueda coincide con descontinuados ocultos. Se cambia en Configuración → Características → Inventario.",
     "Mejora: los repuestos descontinuados ya no se ofrecen al crear órdenes de compra ni al asignar refacciones a un activo.",
     "Nuevo: Configuración → Campos personalizados → «Campos de Manvik». Oculta los campos que tu empresa no usa, cámbiales el nombre o hazlos obligatorios en los formularios de órdenes, activos y repuestos.",

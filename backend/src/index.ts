@@ -133,6 +133,8 @@ import systemRoutes from './routes/systemRoutes';
 import securityRoutes from './routes/securityRoutes';
 import auditRoutes from './routes/auditRoutes';
 import versionRoutes from './routes/versionRoutes';
+import updaterRoutes from './routes/updaterRoutes';
+import { syncUpdateAudit } from './controllers/updaterController';
 import notesRoutes from './routes/notesRoutes';
 import chatRoutes from './routes/chatRoutes';
 import aiRoutes from './routes/aiRoutes';
@@ -201,6 +203,7 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/security', securityRoutes);
 app.use('/api/version', versionRoutes);
+app.use('/api/updater', updaterRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/ai', aiRoutes);
@@ -312,4 +315,8 @@ void ensureSystemRoles().catch((error) => console.error('[Roles] No se pudieron 
 server.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
+
+// Actualización desde la app: al arrancar la versión nueva, pasa a la bitácora el resultado
+// del intento (el agente del servidor no escribe en la base de datos).
+setTimeout(() => void syncUpdateAudit(), 15_000).unref();
 

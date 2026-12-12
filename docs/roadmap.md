@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.140.0 (12 de diciembre de 2026) — Estable
+
+- Nuevo: **actualizar el sistema desde la app**. El Administrador ve «Hay una versión nueva: vX», revisa las novedades, confirma con su contraseña y sigue el avance; a todos los usuarios se les avisa y la app se recarga sola. Un agente del servidor (se instala una vez con `scripts/install-updater.sh`) aplica la actualización con respaldo previo y regreso automático.
+- Cambio: el despliegue automático de GitHub Actions queda apagado (solo a mano).
+
+[Detalle de la versión](releases/v1.140.0.md).
+
 ### Novedades en v1.139.1 (12 de diciembre de 2026) — Estable
 
 - Mejora: la lista de repuestos muestra solo **activos** por defecto, con selector Activos / Descontinuados / Todos, aviso de descontinuados ocultos y ajuste en Configuración → Características.

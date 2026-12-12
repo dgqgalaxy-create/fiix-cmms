@@ -34,6 +34,9 @@ yarn-error.log*
 # Historial de despliegues del servidor (update.sh / rollback.sh)
 .deploy/
 
+# Carpeta compartida entre la app y el agente de actualización (scripts/manvik-updater.sh)
+.updater/
+
 # Cluster PostgreSQL local de desarrollo
 .local/
 

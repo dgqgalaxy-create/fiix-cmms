@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Download, RefreshCw, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Download, Loader2, RefreshCw, X } from 'lucide-react';
 import api from '../api/axios';
 import { APP_VERSION } from '../version';
 import { useAuth } from '../context/AuthContext';
 import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { compareSemver } from '../utils/semver';
 import { forceClientUpdate } from '../utils/forceClientUpdate';
+import { useSocketRefresh } from '../hooks/useSocketRefresh';
+
+const SystemUpdateModal = lazy(() => import('./SystemUpdateModal'));
 
 type VersionStatus = {
   deployed: string;
@@ -13,6 +17,8 @@ type VersionStatus = {
   updateAvailable: boolean;
   checkedAt?: string;
   error?: string;
+  /** Hay una actualización autorizada en curso (la ven todos los usuarios). */
+  updating?: { version: string } | null;
 };
 
 const DISMISS_GH_KEY = 'manvik_dismiss_github_update';
@@ -23,8 +29,11 @@ type SwUpdateFn = (reloadPage?: boolean) => Promise<void | boolean | undefined>;
 
 /**
  * Avisos de actualización:
- * 1) GitHub > servidor → pendiente de ./update.sh (ámbar)
- * 2) Servidor (o SW) > JS de esta pestaña → hay que recargar (azul)
+ * 1) GitHub > servidor → «Hay una versión nueva» (ámbar). Solo el Administrador ve el botón
+ *    para actualizar desde la app (SystemUpdateModal); nunca se muestran comandos.
+ * 2) Actualización en curso → aviso a todos los usuarios (índigo); la pestaña se recarga sola
+ *    cuando el servidor ya responde con la versión nueva (caso 3).
+ * 3) Servidor (o SW) > JS de esta pestaña → hay que recargar (azul)
  *
  * El caso (2) evita quedarse en una PWA cacheada (p. ej. ver 1.44.3 con dist 1.44.11).
  * Soft reload no basta: hay que desregistrar SW + limpiar Cache Storage.
@@ -32,7 +41,9 @@ type SwUpdateFn = (reloadPage?: boolean) => Promise<void | boolean | undefined>;
  */
 export function UpdateBanner() {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR';
+  // Actualizar el sistema es solo del Administrador.
+  const isAdmin = user?.role === 'ADMINISTRADOR';
+  const [updateOpen, setUpdateOpen] = useState(false);
   const isTechMobileShell = useTechnicianMobileShell();
   const bottomClass = isTechMobileShell ? 'bottom-24' : 'bottom-4';
 
@@ -136,11 +147,17 @@ export function UpdateBanner() {
     }
   }, [applyReload, swUpdateFn]);
 
+  // Mientras hay una actualización en curso se consulta cada 15 s para recargar en cuanto
+  // responda la versión nueva; si no, cada 5 min.
+  const updatingNow = Boolean(ghStatus?.updating);
   useEffect(() => {
     void checkVersions();
-    const id = window.setInterval(() => void checkVersions(), 5 * 60 * 1000);
+    const id = window.setInterval(() => void checkVersions(), updatingNow ? 15_000 : 5 * 60 * 1000);
     return () => window.clearInterval(id);
-  }, [checkVersions]);
+  }, [checkVersions, updatingNow]);
+
+  // El Administrador autorizó (o canceló) una actualización: avisar a todos de inmediato.
+  useSocketRefresh('system_update', checkVersions, true, 200);
 
   useEffect(() => {
     const onNeedRefresh = (e: Event) => {
@@ -159,10 +176,28 @@ export function UpdateBanner() {
     return () => window.removeEventListener('manvik-sw-need-refresh', onNeedRefresh);
   }, [applyReload, ghStatus?.deployed, serverVersion]);
 
-  const showGh = Boolean(ghStatus?.updateAvailable && ghStatus.github && !ghDismissed);
+  const activeUpdate = ghStatus?.updating || null;
+  const showGh = Boolean(ghStatus?.updateAvailable && ghStatus.github && !ghDismissed && !activeUpdate);
   const showReload = clientStale;
 
-  if (!showGh && !showReload) return null;
+  // En un portal: el contenedor de avisos no recibe clics (pointer-events-none).
+  const modal =
+    updateOpen && isAdmin ? createPortal(
+      <Suspense fallback={null}>
+        <SystemUpdateModal
+          isOpen
+          onClose={() => {
+            setUpdateOpen(false);
+            void checkVersions();
+          }}
+          targetVersion={ghStatus?.github || activeUpdate?.version || null}
+          deployedVersion={ghStatus?.deployed || APP_VERSION}
+        />
+      </Suspense>,
+      document.body
+    ) : null;
+
+  if (!showGh && !showReload && !activeUpdate) return modal;
 
   return (
     <div
@@ -193,18 +228,52 @@ export function UpdateBanner() {
         </div>
       )}
 
+      {activeUpdate && !showReload && (
+        <div className="pointer-events-auto rounded-xl border border-indigo-200 bg-indigo-50 shadow-lg dark:border-indigo-800 dark:bg-indigo-950/95 px-3 py-2.5 flex items-start gap-2">
+          <Loader2 className="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 animate-spin" size={18} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-indigo-900 dark:text-indigo-100">
+              Actualizando el sistema a v{activeUpdate.version}
+            </p>
+            <p className="text-xs text-indigo-800/90 dark:text-indigo-200/90 mt-0.5">
+              La app puede dejar de responder unos minutos. Guarda lo que estés capturando; la página se recargará sola
+              al terminar.
+            </p>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setUpdateOpen(true)}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5"
+              >
+                Ver avance
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {showGh && (
         <div className="pointer-events-auto rounded-xl border border-amber-200 bg-amber-50 shadow-lg dark:border-amber-800 dark:bg-amber-950/95 px-3 py-2.5 flex items-start gap-2">
           <Download className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" size={18} />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-amber-900 dark:text-amber-100">
-              Actualización disponible (v{ghStatus!.github})
+              Hay una versión nueva: v{ghStatus!.github}
             </p>
             <p className="text-xs text-amber-800/90 dark:text-amber-200/90 mt-0.5">
               {isAdmin
-                ? `En GitHub hay v${ghStatus!.github} y este servidor reporta v${ghStatus!.deployed || APP_VERSION}. Actualiza a mano: nativo \`./update.sh\` · Docker \`git restore . && git pull --ff-only origin main && sudo docker compose up -d --build\`.`
-                : `Hay una versión más nueva (v${ghStatus!.github}). El administrador la aplicará en el servidor pronto.`}
+                ? `Tienes la v${ghStatus!.deployed || APP_VERSION}.`
+                : 'El administrador la instalará pronto.'}
             </p>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setUpdateOpen(true)}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5"
+              >
+                <Download size={14} />
+                Ver novedades y actualizar
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -223,6 +292,7 @@ export function UpdateBanner() {
           </button>
         </div>
       )}
+      {modal}
     </div>
   );
 }

@@ -37,6 +37,7 @@ npx tsc --noEmit
 ok "backend compila"
 npm test --silent
 ok "pruebas unitarias del backend"
+bash "${APP_DIR}/scripts/test-updater-agent.sh"
 
 step "[2/4] Frontend: compilación, pruebas y build"
 cd "${APP_DIR}/frontend"

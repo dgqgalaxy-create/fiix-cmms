@@ -1,9 +1,14 @@
 name: Despliegue a Ubuntu Server (Docker Compose)
 
+# Desde v1.140.0 el despliegue automático está APAGADO: el Administrador actualiza desde la
+# app (aviso «Hay una versión nueva» → «Actualizar ahora»; ver scripts/install-updater.sh).
+# Este flujo queda solo para correrlo a mano: GitHub → Actions → este flujo → «Run workflow».
+# Para volver al despliegue automático en cada push a main, agrega de nuevo:
+#   push:
+#     branches:
+#       - main
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 # Un solo deploy a la vez; los siguientes esperan su turno.
 concurrency:

@@ -104,6 +104,9 @@ services:
       # rslave: un disco que se conecta o monta después de arrancar también aparece aquí.
       - /media:/host/media:rslave
       - /mnt:/host/mnt:rslave
+      # Actualización desde la app: la app deja aquí la solicitud del Administrador y el agente
+      # del servidor (scripts/install-updater.sh, una sola vez) la aplica y escribe el avance.
+      - ./.updater:/app/updater
 
 volumes:
   pgdata17:
