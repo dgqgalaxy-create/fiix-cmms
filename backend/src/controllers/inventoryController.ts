@@ -248,7 +248,7 @@ export const deleteVendor = async (req: Request, res: Response): Promise<void> =
 // ==========================================
 export const getItems = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { page, limit, q, categoryId, locationId, vendorId, critical, criticalAsset, discontinued, noVendor } = req.query;
+    const { page, limit, q, categoryId, locationId, vendorId, critical, criticalAsset, discontinued, noVendor, status } = req.query;
     const and: Record<string, unknown>[] = [];
     if (categoryId) and.push({ category_id: String(categoryId) });
     if (locationId) and.push({ location_id: String(locationId) });
@@ -258,10 +258,16 @@ export const getItems = async (req: Request, res: Response): Promise<void> => {
     if (criticalAsset === '1' || criticalAsset === 'true') {
       and.push({ asset_parts: { some: { asset: { is_critical: true } } } });
     }
-    // Solo descontinuados (is_active = false).
-    if (discontinued === '1' || discontinued === 'true') {
-      and.push({ is_active: false });
-    }
+    // Estado: status=active (solo activos) | discontinued (solo descontinuados) | all (sin filtro).
+    // Sin status se devuelven todos (compatibilidad: fichas, historial, escáner y selectores los necesitan).
+    const statusFilter =
+      discontinued === '1' || discontinued === 'true' || status === 'discontinued'
+        ? 'discontinued'
+        : status === 'active'
+          ? 'active'
+          : 'all';
+    if (statusFilter === 'discontinued') and.push({ is_active: false });
+    if (statusFilter === 'active') and.push({ is_active: true });
     if (critical === '1' || critical === 'true') {
       and.push({
         is_active: true,
@@ -292,7 +298,12 @@ export const getItems = async (req: Request, res: Response): Promise<void> => {
     if (wantsPage) {
       const pageNum = Math.max(1, parseInt(String(page || '1'), 10) || 1);
       const limitNum = Math.min(200, Math.max(1, parseInt(String(limit || '20'), 10) || 20));
-      const [total, items] = await Promise.all([
+      // Al buscar solo activos, cuántos descontinuados coinciden y quedaron ocultos (aviso «Verlos»).
+      const hiddenWhere =
+        statusFilter === 'active' && q && String(q).trim()
+          ? { AND: [...and.filter((c) => !('is_active' in c)), { is_active: false }] }
+          : null;
+      const [total, items, hiddenDiscontinued] = await Promise.all([
         prisma.item.count({ where }),
         prisma.item.findMany({
           where,
@@ -301,6 +312,7 @@ export const getItems = async (req: Request, res: Response): Promise<void> => {
           skip: (pageNum - 1) * limitNum,
           take: limitNum,
         }),
+        hiddenWhere ? prisma.item.count({ where: hiddenWhere }) : Promise.resolve(0),
       ]);
       res.json({
         data: items,
@@ -308,6 +320,7 @@ export const getItems = async (req: Request, res: Response): Promise<void> => {
         page: pageNum,
         limit: limitNum,
         totalPages: Math.max(1, Math.ceil(total / limitNum)),
+        hiddenDiscontinued,
       });
       return;
     }

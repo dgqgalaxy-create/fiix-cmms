@@ -2,9 +2,9 @@ import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy } from 'lucide-react';
 import { 
-  getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction
+  getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction, getInventoryShowDiscontinued
 } from '../api/inventory';
-import type { Item, InventoryTransaction, ItemCategory, ItemLocation, Vendor, InventorySummary, TransactionsSummary } from '../api/inventory';
+import type { Item, InventoryTransaction, ItemCategory, ItemLocation, Vendor, InventorySummary, TransactionsSummary, ItemStatusFilter } from '../api/inventory';
 import { formatCurrency } from '../utils/currency';
 import { LowStockDraftModal } from '../components/inventory/LowStockDraftModal';
 import { useAuth } from '../context/AuthContext';
@@ -112,7 +112,16 @@ export const InventoryPage = () => {
   const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const [showNoVendorOnly, setShowNoVendorOnly] = useState(false);
   const [showCriticalAssetOnly, setShowCriticalAssetOnly] = useState(false);
-  const [showDiscontinuedOnly, setShowDiscontinuedOnly] = useState(false);
+  // Estado de los repuestos en la lista: por defecto solo activos, salvo que la empresa muestre
+  // también los descontinuados (Configuración → Características). El usuario lo cambia con el selector.
+  const [defaultItemStatus, setDefaultItemStatus] = useState<ItemStatusFilter>('active');
+  const [itemStatus, setItemStatus] = useState<ItemStatusFilter>('active');
+  const itemStatusTouched = useRef(false);
+  const [hiddenDiscontinued, setHiddenDiscontinued] = useState(0);
+  const chooseItemStatus = (next: ItemStatusFilter) => {
+    itemStatusTouched.current = true;
+    setItemStatus(next);
+  };
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; item: Item } | null>(null);
   const [txCtxMenu, setTxCtxMenu] = useState<{ x: number; y: number; tx: InventoryTransaction } | null>(null);
   const [sortBy, setSortBy] = useState<'name' | 'code' | 'category' | 'stock'>('name');
@@ -217,12 +226,13 @@ export const InventoryPage = () => {
           critical: showLowStockOnly || showNoVendorOnly || undefined,
           noVendor: showNoVendorOnly || undefined,
           criticalAsset: showCriticalAssetOnly || undefined,
-          discontinued: showDiscontinuedOnly || undefined,
+          status: itemStatus,
         },
         ac.signal
       );
       if (ac.signal.aborted) return;
       setItems(res.data);
+      setHiddenDiscontinued(res.hiddenDiscontinued ?? 0);
       setItemsTotal(res.total);
       setItemsTotalPages(Math.max(1, res.totalPages));
     } catch (caught) {
@@ -307,7 +317,20 @@ export const InventoryPage = () => {
     void fetchItemsPage();
     return () => itemsAbortRef.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, currentPage, itemsSearchQ, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, showDiscontinuedOnly]);
+  }, [activeTab, currentPage, itemsSearchQ, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus]);
+
+  useEffect(() => {
+    let alive = true;
+    void getInventoryShowDiscontinued().then((show) => {
+      if (!alive) return;
+      const preferred: ItemStatusFilter = show ? 'all' : 'active';
+      setDefaultItemStatus(preferred);
+      if (!itemStatusTouched.current) setItemStatus(preferred);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (activeTab !== 'transactions') return;
@@ -578,7 +601,7 @@ export const InventoryPage = () => {
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, showDiscontinuedOnly]);
+  }, [searchTerm, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus]);
 
   useEffect(() => {
     setTxCurrentPage(1);
@@ -615,7 +638,7 @@ export const InventoryPage = () => {
 
   const filterCriticalStock = () => {
     setShowNoVendorOnly(false);
-    setShowDiscontinuedOnly(false);
+    setItemStatus((prev) => (prev === 'discontinued' ? defaultItemStatus : prev));
     setShowLowStockOnly(true);
     changeTab('items');
   };
@@ -623,7 +646,7 @@ export const InventoryPage = () => {
   const filterCriticalWithoutVendor = (event?: MouseEvent) => {
     event?.stopPropagation();
     setShowLowStockOnly(false);
-    setShowDiscontinuedOnly(false);
+    setItemStatus((prev) => (prev === 'discontinued' ? defaultItemStatus : prev));
     setShowNoVendorOnly(true);
     setShowCriticalAssetOnly(false);
     changeTab('items');
@@ -632,7 +655,7 @@ export const InventoryPage = () => {
   const filterCriticalAssets = () => {
     setShowLowStockOnly(false);
     setShowNoVendorOnly(false);
-    setShowDiscontinuedOnly(false);
+    setItemStatus((prev) => (prev === 'discontinued' ? defaultItemStatus : prev));
     setShowCriticalAssetOnly(true);
     changeTab('items');
   };
@@ -641,7 +664,7 @@ export const InventoryPage = () => {
     setShowLowStockOnly(false);
     setShowNoVendorOnly(false);
     setShowCriticalAssetOnly(false);
-    setShowDiscontinuedOnly(true);
+    chooseItemStatus('discontinued');
     changeTab('items');
   };
 
@@ -649,7 +672,7 @@ export const InventoryPage = () => {
     setShowLowStockOnly(false);
     setShowNoVendorOnly(false);
     setShowCriticalAssetOnly(false);
-    setShowDiscontinuedOnly(false);
+    setItemStatus((prev) => (prev === 'discontinued' ? defaultItemStatus : prev));
   };
 
   const sortItemsClient = (list: Item[]) => {
@@ -682,7 +705,7 @@ export const InventoryPage = () => {
         critical: showLowStockOnly || showNoVendorOnly || undefined,
         noVendor: showNoVendorOnly || undefined,
         criticalAsset: showCriticalAssetOnly || undefined,
-        discontinued: showDiscontinuedOnly || undefined,
+        status: itemStatus,
       });
       // Backend non-paginated critical only marks is_active; enforce stock filter client-side.
       if (showLowStockOnly || showNoVendorOnly) {
@@ -1000,7 +1023,7 @@ export const InventoryPage = () => {
                   key={item.id} 
                   onClick={() => itemSelectionMode ? toggleItemSelection(item.id) : handleOpenItemModal(item)}
                   onContextMenu={(e) => { if (!itemSelectionMode) { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, item }); } }}
-                  className={`bg-white p-4 rounded-2xl border shadow-sm active:bg-slate-50 transition-colors cursor-pointer ${
+                  className={`bg-white p-4 rounded-2xl border shadow-sm active:bg-slate-50 transition-colors cursor-pointer ${item.is_active === false ? 'opacity-60 ' : ''}${
                     itemSelectionMode && selectedItemIds.has(item.id)
                       ? 'border-emerald-400 ring-2 ring-emerald-200'
                       : 'border-slate-200'
@@ -1096,7 +1119,7 @@ export const InventoryPage = () => {
               ))}
               {!itemsLoading && itemsTotal === 0 && (
                 <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center text-slate-500">
-                  No se encontraron repuestos.
+                  No se encontraron repuestos{hiddenDiscontinued > 0 ? ' activos' : ''}.
                 </div>
               )}
             </div>
@@ -1142,6 +1165,23 @@ export const InventoryPage = () => {
             )}
 
             {/* Pagination Controls */}
+            {!itemsLoading && itemStatus === 'active' && hiddenDiscontinued > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+                <Ban size={15} className="shrink-0 text-slate-400" />
+                <span>
+                  {hiddenDiscontinued === 1
+                    ? 'Hay 1 repuesto descontinuado que coincide con tu búsqueda.'
+                    : `Hay ${hiddenDiscontinued} repuestos descontinuados que coinciden con tu búsqueda.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => chooseItemStatus('all')}
+                  className="font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  Verlos
+                </button>
+              </div>
+            )}
             {itemsTotal > ITEMS_PER_PAGE && (
               <div className="flex items-center justify-between bg-white px-4 py-3 sm:px-6 rounded-2xl border border-slate-200 shadow-sm mt-4">
                 <div className="flex flex-1 justify-between sm:hidden">
@@ -2062,21 +2102,37 @@ export const InventoryPage = () => {
                     ? `Refacciones de equipos críticos (${itemsTotal})`
                     : 'Refacciones de equipos críticos'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => (showDiscontinuedOnly ? clearStockFilters() : filterDiscontinued())}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                    showDiscontinuedOnly
-                      ? 'bg-slate-700 text-white border-slate-600'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                  }`}
-                  title="Mostrar solo refacciones descontinuadas"
+                <div
+                  role="radiogroup"
+                  aria-label="Estado de los repuestos"
+                  className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm font-medium dark:border-slate-700 dark:bg-slate-800"
+                  title="Qué repuestos mostrar. El valor por defecto se cambia en Configuración → Características."
                 >
-                  <Ban size={14} />
-                  {showDiscontinuedOnly
-                    ? `Descontinuados (${itemsTotal})`
-                    : 'Descontinuados'}
-                </button>
+                  {([
+                    ['active', 'Activos'],
+                    ['discontinued', 'Descontinuados'],
+                    ['all', 'Todos'],
+                  ] as Array<[ItemStatusFilter, string]>).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={itemStatus === value}
+                      onClick={() => (value === 'discontinued' ? filterDiscontinued() : chooseItemStatus(value))}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition-colors ${
+                        itemStatus === value
+                          ? value === 'discontinued'
+                            ? 'bg-slate-700 text-white'
+                            : 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {value === 'discontinued' && <Ban size={13} />}
+                      {label}
+                      {itemStatus === value && value === 'discontinued' ? ` (${itemsTotal})` : ''}
+                    </button>
+                  ))}
+                </div>
               </div>
               {(showLowStockOnly || showNoVendorOnly) && (
                 <div className="flex flex-wrap items-center gap-2">

@@ -7,7 +7,7 @@ import { useExitAnimation } from '../hooks/useExitAnimation';
 
 interface SearchResults {
   assets: Array<{ id: string; name: string; internal_code: string; status: string; zone?: { name: string } | null }>;
-  items: Array<{ id: string; name: string; internal_code: string; stock: number; uom: string; location?: { name: string } | null }>;
+  items: Array<{ id: string; name: string; internal_code: string; stock: number; uom: string; is_active?: boolean; location?: { name: string } | null }>;
   locations: Array<{ id: string; name: string; internal_id: string }>;
   work_orders: Array<{
     id: string;
@@ -95,7 +95,7 @@ export const GlobalSearchModal = () => {
         kind: 'item',
         id: i.id,
         title: `${i.internal_code} · ${i.name}`,
-        subtitle: `Stock: ${i.stock} ${i.uom}${i.location ? ` · ${i.location.name}` : ''}`,
+        subtitle: `${i.is_active === false ? 'Descontinuado · ' : ''}Stock: ${i.stock} ${i.uom}${i.location ? ` · ${i.location.name}` : ''}`,
       });
     });
     data.locations.forEach((l) => {

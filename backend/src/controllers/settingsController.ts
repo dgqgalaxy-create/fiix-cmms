@@ -90,6 +90,9 @@ export const updateSettings = async (req: Request, res: Response): Promise<void>
         data: {
           email_enabled: email_enabled ?? settings.email_enabled,
           sla_enabled: sla_enabled ?? settings.sla_enabled,
+          ...(typeof req.body.inventory_show_discontinued === 'boolean'
+            ? { inventory_show_discontinued: req.body.inventory_show_discontinued }
+            : {}),
           ...(technician_mobile_ui !== undefined ? { technician_mobile_ui: Boolean(technician_mobile_ui) } : {}),
           ...(nextPolicy ? { sla_policy: nextPolicy } : {}),
           ...(features && typeof features === 'object' ? { features } : {}),
@@ -235,9 +238,10 @@ export const getFeatures = async (_req: Request, res: Response): Promise<void> =
 export const getDateTimePreferences = async (_req: Request, res: Response): Promise<void> => {
   try {
     const settings = await prisma.systemSettings.findFirst({
-      select: { time_zone: true, date_format: true, time_format: true, language: true },
+      select: { time_zone: true, date_format: true, time_format: true, language: true, inventory_show_discontinued: true },
     });
     res.json({
+      inventory_show_discontinued: settings?.inventory_show_discontinued ?? false,
       time_zone: settings?.time_zone ?? 'America/Mexico_City',
       date_format: settings?.date_format ?? 'DD/MM/YYYY',
       time_format: settings?.time_format ?? '24',

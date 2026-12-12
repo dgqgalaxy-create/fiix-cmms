@@ -39,6 +39,9 @@ export const globalSearch = async (req: AuthRequest, res: Response): Promise<voi
 
     const folioNum = parseWorkOrderFolio(q);
 
+    // Repuestos descontinuados: solo si la empresa los muestra por defecto (Configuración → Características).
+    const showDiscontinued =
+      (await prisma.systemSettings.findFirst({ select: { inventory_show_discontinued: true } }))?.inventory_show_discontinued ?? false;
     const [assets, items, locations, work_orders] = await Promise.all([
       prisma.asset.findMany({
         where: {
@@ -62,20 +65,21 @@ export const globalSearch = async (req: AuthRequest, res: Response): Promise<voi
       }),
       prisma.item.findMany({
         where: {
-          is_active: true,
+          ...(showDiscontinued ? {} : { is_active: true }),
           OR: [
             { name: { contains: q, mode: 'insensitive' } },
             { internal_code: { contains: q, mode: 'insensitive' } },
           ],
         },
         take: LIMIT_PER_TYPE,
-        orderBy: { name: 'asc' },
+        orderBy: [{ is_active: 'desc' }, { name: 'asc' }],
         select: {
           id: true,
           name: true,
           internal_code: true,
           stock: true,
           uom: true,
+          is_active: true,
           location: { select: { name: true } },
         },
       }),

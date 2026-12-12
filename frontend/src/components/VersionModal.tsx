@@ -37,6 +37,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: la lista de repuestos muestra solo los activos por defecto, con selector Activos / Descontinuados / Todos y aviso cuando la búsqueda coincide con descontinuados ocultos. Se cambia en Configuración → Características → Inventario.",
+    "Mejora: los repuestos descontinuados ya no se ofrecen al crear órdenes de compra ni al asignar refacciones a un activo.",
     "Nuevo: Configuración → Campos personalizados → «Campos de Manvik». Oculta los campos que tu empresa no usa, cámbiales el nombre o hazlos obligatorios en los formularios de órdenes, activos y repuestos.",
     "Nuevo: Inventario → Revisión de inventario. Encuentra copias de importaciones antiguas, salidas capturadas dos veces y repuestos cuyo stock no cuadra con sus movimientos; el Administrador los corrige en un clic y queda en la auditoría.",
     "Corrección: al importar movimientos de AppSheet se eliminan las salidas repetidas que solo cambiaban en acentos o mayúsculas del motivo (p. ej. MTTO-0168 marcaba 29 en lugar de 35). Se corrigen en todos los repuestos en la siguiente importación.",

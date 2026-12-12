@@ -796,6 +796,8 @@ model SystemSettings {
   company_logo_file           String?
   /// Campos propios de Manvik ocultos, renombrados u obligatorios por entidad (ver utils/fieldConfig.ts).
   field_config                Json?
+  /// Inventario → Repuestos: mostrar también los descontinuados por defecto (si no, solo activos).
+  inventory_show_discontinued Boolean  @default(false)
   updated_at                  DateTime @updatedAt
 }
 

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.139.0, 9 de diciembre de 2026: Campos configurables y revisión de inventario [Alcance y despliegue](releases/v1.139.0.md). **Canal estable.**
+v1.139.1, 9 de diciembre de 2026: Repuestos descontinuados ocultos por defecto [Alcance y despliegue](releases/v1.139.1.md). **Canal estable.**
 
 ## Versión estable vigente
 

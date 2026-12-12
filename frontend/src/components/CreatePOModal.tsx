@@ -132,6 +132,8 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
   const search = itemSearch.trim().toLowerCase();
 
   const catalogItems = items.filter((i) => {
+    // Los descontinuados no se vuelven a pedir.
+    if (i.is_active === false) return false;
     const matchesSearch =
       !search ||
       i.name.toLowerCase().includes(search) ||

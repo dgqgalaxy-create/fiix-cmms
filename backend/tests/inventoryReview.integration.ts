@@ -10,6 +10,7 @@ import {
   recalcInventoryStock,
   removeDuplicateMovements,
 } from '../src/controllers/inventoryReviewController';
+import { getItems } from '../src/controllers/inventoryController';
 
 function mockRes() {
   const out: { status: number; body: any } = { status: 200, body: null };
@@ -98,6 +99,22 @@ async function main() {
   const after = await buildInventoryReview();
   assert.equal(after.stock_mismatches.length + after.legacy_copies.length + after.double_captures.length, 0);
   console.log('  ✓ Corregir stock deja la revisión limpia');
+
+  // Lista de repuestos: activos por defecto en la pantalla, aviso de descontinuados ocultos.
+  await prisma.item.update({ where: { id: c.id }, data: { is_active: false } });
+  const list = async (query: Record<string, string>) => {
+    const r = mockRes();
+    await getItems({ query } as any, r.res);
+    return r.out.body;
+  };
+  const active = await list({ page: '1', limit: '20', q: 'fusible', status: 'active' });
+  assert.equal(active.total, 0);
+  assert.equal(active.hiddenDiscontinued, 1, 'avisa del descontinuado oculto');
+  assert.equal((await list({ page: '1', limit: '20', q: 'fusible', status: 'discontinued' })).total, 1);
+  assert.equal((await list({ page: '1', limit: '20', q: 'fusible', status: 'all' })).total, 1);
+  assert.equal((await list({ page: '1', limit: '20', q: 'fusible', discontinued: '1' })).total, 1, 'parámetro anterior');
+  assert.equal((await list({})).length, 3, 'sin status: todos (fichas, historial, escáner)');
+  console.log('  ✓ Lista de repuestos: activos / descontinuados / todos y aviso de ocultos');
 
   console.log('\nTodas las comprobaciones de la revisión de inventario pasaron ✔');
 }

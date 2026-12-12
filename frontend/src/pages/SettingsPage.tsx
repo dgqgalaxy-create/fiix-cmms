@@ -183,6 +183,7 @@ export const SettingsPage = () => {
     if (!appearanceOnly && SETTINGS_TABS.includes(urlTab)) setActiveTab(urlTab);
   }
   const [features, setFeatures] = useState<Record<string, boolean>>({});
+  const [showDiscontinuedDefault, setShowDiscontinuedDefault] = useState(false);
   const [portalConfig, setPortalConfig] = useState<PortalConfig | null>(null);
   const [datePrefs, setDatePrefs] = useState<{ time_zone: string; date_format: DateFormat; time_format: TimeFormat }>(() => getDateTimePreferences());
   const [dateMsg, setDateMsg] = useState<string | null>(null);
@@ -231,6 +232,7 @@ export const SettingsPage = () => {
         });
         setSlaPolicy(mergePolicy(res.data.sla_policy));
         setFeatures((res.data.features as Record<string, boolean>) ?? {});
+        setShowDiscontinuedDefault(res.data.inventory_show_discontinued === true);
         setPortalConfig((res.data.portal_config as PortalConfig) ?? null);
         setDatePrefs({
           time_zone: res.data.time_zone ?? 'America/Mexico_City',
@@ -359,6 +361,7 @@ export const SettingsPage = () => {
       if (res.data?.sla_policy) {
         setSlaPolicy(mergePolicy(res.data.sla_policy));
         setFeatures((res.data.features as Record<string, boolean>) ?? {});
+        setShowDiscontinuedDefault(res.data.inventory_show_discontinued === true);
         setPortalConfig((res.data.portal_config as PortalConfig) ?? null);
         setDatePrefs({
           time_zone: res.data.time_zone ?? 'America/Mexico_City',
@@ -385,6 +388,20 @@ export const SettingsPage = () => {
     } catch (err) {
       console.error(err);
       setFeatures(features);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleShowDiscontinuedToggle = async () => {
+    const next = !showDiscontinuedDefault;
+    setShowDiscontinuedDefault(next);
+    try {
+      setIsSaving(true);
+      await api.patch('/settings', { inventory_show_discontinued: next });
+    } catch (err) {
+      console.error(err);
+      setShowDiscontinuedDefault(!next);
     } finally {
       setIsSaving(false);
     }
@@ -1602,6 +1619,29 @@ export const SettingsPage = () => {
                     </div>
                   );
                 })}
+              </div>
+              <div className="border-t border-slate-100 p-6 dark:border-slate-800">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Inventario</h3>
+                <div className="mt-3 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="font-semibold text-slate-800 dark:text-slate-100">Mostrar repuestos descontinuados por defecto</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Apagado: la lista de repuestos y la búsqueda rápida muestran solo los activos; los descontinuados se ven con el
+                      selector «Descontinuados» o «Todos». Nunca se ofrecen al registrar salidas, órdenes de trabajo, kits o compras.
+                    </p>
+                  </div>
+                  <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Mostrar repuestos descontinuados por defecto"
+                      className="peer sr-only"
+                      checked={showDiscontinuedDefault}
+                      onChange={() => void handleShowDiscontinuedToggle()}
+                    />
+                    <span className="h-6 w-11 rounded-full bg-slate-200 transition-colors peer-checked:bg-emerald-600 dark:bg-slate-700" />
+                    <span className="absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+                  </label>
+                </div>
               </div>
             </div>
           )}

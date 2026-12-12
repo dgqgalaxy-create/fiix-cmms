@@ -157,8 +157,12 @@ export type ItemListParams = {
   criticalAsset?: boolean;
   /** Solo descontinuados (is_active = false). */
   discontinued?: boolean;
+  /** active = solo activos · discontinued = solo descontinuados · all = todos (por defecto del servidor). */
+  status?: ItemStatusFilter;
   noVendor?: boolean;
 };
+
+export type ItemStatusFilter = 'active' | 'discontinued' | 'all';
 
 export type PaginatedItems = {
   data: Item[];
@@ -166,6 +170,8 @@ export type PaginatedItems = {
   page: number;
   limit: number;
   totalPages: number;
+  /** Con status=active y búsqueda: descontinuados que coinciden y quedaron ocultos. */
+  hiddenDiscontinued?: number;
 };
 
 export const getItems = async (params?: ItemListParams) => {
@@ -372,4 +378,14 @@ export const getTransactionsSummary = async (
       : undefined,
   });
   return response.data;
+};
+
+/** ¿La empresa muestra los repuestos descontinuados por defecto? (Configuración → Características). */
+export const getInventoryShowDiscontinued = async (): Promise<boolean> => {
+  try {
+    const res = await axiosInstance.get('/settings/preferences');
+    return res.data?.inventory_show_discontinued === true;
+  } catch {
+    return false;
+  }
 };

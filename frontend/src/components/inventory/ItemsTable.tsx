@@ -303,7 +303,7 @@ export const ItemsTable = ({
             {!isLoading && items.map((item) => (
               <tr
                 key={item.id}
-                className={`cursor-pointer transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40 ${selectionMode && selectedIds.has(item.id) ? 'bg-emerald-50/70 dark:bg-emerald-950/20' : ''}`}
+                className={`cursor-pointer transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40 ${selectionMode && selectedIds.has(item.id) ? 'bg-emerald-50/70 dark:bg-emerald-950/20' : ''} ${item.is_active === false ? 'opacity-60' : ''}`}
                 onClick={() => (selectionMode ? onToggleSelect(item.id) : onOpen(item))}
                 onContextMenu={(event) => onContextMenu?.(event, item)}
               >

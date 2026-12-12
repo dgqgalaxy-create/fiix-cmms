@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.139.1 (12 de diciembre de 2026) — Estable
+
+- Mejora: la lista de repuestos muestra solo **activos** por defecto, con selector Activos / Descontinuados / Todos, aviso de descontinuados ocultos y ajuste en Configuración → Características.
+
+[Detalle de la versión](releases/v1.139.1.md).
+
 ### Novedades en v1.139.0 (11 de diciembre de 2026) — Estable
 
 - Nuevo: **Campos de Manvik** configurables (ocultar, renombrar, hacer obligatorios) en los formularios de órdenes, activos y repuestos.

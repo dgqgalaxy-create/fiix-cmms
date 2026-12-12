@@ -640,7 +640,9 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                   <SearchableSelect
                     value={selectedPartId}
                     onChange={setSelectedPartId}
-                    options={items.map((i) => ({ value: i.id, label: `${i.internal_code} · ${i.name}` }))}
+                    options={items
+                      .filter((i) => i.is_active !== false)
+                      .map((i) => ({ value: i.id, label: `${i.internal_code} · ${i.name}` }))}
                     placeholder="Buscar refacción…"
                     inputClassName="w-full px-4 py-2.5 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all"
                   />
