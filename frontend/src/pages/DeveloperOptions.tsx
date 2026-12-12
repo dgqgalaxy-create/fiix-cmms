@@ -43,6 +43,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { Skeleton } from '../components/common/Skeleton';
 import { BackupVerifyPanel } from '../components/system/BackupVerifyPanel';
+import { SheetsSchedulePanel } from '../components/system/SheetsSchedulePanel';
 import { BackupSettingsPanel } from '../components/system/BackupSettingsPanel';
 import { confirmAction } from '../utils/feedback';
 
@@ -2156,7 +2157,7 @@ export const DeveloperOptions = () => {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <Cloud size={25} />
                   </div>
-                  <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">Fase 1 · bajo demanda</span>
+                  <span className="rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 text-xs font-bold">Manual o automática</span>
                 </div>
                 <h3 className="text-xl font-black">Importar ahora desde Google Sheets</h3>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -2248,6 +2249,7 @@ export const DeveloperOptions = () => {
                   <Cloud size={18} />
                   {isLoading ? 'Importando…' : 'Importar Sheets (+ fotos Drive)'}
                 </button>
+                <SheetsSchedulePanel password={password} disabled={isLoading} />
               </div>
             </article>
           </div>

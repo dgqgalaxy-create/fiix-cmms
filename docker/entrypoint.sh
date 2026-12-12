@@ -25,7 +25,8 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
       /app/backend/prisma/migrations/20261112000000_drop_telegram_settings/migration.sql \
       /app/backend/prisma/migrations/20261117000000_performance_team/migration.sql \
       /app/backend/prisma/migrations/20261119000000_import_timeout/migration.sql \
-      /app/backend/prisma/migrations/20261119010000_asset_work_order_categories/migration.sql; do
+      /app/backend/prisma/migrations/20261119010000_asset_work_order_categories/migration.sql \
+      /app/backend/prisma/migrations/20261212000000_sheets_import_schedule/migration.sql; do
       if [ -f "${_mig}" ]; then
         # psql tarda milisegundos; Prisma CLI, varios segundos por archivo. Si psql no
         # puede (p. ej. sin acceso), se usa Prisma como antes.

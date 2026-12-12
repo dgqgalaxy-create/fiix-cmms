@@ -9,6 +9,11 @@ export type WebPushPayload = {
   tag?: string;
   /** Patrón de vibración Android (ms). */
   vibrate?: number[];
+  /**
+   * Segundos que el servicio push guarda el aviso si el teléfono está apagado o sin red
+   * (120 por omisión: chats y avisos que pierden sentido rápido).
+   */
+  ttl?: number;
 };
 
 let vapidConfigured = false;
@@ -129,7 +134,7 @@ export async function sendWebPushToUser(
           },
           body,
           {
-            TTL: 120,
+            TTL: payload.ttl ?? 120,
             urgency: 'high',
           }
         );

@@ -13,7 +13,7 @@ import { missingRequiredField } from '../utils/fieldConfig';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { emitRefresh, emitWorkOrderUpdated } from '../utils/socket';
 import { parseEstimatedHours } from '../utils/laborEstimate';
-import { triggerNewWorkOrderNotification } from '../services/NotificationService';
+import { triggerNewWorkOrderNotification, triggerWorkOrderAssignedNotification } from '../services/NotificationService';
 import { computeWorkOrderSla, getSlaSettings } from '../services/SlaService';
 import type { SlaPolicy } from '../services/SlaService';
 import { formatWorkOrderFolio } from '../utils/folio';
@@ -786,10 +786,19 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
 
     emitWorkOrderUpdated(newWorkOrder.id);
     void evaluateApproval(newWorkOrder.id);
+    // Los asignados reciben «Te asignaron…» en lugar del aviso general de orden nueva.
+    const assignedIds: string[] = Array.isArray(assigned_technicians_ids)
+      ? assigned_technicians_ids.map(String).filter((uid: string) => uid !== req.user!.userId)
+      : [];
     try {
-      await triggerNewWorkOrderNotification(newWorkOrder);
+      await triggerNewWorkOrderNotification(newWorkOrder, assignedIds);
     } catch (notifyError) {
       console.error('Error enviando notificaciones de nueva orden:', notifyError);
+    }
+    try {
+      await triggerWorkOrderAssignedNotification(newWorkOrder, assignedIds, req.user.userId);
+    } catch (notifyError) {
+      console.error('Error enviando aviso de asignación:', notifyError);
     }
     
     res.status(201).json(newWorkOrder);
@@ -908,12 +917,15 @@ export const updateWorkOrder = async (req: AuthRequest, res: Response): Promise<
     if (scheduled_date !== undefined) updateData.scheduled_date = scheduled_date ? parseDateInput(scheduled_date) : null;
     if (due_date !== undefined) updateData.due_date = due_date ? parseDateInput(due_date) : null;
     
+    // Personas que esta edición agrega a la orden: reciben «Te asignaron la orden …».
+    let newlyAssignedIds: string[] = [];
     // Solo permitir que Administradores y Gestionadores reasignen masivamente
     if (userRole !== 'TECNICO' && assigned_technicians_ids !== undefined) {
       const previousIds = currentWorkOrder.assigned_technicians.map((tech) => tech.id);
       const nextIds: string[] = Array.isArray(assigned_technicians_ids) ? assigned_technicians_ids : [];
       const assignmentChanged =
         previousIds.length !== nextIds.length || previousIds.some((id) => !nextIds.includes(id));
+      newlyAssignedIds = nextIds.filter((tid) => !previousIds.includes(tid));
       updateData.assigned_technicians = { set: nextIds.map((tid: string) => ({ id: tid })) };
       if (assignmentChanged) {
         // Rastrea la atención desde la última asignación y cuenta los rebotes (ping-pong).
@@ -1113,6 +1125,20 @@ export const updateWorkOrder = async (req: AuthRequest, res: Response): Promise<
         title: currentWorkOrder.title,
       });
       void evaluateApproval(id);
+
+      const finalStatus = (status as string | undefined) || currentWorkOrder.status;
+      if (newlyAssignedIds.length > 0 && finalStatus !== 'FINALIZADO' && finalStatus !== 'ANULADO') {
+        void triggerWorkOrderAssignedNotification(
+          {
+            id,
+            folio: currentWorkOrder.folio,
+            title: (updateData.title as string | undefined) ?? currentWorkOrder.title,
+            priority: (updateData.priority as string | undefined) ?? currentWorkOrder.priority,
+          },
+          newlyAssignedIds,
+          userId
+        ).catch((notifyError) => console.error('Error enviando aviso de asignación:', notifyError));
+      }
 
       const actorName = userId
         ? (await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }))?.name

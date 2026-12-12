@@ -39,6 +39,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: cuando te asignan una orden te llega el aviso «Te asignaron la orden …» en la campana y en el celular, con la prioridad y quién te la asignó.",
+    "Nuevo: importación automática de Google Sheets. En Opciones de Desarrollador eliges la frecuencia (diario, cada N horas o días de la semana), la hora y las casillas; si falla, se avisa a los Administradores.",
     "Corrección: la actualización desde la app ya no falla en servidores lentos. La versión nueva arranca más rápido y el sistema espera hasta 5 minutos a que responda antes de volver a la anterior.",
     "Nuevo: botón «Buscar actualizaciones» en Info y Manual. Si hay versión nueva, el Administrador la instala desde ahí y el aviso vuelve a aparecer aunque lo hayas cerrado.",
     "Nuevo: la app completa en inglés — pantallas, Manual, Glosario, mensajes del servidor, fechas, PDF y Excel.",

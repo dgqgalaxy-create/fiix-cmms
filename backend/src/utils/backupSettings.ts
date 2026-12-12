@@ -78,20 +78,33 @@ export class BackupSettingsError extends Error {}
  * Valida y normaliza lo que manda la pantalla. Lanza BackupSettingsError con un mensaje para el usuario.
  * No revisa el disco (eso lo hace checkDestination); solo forma y rangos.
  */
-export function normalizeBackupSettings(input: any, base: BackupSettings): BackupSettings {
-  const s = input && typeof input === 'object' ? input : {};
-  const sch = s.schedule && typeof s.schedule === 'object' ? s.schedule : {};
-
-  const mode: BackupScheduleMode = ['daily', 'hours', 'weekly'].includes(sch.mode) ? sch.mode : base.schedule.mode;
-  const time = typeof sch.time === 'string' ? sch.time.trim() : base.schedule.time;
+/**
+ * Valida la frecuencia (diario / cada N horas / días de la semana). La usan los respaldos y la
+ * importación programada de Google Sheets. Lanza BackupSettingsError con un mensaje para el usuario.
+ */
+export function normalizeSchedule(input: any, base: BackupSchedule): BackupSchedule {
+  const sch = input && typeof input === 'object' ? input : {};
+  const mode: BackupScheduleMode = ['daily', 'hours', 'weekly'].includes(sch.mode) ? sch.mode : base.mode;
+  const time = typeof sch.time === 'string' ? sch.time.trim() : base.time;
   if (!TIME_RE.test(time)) throw new BackupSettingsError('La hora debe tener el formato HH:MM (24 h).');
-  const everyHours = sch.every_hours === undefined ? base.schedule.every_hours : Number(sch.every_hours);
+  const everyHours = sch.every_hours === undefined ? base.every_hours : Number(sch.every_hours);
   if (mode === 'hours' && !ALLOWED_EVERY_HOURS.includes(everyHours)) {
     throw new BackupSettingsError(`«Cada N horas» admite: ${ALLOWED_EVERY_HOURS.join(', ')}.`);
   }
-  const weekdaysRaw: unknown[] = Array.isArray(sch.weekdays) ? sch.weekdays : base.schedule.weekdays;
+  const weekdaysRaw: unknown[] = Array.isArray(sch.weekdays) ? sch.weekdays : base.weekdays;
   const weekdays = [...new Set(weekdaysRaw.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
   if (mode === 'weekly' && weekdays.length === 0) throw new BackupSettingsError('Elige al menos un día de la semana.');
+  return {
+    mode,
+    time,
+    every_hours: ALLOWED_EVERY_HOURS.includes(everyHours) ? everyHours : base.every_hours,
+    weekdays: weekdays.length ? weekdays : [0],
+  };
+}
+
+export function normalizeBackupSettings(input: any, base: BackupSettings): BackupSettings {
+  const s = input && typeof input === 'object' ? input : {};
+  const schedule = normalizeSchedule(s.schedule, base.schedule);
 
   const dest = (raw: any, fallback: BackupDestination, allowNullDir: boolean): BackupDestination => {
     const r = raw && typeof raw === 'object' ? raw : {};
@@ -124,7 +137,7 @@ export function normalizeBackupSettings(input: any, base: BackupSettings): Backu
   }
 
   return {
-    schedule: { mode, time, every_hours: everyHours, weekdays: weekdays.length ? weekdays : [0] },
+    schedule,
     primary,
     mirror,
     updated_at: base.updated_at,

@@ -1,4 +1,5 @@
 import api from './axios';
+import { uiLanguage } from '../i18n/locale';
 
 export type BackupScheduleMode = 'daily' | 'hours' | 'weekly';
 
@@ -95,17 +96,24 @@ export const testBackupDestination = async (dir: string, devPassword: string): P
 };
 
 const DAY_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** Igual que describeSchedule del servidor, para la vista previa mientras se edita. */
+/** Igual que describeSchedule del servidor, para la vista previa mientras se edita (en el idioma de la app). */
 export function describeSchedule(schedule: BackupSchedule): string {
-  if (schedule.mode === 'hours') return `cada ${schedule.every_hours} h (desde las ${schedule.time})`;
-  if (schedule.mode === 'weekly') {
-    const names = [...schedule.weekdays].sort().map((d) => DAY_NAMES[d]);
-    if (!names.length) return 'ningún día elegido';
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
-    return `${list} a las ${schedule.time}`;
+  const en = uiLanguage() === 'en';
+  if (schedule.mode === 'hours') {
+    return en
+      ? `every ${schedule.every_hours} h (from ${schedule.time})`
+      : `cada ${schedule.every_hours} h (desde las ${schedule.time})`;
   }
-  return `diario a las ${schedule.time}`;
+  if (schedule.mode === 'weekly') {
+    const names = [...schedule.weekdays].sort().map((d) => (en ? DAY_NAMES_EN : DAY_NAMES)[d]);
+    if (!names.length) return en ? 'no day chosen' : 'ningún día elegido';
+    const and = en ? 'and' : 'y';
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}` : names[0];
+    return en ? `${list} at ${schedule.time}` : `${list} a las ${schedule.time}`;
+  }
+  return en ? `daily at ${schedule.time}` : `diario a las ${schedule.time}`;
 }
 
 /** Cuántos respaldos se acumulan (para estimar el espacio que ocupan). */

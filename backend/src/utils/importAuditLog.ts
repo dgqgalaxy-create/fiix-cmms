@@ -19,6 +19,8 @@ export async function logImportAudit(opts: {
   useGoogleDrive?: boolean;
   sheets?: Array<{ sheetTitle: string; rows: number }>;
   scopeHint?: string;
+  /** Importación programada (sin usuario): se indica en el resumen de la bitácora. */
+  scheduled?: boolean;
 }): Promise<void> {
   const userId = opts.userId || null;
   let userName: string | null = null;
@@ -36,7 +38,11 @@ export async function logImportAudit(opts: {
 
   if (opts.errorMessage) {
     const prefix =
-      opts.source === 'sheets' ? 'Import Sheets fallido' : 'Import CSV fallido';
+      opts.source === 'sheets'
+        ? opts.scheduled
+          ? 'Import Sheets programado fallido'
+          : 'Import Sheets fallido'
+        : 'Import CSV fallido';
     const summary = `${prefix}: ${opts.errorMessage}`.slice(0, 500);
     await writeAuditLog({
       userId,
@@ -49,6 +55,7 @@ export async function logImportAudit(opts: {
         error: opts.errorMessage,
         useGoogleDrive: Boolean(opts.useGoogleDrive),
         scopeHint: opts.scopeHint || null,
+        scheduled: Boolean(opts.scheduled),
         detail: summary,
       },
     });
@@ -58,7 +65,11 @@ export async function logImportAudit(opts: {
   if (!opts.results) return;
 
   const prefix =
-    opts.source === 'sheets' ? 'Google Sheets importados' : 'CSV importados';
+    opts.source === 'sheets'
+      ? opts.scheduled
+        ? 'Google Sheets importados (programado)'
+        : 'Google Sheets importados'
+      : 'CSV importados';
   const detail = formatImportResultsMessage(opts.results, prefix);
   const short = detail.length > 480 ? `${detail.slice(0, 477)}…` : detail;
 
@@ -73,6 +84,7 @@ export async function logImportAudit(opts: {
       useGoogleDrive: Boolean(opts.useGoogleDrive),
       scopeHint: opts.scopeHint || null,
       sheets: opts.sheets || null,
+      scheduled: Boolean(opts.scheduled),
       results: opts.results,
       detail,
     },

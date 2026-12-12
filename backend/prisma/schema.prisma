@@ -785,6 +785,8 @@ model SystemSettings {
   technician_mobile_ui        Boolean  @default(true)
   /// Tope de tiempo del trabajo de importación (minutos).
   import_timeout_min          Int      @default(45)
+  /// Importación programada de Google Sheets: frecuencia, opciones y último resultado (JSON).
+  sheets_import_schedule      Json?
   checklist_column_count      Int      @default(5)
   /// Líneas visibles en "Líneas y Costos" (global; editable solo por Admin).
   line_costs_visible_zones    Json?

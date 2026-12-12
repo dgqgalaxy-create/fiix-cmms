@@ -24,11 +24,7 @@ import { importInventoryTransactionsFile } from '../utils/inventoryCsvImport';
 import { buildAnnualFileData } from '../utils/annualFile';
 import { buildDataQualityReport, fixStockToLedger, fixItemPrice } from '../utils/dataQuality';
 import { logImportAudit } from '../utils/importAuditLog';
-import {
-  fetchAllImportTabs,
-  recordsToCsv,
-  GoogleSheetsError,
-} from '../utils/googleSheetsClient';
+import { GoogleSheetsError } from '../utils/googleSheetsClient';
 import {
   getDriveApiKey,
   getDriveItemsFolderId,
@@ -36,15 +32,13 @@ import {
   getDriveVendorsFolderId,
   setDriveDbSettings,
 } from '../utils/googleDriveImport';
-import { getImportProgress, setImportProgress, resetImportProgress, markImportCancelling } from '../utils/importProgress';
+import { getImportProgress, resetImportProgress, markImportCancelling } from '../utils/importProgress';
 import {
   resolveImportTimeoutMs,
   startImportGuard,
   endImportGuard,
   requestImportCancel,
   isImportCancelled,
-  throwIfCancelled,
-  ImportCancelledError,
 } from '../utils/importCancel';
 import {
   enterMaintenance,
@@ -54,6 +48,16 @@ import {
   isImportJobActive,
 } from '../utils/maintenance';
 import { guardUuidParams } from '../middlewares/uuidParams';
+import { runSheetsImportJob } from '../utils/sheetsImportJob';
+import {
+  getSheetsImportSchedule,
+  saveSheetsImportSchedule,
+  normalizeSheetsImportSchedule,
+  scheduleSheetsImport,
+  nextSheetsImportRun,
+  clashesWithBackup,
+  type SheetsImportSchedule,
+} from '../utils/sheetsImportSchedule';
 const router = express.Router();
 guardUuidParams(router);
 
@@ -952,105 +956,6 @@ router.get('/data-quality', verifyDevPassword, async (_req: Request, res: Respon
   }
 });
 
-/** Importa las 7 pestañas mapeadas desde Google Sheets (mismo motor que CSV). */
-/**
- * Ejecuta la importación de Google Sheets (+ Drive) en SEGUNDO PLANO.
- * El POST responde de inmediato y el cliente sondea GET /import-progress,
- * para no chocar con el timeout de 100 s de Cloudflare (524) en importaciones largas.
- */
-async function runSheetsImportJob(opts: {
-  userId: string | null;
-  useGoogleDrive: boolean;
-  skipAssets: boolean;
-  signal: AbortSignal;
-}): Promise<void> {
-  const tempPaths: string[] = [];
-  try {
-    resetImportProgress();
-    setImportProgress('sheets', 5, 'Leyendo pestañas de Google Sheets…');
-    throwIfCancelled(opts.signal);
-    fs.mkdirSync(importTmpDir, { recursive: true });
-    const tabs = await fetchAllImportTabs();
-    throwIfCancelled(opts.signal);
-    const nonEmpty = tabs.filter((t) => t.records.length > 0);
-    if (nonEmpty.length === 0) {
-      setImportProgress('error', 0, 'Hojas vacías o sin filas', { active: false, finishedAt: new Date().toISOString() });
-      await logImportAudit({
-        source: 'sheets',
-        userId: opts.userId,
-        errorMessage: 'Hojas vacías o sin filas',
-        useGoogleDrive: opts.useGoogleDrive,
-      });
-      return;
-    }
-    setImportProgress('sheets', 15, `Sheets leídos (${nonEmpty.length} pestañas). Preparando import…`);
-    const files = nonEmpty.map((tab) => {
-      const csv = recordsToCsv(tab.records);
-      const originalname = `Items - ${tab.filenameToken}.csv`;
-      const tempPath = path.join(
-        importTmpDir,
-        `sheets-${Date.now()}-${Math.round(Math.random() * 1e9)}-${tab.filenameToken.replace(/\s+/g, '_')}.csv`
-      );
-      fs.writeFileSync(tempPath, csv, 'utf8');
-      tempPaths.push(tempPath);
-      return { originalname, path: tempPath };
-    });
-
-    const results = await processCsvImportFiles(files, {
-      includeLocalPhotoFolders: true,
-      useGoogleDrive: opts.useGoogleDrive,
-      skipAssets: opts.skipAssets,
-      signal: opts.signal,
-    });
-
-    const sheetsMeta = tabs.map((t) => ({
-      sheetTitle: t.sheetTitle,
-      rows: t.records.length,
-    }));
-    await logImportAudit({
-      source: 'sheets',
-      userId: opts.userId,
-      results,
-      useGoogleDrive: opts.useGoogleDrive,
-      sheets: sheetsMeta,
-    });
-
-    setImportProgress('done', 100, 'Importación terminada', {
-      active: false,
-      result: results,
-      finishedAt: new Date().toISOString(),
-    });
-  } catch (error: any) {
-    const cancelled = isImportCancelled(error);
-    const msg = String(error?.message || error);
-    setImportProgress('error', 0, msg || 'Error en importación', {
-      active: false,
-      finishedAt: new Date().toISOString(),
-    });
-    await logImportAudit({
-      source: 'sheets',
-      userId: opts.userId,
-      errorMessage: msg,
-      useGoogleDrive: opts.useGoogleDrive,
-    });
-    if (cancelled) {
-      console.log(`[Import] Sheets detenida (${(error as ImportCancelledError).reason}): ${msg}`);
-    } else {
-      console.error('Sheets import error:', error);
-    }
-  } finally {
-    await endImportJob();
-    endImportGuard();
-    for (const p of tempPaths) {
-      try {
-        fs.unlinkSync(p);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
-}
-
 router.post('/import-sheets', verifyDevPassword, async (req: Request, res: Response): Promise<void> => {
   if (!(await tryStartImportJob('Importación de datos en curso. Modo solo lectura.'))) {
     res.status(409).json({ message: 'Ya hay una importación en curso. Espera a que termine e inténtalo de nuevo.' });
@@ -1069,6 +974,57 @@ router.post('/import-sheets', verifyDevPassword, async (req: Request, res: Respo
   const signal = startImportGuard(await resolveImportTimeoutMs());
   void runSheetsImportJob({ userId: authReq.user?.userId ?? null, useGoogleDrive, skipAssets, signal });
   res.json({ started: true, message: 'Importación iniciada en segundo plano.' });
+});
+
+/** Lo que muestra la pantalla de la importación programada. */
+function sheetsSchedulePayload(cfg: SheetsImportSchedule) {
+  const backupSchedule = getBackupSettings().schedule;
+  const next = nextSheetsImportRun(cfg);
+  return {
+    settings: cfg,
+    label: describeSchedule(cfg.schedule),
+    next_run: next ? next.toISOString() : null,
+    timezone: CHECKLIST_TZ,
+    allowed_every_hours: ALLOWED_EVERY_HOURS,
+    drive_configured: Boolean(getDriveApiKey()),
+    backup_label: describeSchedule(backupSchedule),
+    backup_schedule: backupSchedule,
+    backup_clash: cfg.enabled && clashesWithBackup(cfg.schedule, backupSchedule),
+  };
+}
+
+/** Importación programada de Google Sheets: configuración actual, próxima corrida y la última. */
+router.get('/sheets-schedule', verifyDevPassword, async (_req: Request, res: Response): Promise<void> => {
+  try {
+    res.json(sheetsSchedulePayload(await getSheetsImportSchedule()));
+  } catch (error: any) {
+    console.error('Error reading sheets schedule:', error);
+    res.status(500).json({ message: error?.message || 'No se pudo leer la importación programada.' });
+  }
+});
+
+router.put('/sheets-schedule', verifyDevPassword, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const current = await getSheetsImportSchedule();
+    const next = normalizeSheetsImportSchedule(req.body?.settings ?? req.body, current);
+    next.updated_at = new Date().toISOString();
+    next.updated_by = (req as AuthRequest).user?.userId ?? null;
+    await saveSheetsImportSchedule(next);
+    const scheduled = await scheduleSheetsImport(next);
+    res.json({
+      ...sheetsSchedulePayload(next),
+      message: scheduled.enabled
+        ? `Importación automática guardada: ${scheduled.label}.`
+        : 'Importación automática desactivada.',
+    });
+  } catch (error: any) {
+    if (error instanceof BackupSettingsError) {
+      res.status(400).json({ message: error.message });
+      return;
+    }
+    console.error('Error saving sheets schedule:', error);
+    res.status(500).json({ message: error?.message || 'No se pudo guardar la importación programada.' });
+  }
 });
 
 /** Progreso de import CSV/Sheets/Drive (poll mientras corre el POST). */

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.141.2, 12 de diciembre de 2026: Corrección: la actualización desde la app ya no falla en equipos lentos [Alcance y despliegue](releases/v1.141.2.md). **Canal estable.**
+v1.142.0, 12 de diciembre de 2026: Aviso «Te asignaron la orden» e importación automática de Google Sheets [Alcance y despliegue](releases/v1.142.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

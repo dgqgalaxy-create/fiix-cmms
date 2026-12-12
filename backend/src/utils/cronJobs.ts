@@ -5,6 +5,7 @@ import { evaluateOpenWorkOrders, silentBackfillSlaEvents } from '../services/Sla
 import { emitRefresh } from './socket';
 import { scheduleAutomaticBackup, scheduledRestoreCheck, checkBackupFreshness } from './backupMonitor';
 import { runDbSelfCheck } from './dbHealthCheck';
+import { scheduleSheetsImport } from './sheetsImportSchedule';
 import { CHECKLIST_TZ } from './checklistReminder';
 import { runChecklistNonComplianceClose } from './checklistNonCompliance';
 import { runNotesReminders } from './notesReminders';
@@ -37,6 +38,10 @@ export const initCronJobs = () => {
   // Opciones de Desarrollador → Respaldo del servidor (por omisión diario 2:15, 7 días) y copia
   // de seguridad en otro disco si está activada. Avisa si falla.
   scheduleAutomaticBackup();
+  // Importación programada de Google Sheets (si está activada en Opciones de Desarrollador).
+  void scheduleSheetsImport().catch((error) =>
+    console.error('[Sheets] No se pudo programar la importación automática:', error)
+  );
 
   // Bitácora de inicios de sesión (180 días) y errores viejos (4:20 AM).
   cron.schedule('20 4 * * *', async () => {

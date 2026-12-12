@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.141.2 - 9 de Diciembre, 2026)*
+*(Versión 1.142.0 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -110,8 +110,10 @@ Pantalla de resumen operativo (antes mezclada con el listado de órdenes). Es la
 ### Notificaciones (campana)
 Al seleccionar una notificación de nueva solicitud, el sistema abre directamente el detalle de esa orden en **Órdenes de Trabajo**.
 
+- **«Te asignaron la orden …»:** cuando un Administrador o Gestionador te asigna una orden (al crearla o al editar los técnicos), te llega este aviso **solo a ti**, con el título, la prioridad y quién te la asignó. Si ya tienes activadas las notificaciones del dispositivo, llega también al celular aunque la app esté cerrada (y si el teléfono estaba apagado o sin señal, llega al reconectarse durante las siguientes 24 h). Si te asignas tú mismo (aceptar o unirte), no hay aviso. Quien recibe «Te asignaron…» no recibe además el aviso general de orden nueva.
+
 ### Notificaciones del dispositivo (Web Push / PWA)
-Avisos del sistema operativo aunque la pestaña esté en segundo plano (nuevas OT y recordatorios/escalamientos SLA). **No sustituyen** la campana ni Telegram: son un canal extra.
+Avisos del sistema operativo aunque la pestaña esté en segundo plano (nuevas OT, órdenes que te asignan y recordatorios/escalamientos SLA). **No sustituyen** la campana ni Telegram: son un canal extra.
 
 - **Cómo activar:** campana (interruptor abajo) o **Configuración → Apariencia → Notificaciones del dispositivo**. El navegador pedirá permiso; hay que **aceptar**.
 - **Requisitos:** sitio en **HTTPS** (o localhost). En **iPhone/iPad**: instala la app en Inicio (Compartir → Añadir a pantalla de inicio) e iOS **16.4+**; en Safari sin instalar no hay push.
@@ -268,6 +270,7 @@ Panel de indicadores de mantenimiento:
 - **Usuarios de inventario:** Si un movimiento de inventario referencia un correo que no está en el archivo de Usuarios, ese usuario se crea automáticamente como **inactivo** (rol Técnico) para no perder el historial de consumos. Luego puedes activarlo o completarlo desde el Directorio.
 - **Tiempos de reparación:** Los valores de tiempo con coma de miles (por ejemplo `2,140.22` minutos) se interpretan correctamente, de modo que el MTTR y demás métricas de tiempo no se distorsionan.
 - **Importar ahora desde Google Sheets (Fase 1, modo temporal):** En la misma pantalla hay un botón que lee las **7 pestañas** ya mapeadas (Categories, Location, Vendors, Items, Users, Inventory y Formulario Solicitudes) desde dos spreadsheets de Google y usa el **mismo motor** que los CSV (mismos conteos y orden). No sustituye el import CSV+zip; lo complementa. Con la casilla **Fotos desde Google Drive** activada (y `GOOGLE_DRIVE_*` en el servidor), también descarga las carpetas públicas de fotos; si no, usa zip o `data/` como antes.
+- **Importación automática de Google Sheets:** debajo del botón, el recuadro **Importación automática** importa los Sheets solo, sin entrar cada día. Actívalo, elige la frecuencia (**Diario**, **Cada N horas** o **Días de la semana**) y la hora (hora de planta), y marca las opciones: **Fotos desde Google Drive**, **Dejar activos intactos** y, si quieres, **Avisarme también cuando termine bien**. Pulsa **Guardar importación automática**. Debajo verás la **próxima importación** y el resultado de la **última** (terminó bien, falló o no corrió porque ya había otra importación). Si falla, los Administradores reciben aviso en la campana y en el celular. Mientras importa, la app queda en solo lectura y el respaldo automático de esa hora no corre: elige una hora de poco uso y lejos del respaldo (la pantalla avisa si quedan a menos de 45 minutos). La bitácora de importaciones la marca como «programado».
   - **Acceso (temporal, sin Google Cloud):** Pon **ambos** spreadsheets en **Compartir → Cualquier persona con el enlace → Lector**. El servidor descarga cada pestaña como CSV público (`/export?format=csv&gid=…`). No hace falta cuenta de servicio ni JSON en `.env`.
   - **IDs opcionales:** `GOOGLE_SHEETS_INVENTORY_ID` y `GOOGLE_SHEETS_ORDERS_ID` en `backend/.env` (hay valores por defecto GTZ).
   - **Seguridad:** Mientras estén públicos, cualquiera con el link puede ver inventario, usuarios y OT. Cuando dejes de usar este modo, vuelve a restringir el acceso (solo personas concretas).
@@ -404,6 +407,18 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.142.0 — 12 de diciembre de 2026
+
+### Aviso «Te asignaron la orden»
+
+Cuando te asignan una orden te llega un aviso personal (campana y celular) con el título, la prioridad y quién te
+la asignó. Ver **Notificaciones (campana)**.
+
+### Importación automática de Google Sheets
+
+En **Opciones de Desarrollador → Importar ahora desde Google Sheets → Importación automática** eliges cada cuándo y a qué
+hora se importa sola, con las mismas casillas del botón manual. Ver la sección de importación de Google Sheets.
 
 ## Novedades v1.141.2 — 12 de diciembre de 2026
 
