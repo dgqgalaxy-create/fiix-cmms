@@ -39,6 +39,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: la actualización desde la app ya no falla en servidores lentos. La versión nueva arranca más rápido y el sistema espera hasta 5 minutos a que responda antes de volver a la anterior.",
     "Nuevo: botón «Buscar actualizaciones» en Info y Manual. Si hay versión nueva, el Administrador la instala desde ahí y el aviso vuelve a aparecer aunque lo hayas cerrado.",
     "Nuevo: la app completa en inglés — pantallas, Manual, Glosario, mensajes del servidor, fechas, PDF y Excel.",
     "Nuevo: cada persona elige su idioma con el botón EN / ES del menú lateral; Configuración → Idioma queda como idioma del sistema.",

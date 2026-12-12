@@ -12,11 +12,15 @@
 #   SKIP_PREUPDATE_BACKUP=1  actualiza aunque el respaldo previo falle (no recomendado)
 #   AUTO_ROLLBACK=0          no volver solo a la versión anterior si la salud falla
 #   UPDATE_TO_SHA=<commit>   instala ese commit exacto en lugar del último de main
+#   HEALTH_TIMEOUT=<seg>     cuánto esperar a que la versión nueva responda (300 por omisión)
 # ============================================================
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${APP_DIR}"
+# Huella de este script: si la versión que se instala trae otro update.sh, se sigue con
+# ese (ver «Continuar con el update.sh nuevo» más abajo).
+SELF_SUM="$(sha256sum < "${APP_DIR}/update.sh" 2>/dev/null || true)"
 
 ok()   { echo "  [OK] $*"; }
 info() { echo "  --> $*"; }
@@ -86,6 +90,15 @@ if [ -n "${UPDATE_TO_SHA:-}" ]; then
     || die "No se pudo avanzar a ${UPDATE_TO_SHA} (¿cambios locales o historia divergente?)."
 elif ! git pull --ff-only origin main; then
   die "git pull falló. Verifica el estado local con 'git status' o resuelve posibles conflictos."
+fi
+
+# Continuar con el update.sh nuevo: bash sigue leyendo la copia que ya abrió, así que sin
+# esto las mejoras de este mismo script solo se aplicarían hasta la siguiente actualización.
+if [ -z "${MANVIK_UPDATE_REEXEC:-}" ] && [ -n "${SELF_SUM}" ] \
+  && [ "$(sha256sum < "${APP_DIR}/update.sh" 2>/dev/null || true)" != "${SELF_SUM}" ]; then
+  info "Esta versión trae un update.sh nuevo: se continúa con él."
+  export MANVIK_UPDATE_REEXEC=1 DEPLOY_BEFORE_SHA="${BEFORE_SHA}"
+  exec bash "${APP_DIR}/update.sh"
 fi
 
 AFTER_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo "actual")"
@@ -211,21 +224,51 @@ PORT="$(grep -E '^PORT=' "${APP_DIR}/.env" 2>/dev/null | tail -n1 | cut -d'=' -f
 PORT="${PORT:-3000}"
 HEALTH_URL="http://127.0.0.1:${PORT}/api/health"
 
-ATTEMPTS=30
+# Al arrancar, la app revisa el esquema de la base; en equipos lentos tarda más de un
+# minuto. Se espera hasta HEALTH_TIMEOUT s (5 min por omisión) y se corta antes si el
+# contenedor se detuvo o se está reiniciando en bucle.
+HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-300}"
+case "$HEALTH_TIMEOUT" in ''|*[!0-9]*) HEALTH_TIMEOUT=300 ;; esac
 SUCCESS=0
-for i in $(seq 1 $ATTEMPTS); do
-  STATUS="$(curl -s -o /dev/null -w "%{http_code}" "${HEALTH_URL}" 2>/dev/null || echo "000")"
+STATUS="000"
+START_TS="$(date +%s)"
+LAST_NOTE=0
+while :; do
+  STATUS="$(curl -s -o /dev/null -w "%{http_code}" "${HEALTH_URL}" 2>/dev/null)" || true
+  STATUS="${STATUS:-000}"
   if [ "$STATUS" = "200" ]; then
     SUCCESS=1
     break
+  fi
+  ELAPSED=$(( $(date +%s) - START_TS ))
+  [ "$ELAPSED" -ge "$HEALTH_TIMEOUT" ] && break
+  NEW_CID="$(${COMPOSE_CMD} ps -q app 2>/dev/null || true)"
+  if [ -n "$NEW_CID" ]; then
+    APP_STATE="$(${DOCKER_CMD} inspect -f '{{.State.Status}} {{.RestartCount}}' "$NEW_CID" 2>/dev/null || true)"
+    case "$APP_STATE" in
+      exited*|dead*)
+        warn "El contenedor de la app se detuvo (${APP_STATE})."
+        break ;;
+      restarting*)
+        warn "El contenedor de la app se está reiniciando en bucle (${APP_STATE})."
+        break ;;
+    esac
+    if [ "${APP_STATE##* }" -ge 3 ] 2>/dev/null; then
+      warn "El contenedor de la app se reinició ${APP_STATE##* } veces al arrancar."
+      break
+    fi
+  fi
+  if [ $(( ELAPSED - LAST_NOTE )) -ge 30 ]; then
+    info "Esperando a que la versión nueva arranque (${ELAPSED} s de ${HEALTH_TIMEOUT} s)..."
+    LAST_NOTE="$ELAPSED"
   fi
   sleep 2
 done
 
 if [ "$SUCCESS" -eq 1 ]; then
-  ok "Servicio activo y respondiendo correctamente en ${HEALTH_URL}"
+  ok "Servicio activo y respondiendo correctamente en ${HEALTH_URL} ($(( $(date +%s) - START_TS )) s)"
 else
-  warn "La API no respondió 200 tras 60 segundos (último código HTTP: ${STATUS})."
+  warn "La API no respondió 200 tras $(( $(date +%s) - START_TS )) segundos (último código HTTP: ${STATUS})."
   echo "$(date '+%Y-%m-%d %H:%M') | ${BEFORE_SHA} | ${AFTER_SHA} | ${PRE_BACKUP} | FALLÓ_SALUD" >> "$HISTORY"
   ${COMPOSE_CMD} logs app --tail 40 >&2 || true
   if [ "$HAS_PREVIOUS" -eq 1 ] && [ "${AUTO_ROLLBACK:-1}" != "0" ]; then

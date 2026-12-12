@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.141.1 - 9 de Diciembre, 2026)*
+*(Versión 1.141.2 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -404,6 +404,14 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.141.2 — 12 de diciembre de 2026
+
+### Actualizar desde la app en servidores lentos
+
+Si al actualizar aparecía «La vX no arrancó bien; el sistema regresó solo a la versión anterior» aunque la
+versión nueva estaba bien, era porque el servidor tardaba más de un minuto en arrancarla. Ahora arranca más
+rápido y el sistema espera hasta 5 minutos antes de darla por fallida. Tus datos nunca se tocaron.
 
 ## Novedades v1.141.1 — 12 de diciembre de 2026
 

@@ -3,6 +3,13 @@ set -e
 
 cd /app/backend
 
+# Arranque rápido: sin consultas de «hay versión nueva» de npm ni de Prisma (cada una
+# espera a la red) y con el binario local de Prisma en lugar de npx. En equipos lentos
+# el arranque completo pasaba de 60 s y update.sh lo tomaba como falla (v1.141.2).
+export CHECKPOINT_DISABLE=1 PRISMA_HIDE_UPDATE_MESSAGE=1 NPM_CONFIG_UPDATE_NOTIFIER=false
+PRISMA=/app/backend/node_modules/.bin/prisma
+[ -x "$PRISMA" ] || PRISMA="npx prisma"
+
 # Sincroniza el esquema de la base de datos (idempotente; equivale a install.sh).
 # Si vas a restaurar un backup en lugar de una BD vacía, define SKIP_DB_PUSH=1.
 if [ "${SKIP_DB_PUSH}" != "1" ]; then
@@ -20,7 +27,11 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
       /app/backend/prisma/migrations/20261119000000_import_timeout/migration.sql \
       /app/backend/prisma/migrations/20261119010000_asset_work_order_categories/migration.sql; do
       if [ -f "${_mig}" ]; then
-        npx prisma db execute --file "${_mig}"
+        # psql tarda milisegundos; Prisma CLI, varios segundos por archivo. Si psql no
+        # puede (p. ej. sin acceso), se usa Prisma como antes.
+        if ! PGOPTIONS='-c client_min_messages=warning' psql -q -X -v ON_ERROR_STOP=1 "$PGURL" -f "${_mig}" >/dev/null; then
+          $PRISMA db execute --file "${_mig}"
+        fi
       fi
     done
   }
@@ -28,12 +39,12 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
   do_push() {
     if [ "${ALLOW_DB_PUSH_DATA_LOSS}" = "1" ]; then
       echo "[manvik] Aplicando esquema (prisma db push --accept-data-loss por ALLOW_DB_PUSH_DATA_LOSS=1)..."
-      npx prisma db push --accept-data-loss
+      $PRISMA db push --accept-data-loss
     else
       echo "[manvik] Aplicando esquema (prisma db push, SIN pérdida de datos)..."
       # Sin --accept-data-loss: si el esquema requiere cambios destructivos, db push
       # falla y detenemos el arranque controladamente (no se pierden datos en silencio).
-      if ! npx prisma db push; then
+      if ! $PRISMA db push; then
         echo "[manvik] ERROR: el esquema pendiente requiere cambios destructivos." >&2
         echo "  Opciones: restaura un respaldo (SKIP_DB_PUSH=1), o si entiendes el riesgo," >&2
         echo "  reinicia con ALLOW_DB_PUSH_DATA_LOSS=1 para aplicar los cambios igualmente." >&2
@@ -56,9 +67,15 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
   fi
 
   # Aplica el seed de usuarios por defecto (admin@manvik.local / password123).
-  # Si el seed ya fue aplicado, los upsert no crean duplicados.
-  echo "[manvik] Aplicando seed de usuarios por defecto..."
-  npx prisma db seed || true
+  # El seed no hace nada si ya hay usuarios: se revisa antes con psql para no
+  # gastar varios segundos en arrancar Prisma.
+  USER_COUNT=$(psql -q -X "$PGURL" -tAc 'SELECT count(*) FROM "User"' 2>/dev/null || echo "")
+  if [ -n "$USER_COUNT" ] && [ "$USER_COUNT" != "0" ]; then
+    echo "[manvik] Seed omitido: la base ya tiene usuarios."
+  else
+    echo "[manvik] Aplicando seed de usuarios por defecto..."
+    $PRISMA db seed || true
+  fi
 fi
 
 echo "[manvik] Arrancando servidor en :${PORT:-3000}"
