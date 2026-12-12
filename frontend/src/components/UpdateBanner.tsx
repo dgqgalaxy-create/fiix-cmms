@@ -8,6 +8,7 @@ import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
 import { compareSemver } from '../utils/semver';
 import { forceClientUpdate } from '../utils/forceClientUpdate';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
+import { OPEN_SYSTEM_UPDATE_EVENT, VERSION_CHECKED_EVENT } from './system/UpdateCheckPanel';
 
 const SystemUpdateModal = lazy(() => import('./SystemUpdateModal'));
 
@@ -155,6 +156,30 @@ export function UpdateBanner() {
     const id = window.setInterval(() => void checkVersions(), updatingNow ? 15_000 : 5 * 60 * 1000);
     return () => window.clearInterval(id);
   }, [checkVersions, updatingNow]);
+
+  // «Buscar actualizaciones» (Info y Manual): el aviso vuelve a mostrarse aunque se haya cerrado,
+  // y el Administrador puede abrir desde ahí la ventana de actualización.
+  useEffect(() => {
+    const showAgain = () => {
+      try {
+        sessionStorage.removeItem(DISMISS_GH_KEY);
+      } catch {
+        /* ignore */
+      }
+      setGhDismissed(false);
+      void checkVersions();
+    };
+    const openUpdate = () => {
+      showAgain();
+      if (isAdmin) setUpdateOpen(true);
+    };
+    window.addEventListener(VERSION_CHECKED_EVENT, showAgain);
+    window.addEventListener(OPEN_SYSTEM_UPDATE_EVENT, openUpdate);
+    return () => {
+      window.removeEventListener(VERSION_CHECKED_EVENT, showAgain);
+      window.removeEventListener(OPEN_SYSTEM_UPDATE_EVENT, openUpdate);
+    };
+  }, [checkVersions, isAdmin]);
 
   // El Administrador autorizó (o canceló) una actualización: avisar a todos de inmediato.
   useSocketRefresh('system_update', checkVersions, true, 200);

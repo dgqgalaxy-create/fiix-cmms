@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.141.0 - 9 de Diciembre, 2026)*
+*(Versión 1.141.1 - 9 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -42,7 +42,7 @@ En celular, el temario del manual aparece como una barra horizontal deslizable. 
 - **Historial del activo de un vistazo:** Al abrir un activo (o escanear su QR) la pestaña **De un vistazo** muestra últimas OTs, fallas RCA frecuentes, PMs próximos/vencidos, stock crítico de repuestos del plan y costo acumulado (valor del activo + refacciones). Pasa el puntero sobre las etiquetas (icono ?) para ver la definición de RCA, PM y stock crítico.
 - **Búsqueda global (Ctrl/Cmd+K):** Desde cualquier pantalla abre el buscador único para activos, repuestos, ubicaciones, folios FOL (p. ej. `FOL-0001`) y **zona** (p. ej. `L1`). Si la consulta coincide con una zona, aparece el atajo **Órdenes en zona…** que abre Órdenes ya filtradas. Al elegir un **repuesto**, abre su ficha en Inventario. En celular usa el icono de lupa en la barra superior.
 - **Impresión masiva de QR:** En **Activos**, Inventario → **Repuestos** o Inventario → **Ubicaciones**, usa **QR masivo**, selecciona registros (incluidos todos los filtrados) e imprime una hoja con las etiquetas.
-- **Aviso de actualización:** Si en GitHub hay una versión más nueva que la del servidor, aviso ámbar «Hay una versión nueva: vX»; el Administrador la instala desde ahí («Ver novedades y actualizar», ver Novedades v1.140.0). Si el servidor ya se actualizó pero la pestaña sigue con cache vieja, se detecta y **recarga** (o banner azul «Recargar ahora»). Ese botón desregistra el service worker y limpia la caché de la app para tomar el build nuevo.
+- **Aviso de actualización:** Si en GitHub hay una versión más nueva que la del servidor, aviso ámbar «Hay una versión nueva: vX»; el Administrador la instala desde ahí («Ver novedades y actualizar», ver Novedades v1.140.0). Si cerraste el aviso, búscala en **Info y Manual → «Buscar actualizaciones»**. Si el servidor ya se actualizó pero la pestaña sigue con cache vieja, se detecta y **recarga** (o banner azul «Recargar ahora»). Ese botón desregistra el service worker y limpia la caché de la app para tomar el build nuevo.
 - **Si la versión no sube tras recargar:** prueba en este orden — (1) **Ctrl+Shift+R** (recarga forzada); (2) en Chrome/Edge → DevTools (F12) → Application → Storage → **Clear site data**; (3) Application → Service Workers → **Unregister**, luego recarga. En la app, Admin puede usar Opciones de Desarrollador → **Limpiar caché PWA** (cuando tras `./update.sh` o un aviso de actualización la PWA sigue en la versión vieja, con pantallas rotas o sin los botones nuevos).
 - **Borrador de compra desde Stock Crítico:** En Inventario, la franja **Stock crítico** (debajo del encabezado) muestra cuántos ítems están bajo mínimo. Un toque filtra la lista; **sin proveedor** aísla los que faltan de proveedor; con permiso de compras, **Generar borrador OC** crea Órdenes de Compra en estado Borrador (una por proveedor, cantidad = lo faltante para llegar al mínimo). Revisa y avanza el flujo en **Órdenes de Compra**.
 - **Recepción parcial:** En una OC **Enviada**, **Recibir…** pide la cantidad real por línea (puede ser menos, igual o más que lo pedido). Solo lo recibido entra al inventario como movimiento de entrada con **fecha = momento en que confirmas la recepción** (aunque el material llegue antes de la fecha pactada). Motivo `Recepción de Orden de Compra PO-…`. La OC se cierra como Recibida con histórico pedido vs recibido y dos totales (pedido / recibido). En **Inventario → Movimientos** busca `PO-` o `Recepción` si el listado está mezclado con fechas del CSV histórico.
@@ -404,6 +404,14 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.141.1 — 12 de diciembre de 2026
+
+### Buscar actualizaciones
+
+En el menú lateral, **Info y Manual** → **Actualizaciones** → **«Buscar actualizaciones»**. Consulta en ese
+momento si hay una versión nueva. Si la hay, el Administrador pulsa **«Ver novedades y actualizar»** (la misma
+ventana del aviso ámbar). Útil si cerraste el aviso con la «X».
 
 ## Novedades v1.141.0 — 12 de diciembre de 2026
 

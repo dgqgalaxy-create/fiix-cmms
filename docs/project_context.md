@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.141.0, 12 de diciembre de 2026: interfaz en inglés completa (pantallas, mensajes del servidor, fechas, PDF y Excel) e idioma propio por usuario. [Alcance y despliegue](releases/v1.141.0.md). **Canal estable.**
+v1.141.1, 12 de diciembre de 2026: botón «Buscar actualizaciones» en Info y Manual. [Alcance y despliegue](releases/v1.141.1.md). **Canal estable.**
 
 ## Versión estable vigente
 

@@ -1,6 +1,12 @@
 /** Diccionario inglés (parte 22): textos añadidos a mano en la revisión de idioma de v1.141.0. */
 export const enApp22: Record<string, string> = {
   'Idioma del sistema': 'System language',
+  "Actualizaciones": "Updates",
+  "Buscar actualizaciones": "Check for updates",
+  "Tienes la versión más reciente.": "You have the latest version.",
+  "No se pudo consultar el servidor. Inténtalo de nuevo.": "Could not reach the server. Try again.",
+  "El administrador la instalará pronto.": "The administrator will install it soon.",
+  "sin detalle": "no details",
   "Sin selección: todas las zonas. Histórico: desde la primera OT de las zonas incluidas.": "No selection: all zones. History: from the first WO of the included zones.",
   "= horas que faltan de sus OT abiertas que tienen estimación, contra sus horas de turno del periodo (más de 100 % = no le alcanza el turno). Las OT sin estimar no suman: estímalas en el detalle de la OT o en el plan preventivo. La carga relativa compara las OT abiertas de cada persona contra el promedio del equipo (100 % = promedio). Las horas de turno salen del calendario de Horarios (patrones mixto y 4x4, excepciones y turnos importados). Haz clic en el nombre para abrir su ficha de desempeño.": "= hours left on their open WOs that have an estimate, against their shift hours for the period (over 100 % = the shift is not enough). WOs without an estimate do not add up: estimate them in the WO details or in the preventive plan. The relative load compares each person's open WOs against the team average (100 % = average). Shift hours come from the Schedules calendar (mixed and 4x4 patterns, exceptions and imported shifts). Click the name to open their performance profile.",
   "Editar texto de la nota": "Edit note text",

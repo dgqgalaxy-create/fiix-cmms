@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.141.1 (12 de diciembre de 2026) — Estable
+
+- Nuevo: botón **«Buscar actualizaciones»** en **Info y Manual**; si hay versión nueva, el Administrador la instala desde ahí y el aviso vuelve a mostrarse aunque se haya cerrado.
+
+[Detalle de la versión](releases/v1.141.1.md).
+
 ### Novedades en v1.141.0 (12 de diciembre de 2026) — Estable
 
 - Nuevo: **la app completa en inglés** — pantallas, Manual, Glosario, mensajes del servidor, fechas, PDF y Excel.

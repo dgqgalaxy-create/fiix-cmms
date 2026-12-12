@@ -183,9 +183,17 @@ export async function getVersionPayload(force = false): Promise<VersionPayload> 
   return payload;
 }
 
-export const getVersionStatus = async (_req: Request, res: Response): Promise<void> => {
+/** «Buscar actualizaciones» consulta GitHub al momento, como mucho una vez cada 30 s (ruta pública). */
+const FORCE_MIN_MS = 30 * 1000;
+let lastForcedAt = 0;
+
+export const getVersionStatus = async (req: Request, res: Response): Promise<void> => {
   try {
-    const payload = await getVersionPayload();
+    const wantsRefresh = req.query.refresh === '1';
+    const now = Date.now();
+    const force = wantsRefresh && now - lastForcedAt >= FORCE_MIN_MS;
+    if (force) lastForcedAt = now;
+    const payload = await getVersionPayload(force);
     // «updating» no se guarda en caché: cambia en cuanto el administrador pide actualizar.
     res.json({ ...payload, updating: publicUpdatingInfo() });
   } catch (error) {

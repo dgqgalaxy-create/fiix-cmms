@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 import { APP_VERSION } from '../version';
 import { uiLanguage } from '../i18n/locale';
+import { OPEN_SYSTEM_UPDATE_EVENT, UpdateCheckPanel } from './system/UpdateCheckPanel';
 
 interface VersionModalProps {
   isOpen: boolean;
@@ -38,6 +39,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: botón «Buscar actualizaciones» en Info y Manual. Si hay versión nueva, el Administrador la instala desde ahí y el aviso vuelve a aparecer aunque lo hayas cerrado.",
     "Nuevo: la app completa en inglés — pantallas, Manual, Glosario, mensajes del servidor, fechas, PDF y Excel.",
     "Nuevo: cada persona elige su idioma con el botón EN / ES del menú lateral; Configuración → Idioma queda como idioma del sistema.",
     "Corrección: la traducción al inglés ya no se apaga sola tras unos minutos de uso.",
@@ -702,6 +704,13 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
         {/* Body */}
         <div className="p-6 space-y-6 overflow-y-auto">
           
+          <UpdateCheckPanel
+            onOpenUpdate={() => {
+              close(onClose);
+              window.dispatchEvent(new Event(OPEN_SYSTEM_UPDATE_EVENT));
+            }}
+          />
+
           <div className="flex items-start gap-3 p-4 bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-100 dark:border-slate-800">
             <Info className="text-blue-500 shrink-0 mt-0.5" size={20} />
             <div>

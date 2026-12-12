@@ -241,6 +241,8 @@ const PATTERNS: Array<[string, string]> = [
   ['Versión instalada: v{0}', 'Installed version: v{0}'],
   ['Tienes la v{0}.', 'You have v{0}.'],
   ['Hay una versión nueva: v{0}', 'A new version is available: v{0}'],
+  ['Ya hay una actualización en curso a la v{0}.', 'An update to v{0} is already in progress.'],
+  ['No se pudo consultar GitHub: {0}', 'Could not check GitHub: {0}'],
   // Opciones de desarrollador
   ['Excel descargado: {0} evento(s) de auditoría.', 'Excel downloaded: {0} audit event(s).'],
   ['Expediente anual {0} descargado: {1} órdenes, {2} consumos, {3} fotos.', 'Annual record {0} downloaded: {1} orders, {2} consumptions, {3} photos.'],
