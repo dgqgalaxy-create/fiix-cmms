@@ -10,7 +10,11 @@ import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import type { Event as BigCalendarEvent, View } from 'react-big-calendar';
 import type { DragFromOutsideItemArgs, EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, LayoutList, CheckCircle2, X, GripVertical } from 'lucide-react';
+import { Calendar, LayoutList, CheckCircle2, X, GripVertical, CalendarClock, AlertTriangle } from 'lucide-react';
+import { getPlanningForecast } from '../api/maintenance';
+import type { PlanningDay, PlanningForecast, ProjectedPreventive } from '../api/maintenance';
+import { formatDayKey, localDayKey } from '../utils/dayKey';
+import { tx } from '../i18n/exportText';
 import { getWorkOrders, getWorkOrderById, updateWorkOrder, joinWorkOrder, deleteWorkOrder } from '../api/workOrders';
 import type { WorkOrder } from '../api/workOrders';
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
@@ -39,7 +43,40 @@ interface CustomEvent {
   title: string;
   start: Date;
   end: Date;
-  order: WorkOrder;
+  allDay?: boolean;
+  /** Orden real; falta en los preventivos estimados. */
+  order?: WorkOrder;
+  /** Preventivo futuro estimado de un plan (aún no existe la orden). */
+  projected?: ProjectedPreventive;
+}
+
+const COVERAGE_TEXT: Record<string, string> = {
+  none: 'Nadie tiene turno programado este día.',
+  no_night: 'Nadie tiene turno de noche este día.',
+  no_day: 'Nadie tiene turno de día este día.',
+};
+
+/** Texto de ayuda de la carga del día (horas de órdenes y preventivos contra horas de turno). */
+function loadTitle(day: PlanningDay): string {
+  const parts = [
+    `Carga: ${day.load_hours} h (órdenes ${day.order_hours} h + preventivos estimados ${day.projected_hours} h)`,
+    day.capacity_hours > 0
+      ? `Turno: ${day.capacity_hours} h de ${day.technicians.length} persona(s)`
+      : 'Sin horas de turno programadas',
+  ];
+  const unestimated = day.unestimated_orders + day.unestimated_projected;
+  if (unestimated > 0) parts.push(`${unestimated} sin horas estimadas`);
+  if (COVERAGE_TEXT[day.coverage]) parts.push(COVERAGE_TEXT[day.coverage]);
+  if (day.holiday) parts.push(`Festivo: ${day.holiday}`);
+  // El título se arma por partes: se traduce cada una (una frase unida ya no estaría en el diccionario).
+  return parts.map(tx).join(' · ');
+}
+
+function loadTone(day: PlanningDay): string {
+  if (day.load_pct === null) return day.load_hours > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+  if (day.load_pct > 100) return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+  if (day.load_pct >= 80) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300';
+  return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
 }
 
 interface PointerDragState {
@@ -69,6 +106,10 @@ export const CalendarPage = () => {
   const canManageCalendar = hasPermission('MANAGE_CALENDAR');
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [events, setEvents] = useState<CustomEvent[]>([]);
+  const [forecast, setForecast] = useState<PlanningForecast | null>(null);
+  const [showProjected, setShowProjected] = useState(true);
+  const [showLoad, setShowLoad] = useState(true);
+  const [projectedSelected, setProjectedSelected] = useState<ProjectedPreventive | null>(null);
   const [unscheduled, setUnscheduled] = useState<WorkOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -110,12 +151,17 @@ export const CalendarPage = () => {
       const from = new Date(anchor.getFullYear(), anchor.getMonth() - 1, 1);
       const to = new Date(anchor.getFullYear(), anchor.getMonth() + 2, 0, 23, 59, 59, 999);
       void view;
-      const data = await getWorkOrders({
-        scheduledFrom: from.toISOString().slice(0, 10),
-        scheduledTo: to.toISOString().slice(0, 10),
-        includeUnscheduled: true,
-      });
+      const [data, plan] = await Promise.all([
+        getWorkOrders({
+          scheduledFrom: from.toISOString().slice(0, 10),
+          scheduledTo: to.toISOString().slice(0, 10),
+          includeUnscheduled: true,
+        }),
+        // Preventivos futuros y carga por día: si falla, el calendario sigue con las órdenes.
+        getPlanningForecast(localDayKey(from), localDayKey(to)).catch(() => null),
+      ]);
       setWorkOrders(data);
+      setForecast(plan);
 
       const newEvents: CustomEvent[] = [];
       const newUnscheduled: WorkOrder[] = [];
@@ -190,8 +236,71 @@ export const CalendarPage = () => {
   }, [location.state, location.pathname, workOrders, loading, navigate]);
 
   const handleEventClick = (event: CustomEvent) => {
+    if (event.projected) {
+      setProjectedSelected(event.projected);
+      return;
+    }
+    if (!event.order) return;
     setSelectedOrder(event.order);
     setIsModalOpen(true);
+  };
+
+  const projectedEvents: CustomEvent[] = !showProjected || !forecast
+    ? []
+    : forecast.projected.map((item) => {
+        const [y, m, d] = item.date.split('-').map(Number);
+        return {
+          title: `Estimado: ${item.plan_title}`,
+          start: new Date(y, m - 1, d),
+          end: new Date(y, m - 1, d, 23, 59),
+          allDay: true,
+          projected: item,
+        };
+      });
+  const allEvents = [...events, ...projectedEvents];
+  // Carga y cobertura solo de hoy en adelante: lo pasado ya no se planea.
+  const planningByDay = new Map(
+    (forecast?.days ?? []).filter((day) => !forecast || day.date >= forecast.today).map((day) => [day.date, day])
+  );
+
+  const WeekHeader = ({ date, label }: { date: Date; label: string }) => {
+    const day = showLoad ? planningByDay.get(localDayKey(date)) : undefined;
+    const showBadge = day && (day.capacity_hours > 0 || day.load_hours > 0);
+    const gap = day && COVERAGE_TEXT[day.coverage];
+    return (
+      <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+        <span>{label}</span>
+        {(showBadge || gap) && (
+          <span className="inline-flex items-center gap-0.5">
+            {gap && <AlertTriangle size={11} className="text-rose-600" aria-label={COVERAGE_TEXT[day.coverage]} />}
+            {showBadge && (
+              <span className={`rounded px-1 text-[10px] font-semibold tabular-nums ${loadTone(day)}`} title={loadTitle(day)}>
+                {`${day.load_hours}/${day.capacity_hours} h`}
+              </span>
+            )}
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const MonthDateHeader = ({ date, label, onDrillDown }: { date: Date; label: string; onDrillDown: () => void }) => {
+    const day = showLoad ? planningByDay.get(localDayKey(date)) : undefined;
+    const showBadge = day && (day.capacity_hours > 0 || day.load_hours > 0);
+    const gap = day && COVERAGE_TEXT[day.coverage];
+    return (
+      <div className="flex items-center justify-between gap-1 px-1">
+        <span className="flex items-center gap-0.5">
+          {gap && <AlertTriangle size={12} className="text-rose-600" aria-label={COVERAGE_TEXT[day.coverage]} />}
+          {showBadge && (
+            <span className={`rounded px-1 text-[10px] font-semibold leading-4 tabular-nums ${loadTone(day)}`} title={loadTitle(day)}>
+              {`${day.load_hours}/${day.capacity_hours} h`}
+            </span>
+          )}
+        </span>
+        <button type="button" onClick={onDrillDown} className="rbc-button-link">{label}</button>
+      </div>
+    );
   };
 
   const handleSchedule = async (orderId: string, start: Date, end: Date | null) => {
@@ -384,6 +493,21 @@ export const CalendarPage = () => {
           </h1>
           <p className="text-slate-500 dark:text-slate-300 mt-1">Programa y visualiza las órdenes de trabajo.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" checked={showProjected} onChange={(e) => setShowProjected(e.target.checked)} />
+            <span className="inline-block h-3 w-3 rounded-sm border border-dashed border-green-600 bg-green-500/10" />
+            Preventivos estimados
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" checked={showLoad} onChange={(e) => setShowLoad(e.target.checked)} />
+            Carga del día (h de trabajo / h de turno)
+          </label>
+          <InfoTip
+            text="Preventivos estimados: fechas en que los planes activos generarán su orden. Carga del día: horas estimadas de las órdenes programadas ese día más las de los preventivos estimados, contra las horas de turno de Horarios (verde < 80 %, ámbar 80–100 %, rojo > 100 %). El triángulo rojo marca días sin técnico."
+            label="Ayuda: preventivos estimados y carga del día"
+          />
+        </div>
       </div>
 
       <div className="w-full min-h-[480px] h-[calc(100dvh-14rem)] md:h-[calc(100vh-160px)] bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-4 md:gap-6">
@@ -397,7 +521,7 @@ export const CalendarPage = () => {
           ) : (
             <DnDCalendar
               localizer={localizer}
-              events={events}
+              events={allEvents}
               startAccessor="start"
               endAccessor="end"
               defaultDate={new Date()}
@@ -424,6 +548,19 @@ export const CalendarPage = () => {
               className={`dark:text-slate-200 ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}
               eventPropGetter={(event: BigCalendarEvent) => {
                 const e = event as CustomEvent;
+                if (e?.projected) {
+                  return {
+                    style: {
+                      backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                      border: '1px dashed #16a34a',
+                      borderRadius: '6px',
+                      color: '#166534',
+                      padding: '1px 5px',
+                      fontSize: '0.8em',
+                      fontStyle: 'italic',
+                    },
+                  };
+                }
                 // Preview de arrastre desde fuera no trae order completo a veces; no tumbar la página.
                 if (!e?.order) {
                   return {
@@ -460,7 +597,13 @@ export const CalendarPage = () => {
                   }
                 };
               }}
-              draggableAccessor={() => canManageCalendar}
+              draggableAccessor={(event: BigCalendarEvent) => canManageCalendar && !(event as CustomEvent).projected}
+              resizableAccessor={(event: BigCalendarEvent) => canManageCalendar && !(event as CustomEvent).projected}
+              components={{ month: { dateHeader: MonthDateHeader }, week: { header: WeekHeader } }}
+              dayPropGetter={(date: Date) => {
+                const day = showLoad ? planningByDay.get(localDayKey(date)) : undefined;
+                return day && COVERAGE_TEXT[day.coverage] ? { style: { backgroundColor: 'rgba(244, 63, 94, 0.07)' } } : {};
+              }}
               dragFromOutsideItem={() =>
                 draggedOrder
                   ? {
@@ -473,11 +616,13 @@ export const CalendarPage = () => {
               }
               onEventDrop={({ event, start, end }: EventInteractionArgs<CustomEvent>) => {
                 if (!canManageCalendar) return;
-                handleSchedule((event as CustomEvent).order.id, new Date(start), new Date(end));
+                const order = (event as CustomEvent).order;
+                if (order) handleSchedule(order.id, new Date(start), new Date(end));
               }}
               onEventResize={({ event, start, end }: EventInteractionArgs<CustomEvent>) => {
                 if (!canManageCalendar) return;
-                handleSchedule((event as CustomEvent).order.id, new Date(start), new Date(end));
+                const order = (event as CustomEvent).order;
+                if (order) handleSchedule(order.id, new Date(start), new Date(end));
               }}
               onDropFromOutside={({ start, end }: DragFromOutsideItemArgs) => {
                 if (!canManageCalendar) return;
@@ -593,6 +738,59 @@ export const CalendarPage = () => {
         >
           <div className="font-bold text-slate-800 dark:text-slate-200">#{touchGhost.order.folio}</div>
           <div className="mt-1 line-clamp-2 text-slate-600 dark:text-slate-400">{touchGhost.order.title}</div>
+        </div>
+      )}
+
+      {projectedSelected && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setProjectedSelected(null)}>
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-3 gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">Preventivo estimado</p>
+                <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{projectedSelected.plan_title}</h2>
+              </div>
+              <button onClick={() => setProjectedSelected(null)} aria-label="Cerrar" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <X size={22} />
+              </button>
+            </div>
+            <div className="space-y-2 text-sm text-slate-600 dark:text-slate-300">
+              {projectedSelected.asset_name && (
+                <p>
+                  <span className="font-medium text-slate-700 dark:text-slate-200">Equipo</span>
+                  {': '}
+                  {projectedSelected.asset_code ? `${projectedSelected.asset_code} · ${projectedSelected.asset_name}` : projectedSelected.asset_name}
+                </p>
+              )}
+              <p>{`Fecha estimada: ${formatDayKey(projectedSelected.date, { weekday: true })}`}</p>
+              <p>{`La orden se generará el ${formatDayKey(projectedSelected.generates_on, { weekday: true })}.`}</p>
+              {projectedSelected.after_open_order && (
+                <p className="rounded-lg bg-violet-50 px-2 py-1 text-xs text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                  El plan cuenta desde el cierre: esta fecha supone que la orden abierta se cierra hoy.
+                </p>
+              )}
+              <p>{projectedSelected.estimated_hours != null ? `Horas estimadas: ${projectedSelected.estimated_hours} h` : 'Sin horas estimadas'}</p>
+              {projectedSelected.items.length > 0 && (
+                <div>
+                  <p className="font-medium text-slate-700 dark:text-slate-200">Repuestos del plan</p>
+                  <ul className="mt-1 list-disc pl-5 text-xs">
+                    {projectedSelected.items.map((item) => (
+                      <li key={item.item_id}>{`${item.quantity}${item.uom ? ` ${item.uom}` : ''} · ${item.code ? `${item.code} ` : ''}${item.name}`}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <p className="text-xs text-slate-500 dark:text-slate-400">Es una estimación: la orden todavía no existe y no se puede mover desde el calendario.</p>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button onClick={() => setProjectedSelected(null)} className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Cerrar</button>
+              <button
+                onClick={() => { setProjectedSelected(null); navigate('/maintenance-plans'); }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+              >
+                <CalendarClock size={16} /> Ver planes
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

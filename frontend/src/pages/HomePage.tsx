@@ -33,6 +33,7 @@ import {
   Wrench,
   XCircle,
   Truck,
+  CalendarX,
 } from 'lucide-react';
 import { PageLoadError } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
@@ -532,6 +533,12 @@ export const HomePage = () => {
   }
   if (overview?.late_purchases && hasPermission('MANAGE_PURCHASES')) {
     attention.push({ key: 'late-purchases', label: 'Compras atrasadas', count: overview.late_purchases, tone: 'rose', icon: <Truck size={16} />, onClick: () => navigate('/purchase-orders?late=1') });
+  }
+  if (overview?.pm_parts_short) {
+    attention.push({ key: 'pm-parts', label: 'Repuestos para preventivos', count: overview.pm_parts_short, tone: 'orange', icon: <Package size={16} />, onClick: () => navigate('/maintenance-plans?parts=1') });
+  }
+  if (overview?.coverage_gaps && (isControlRoomRole || hasPermission('MANAGE_SHIFTS'))) {
+    attention.push({ key: 'coverage', label: 'Días sin técnico (7 días)', count: overview.coverage_gaps, tone: 'rose', icon: <CalendarX size={16} />, onClick: () => navigate('/roster') });
   }
   if ((isControlRoomRole || canApprove) && overview && overview.approvals_pending > 0) {
     attention.push({ key: 'approvals', label: 'Esperando aprobación', count: overview.approvals_pending, tone: 'violet', icon: <BadgeCheck size={16} />, onClick: () => setSummaryFilter({ status: 'TOTAL', title: 'Esperando aprobación', approvalPending: true, openOnly: true, startDate: '', endDate: '' }) });

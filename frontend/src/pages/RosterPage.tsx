@@ -23,6 +23,7 @@ import { Trash2, UserPlus, BarChart3, Calendar as CalendarIcon, Clock, AlertCirc
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { InfoTip } from '../components/common/InfoTip';
+import { RosterCoverageBanner } from '../components/roster/RosterCoverageBanner';
 
 import { RosterHoursModal, type HoursAssignment } from '../components/RosterHoursModal';
 import { notify, confirmAction } from '../utils/feedback';
@@ -578,6 +579,8 @@ export const RosterPage = () => {
           )}
         </div>
       </div>
+
+      {!isTecnico && <RosterCoverageBanner />}
 
       <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 min-h-0 lg:min-h-[700px] print:block print:min-h-[auto]">
         {/* Calendar Area */}

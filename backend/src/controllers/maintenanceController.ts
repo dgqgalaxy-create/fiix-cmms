@@ -47,6 +47,14 @@ async function parseAssignment(body: any): Promise<
   return { ok: true, userIds, crewId };
 }
 
+const SCHEDULE_MODES = ['FIJO', 'DESDE_CIERRE'] as const;
+/** Modo de programación: `undefined` = no vino; null = inválido. */
+function parseScheduleMode(raw: unknown): string | null | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const value = String(raw).toUpperCase();
+  return (SCHEDULE_MODES as readonly string[]).includes(value) ? value : null;
+}
+
 const planInclude = {
   asset: true,
   crew: { select: { id: true, name: true } },
@@ -143,6 +151,11 @@ export const createMaintenancePlan = async (req: Request, res: Response) => {
       res.status(400).json({ error: assignment.error });
       return;
     }
+    const scheduleMode = parseScheduleMode(req.body.schedule_mode);
+    if (scheduleMode === null) {
+      res.status(400).json({ error: 'El modo de programación no es válido.' });
+      return;
+    }
 
     if (Array.isArray(required_items)) {
       for (const item of required_items) {
@@ -183,6 +196,7 @@ export const createMaintenancePlan = async (req: Request, res: Response) => {
         tasks: tasks.value ?? [],
         assigned_user_ids: assignment.userIds ?? [],
         crew_id: assignment.crewId ?? null,
+        schedule_mode: scheduleMode ?? 'FIJO',
         required_items: {
           create: required_items?.map((item: any) => ({
             item_id: item.item_id,
@@ -222,6 +236,11 @@ export const updateMaintenancePlan = async (req: Request, res: Response) => {
     const assignment = await parseAssignment(req.body);
     if (!assignment.ok) {
       res.status(400).json({ error: assignment.error });
+      return;
+    }
+    const scheduleMode = parseScheduleMode(req.body.schedule_mode);
+    if (scheduleMode === null) {
+      res.status(400).json({ error: 'El modo de programación no es válido.' });
       return;
     }
 
@@ -295,6 +314,7 @@ export const updateMaintenancePlan = async (req: Request, res: Response) => {
           ...(tasks.value !== undefined ? { tasks: tasks.value } : {}),
           ...(assignment.userIds !== undefined ? { assigned_user_ids: assignment.userIds } : {}),
           ...(assignment.crewId !== undefined ? { crew_id: assignment.crewId } : {}),
+          ...(scheduleMode !== undefined ? { schedule_mode: scheduleMode } : {}),
           ...(required_items && {
             required_items: {
               create: required_items.map((item: any) => ({

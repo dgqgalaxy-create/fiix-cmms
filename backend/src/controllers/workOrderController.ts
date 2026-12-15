@@ -19,6 +19,7 @@ import { computeWorkOrderSla, getSlaSettings } from '../services/SlaService';
 import type { SlaPolicy } from '../services/SlaService';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { cleanTaskList } from './woTemplateController';
+import { reschedulePlanFromClose } from '../utils/pmGenerator';
 import { parseDateInput } from '../utils/parseDateInput';
 import { writeAuditLog } from '../utils/auditLog';
 import { PRODUCTION_LINES, resolveProductionLine } from '../utils/assetSection';
@@ -1162,6 +1163,11 @@ export const updateWorkOrder = async (req: AuthRequest, res: Response): Promise<
 
       emitWorkOrderUpdated(id);
       if (didConsumeInventory) emitRefresh('refresh_inventory');
+      if (closing && updated.maintenance_plan_id && updated.completed_at) {
+        void reschedulePlanFromClose(updated.maintenance_plan_id, updated.completed_at).catch((error) =>
+          console.error('Reprogramar plan desde el cierre:', error)
+        );
+      }
       void emitWebhook('work_order.updated', {
         id,
         folio: currentWorkOrder.folio,

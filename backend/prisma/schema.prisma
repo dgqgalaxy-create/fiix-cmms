@@ -676,6 +676,9 @@ model MaintenancePlan {
   /// Cuadrilla que se asigna a cada OT generada (opcional).
   crew_id           String?  @db.Uuid
   crew              Crew?    @relation(fields: [crew_id], references: [id], onDelete: SetNull)
+  /// FIJO: fechas de calendario fijas. DESDE_CIERRE: la siguiente fecha se cuenta desde
+  /// que se cierra la orden anterior (y no se genera otra mientras haya una abierta).
+  schedule_mode     String   @default("FIJO")
 
   is_active Boolean @default(true)
 
@@ -684,6 +687,15 @@ model MaintenancePlan {
 
   generated_orders WorkOrder[] @relation("GeneratedOrders")
   required_items   PlanItem[]
+}
+
+/// Avisos de planeación ya enviados (cobertura de turnos, repuestos para preventivos),
+/// para no repetirlos cada día. La llave describe el aviso, p. ej. «coverage:2026-12-21:night».
+model PlanningNotice {
+  key        String   @id
+  created_at DateTime @default(now())
+
+  @@index([created_at])
 }
 
 model PlanItem {

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.147.0, 15 de diciembre de 2026: Órdenes y Activos: plantillas de orden con pasos a palomear, duplicar orden, reabrir orden finalizada con motivo (retrabajo, permiso REOPEN_WORK_ORDERS), prioridad Urgente sugerida para equipos críticos y garantía del activo con avisos. [Alcance y despliegue](releases/v1.147.0.md). **Canal estable.**
+v1.148.0, 15 de diciembre de 2026: Planeación: preventivos estimados y carga por día contra horas de turno en el Calendario, aviso de cobertura en Horarios, planes que cuentan desde el último cierre y repuestos para los preventivos de los próximos 7 días con avisos diarios. [Alcance y despliegue](releases/v1.148.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

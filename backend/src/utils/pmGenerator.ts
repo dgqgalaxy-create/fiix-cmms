@@ -148,12 +148,15 @@ export async function runPlanGeneration(): Promise<number> {
   const now = new Date();
   const plans = await prisma.maintenancePlan.findMany({
     where: { is_active: true },
-    select: { id: true, title: true, next_due_date: true, days_in_advance: true },
+    select: { id: true, title: true, next_due_date: true, days_in_advance: true, schedule_mode: true },
   });
   let generated = 0;
   for (const plan of plans) {
     const daysLeft = plantDaysBetween(now, plan.next_due_date);
     if (daysLeft > plan.days_in_advance) continue;
+    // «Desde el cierre»: mientras la orden anterior siga abierta no se genera otra; al
+    // cerrarla, la fecha se recalcula (reschedulePlanFromClose).
+    if (plan.schedule_mode === 'DESDE_CIERRE' && (await findOpenPlanOrder(plan.id))) continue;
     // Ya existe la OT de esta misma fecha (p. ej. «Generar ahora» y luego el cron).
     const dueStart = plantDayStartMs(plan.next_due_date);
     const sameDay = await prisma.workOrder.findFirst({
@@ -175,4 +178,21 @@ export async function runPlanGeneration(): Promise<number> {
     }
   }
   return generated;
+}
+
+/**
+ * Plan «desde el cierre»: al finalizar una de sus órdenes, la siguiente fecha se cuenta
+ * desde el día del cierre (si ya no queda otra orden abierta del plan).
+ */
+export async function reschedulePlanFromClose(planId: string, completedAt: Date): Promise<Date | null> {
+  const plan = await prisma.maintenancePlan.findUnique({
+    where: { id: planId },
+    select: { id: true, schedule_mode: true, frequency_type: true, frequency_value: true },
+  });
+  if (!plan || plan.schedule_mode !== 'DESDE_CIERRE') return null;
+  if (await findOpenPlanOrder(plan.id)) return null;
+  const next = advancePlanDueDate(completedAt, plan.frequency_type as FrequencyType, plan.frequency_value);
+  await prisma.maintenancePlan.update({ where: { id: plan.id }, data: { next_due_date: next } });
+  emitRefresh('refresh_maintenance');
+  return next;
 }

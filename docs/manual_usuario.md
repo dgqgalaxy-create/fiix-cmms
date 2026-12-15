@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.147.0 - 15 de Diciembre, 2026)*
+*(Versión 1.148.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,20 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.148.0 — 15 de diciembre de 2026
+
+### Planeación
+
+- **Calendario:** los **preventivos estimados** aparecen en recuadro punteado en la fecha en que el plan generará su
+  orden. Cada día muestra la **carga**: horas de trabajo contra horas de turno (verde, ámbar o rojo). Un día en
+  rojo con triángulo no tiene técnico de turno.
+- **Horarios:** arriba verás la **cobertura de los próximos 14 días** con los días sin técnico (o sin turno de
+  noche / de día).
+- **Planes:** elige si la siguiente fecha es **fija** o se cuenta **desde que se cierra la anterior**. La tarjeta
+  **Repuestos 7 días** dice si el stock alcanza para los preventivos de la semana.
+- **Avisos:** cada mañana (8:50) se avisa de los días sin técnico y de los repuestos que no alcanzan; en Inicio
+  aparecen como chips.
 
 ## Novedades v1.147.0 — 15 de diciembre de 2026
 

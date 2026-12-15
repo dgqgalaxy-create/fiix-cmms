@@ -39,6 +39,10 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: el Calendario muestra los preventivos estimados (fechas en que los planes generarán su orden) y la carga de cada día contra las horas de turno.",
+    "Nuevo: aviso de cobertura en Horarios: días de los próximos 14 sin técnico de turno, marcados también en el Calendario, con aviso diario y chip en Inicio.",
+    "Nuevo: los planes pueden contar la siguiente fecha desde que se cierra la orden anterior, en lugar de fechas fijas.",
+    "Nuevo: repuestos para los preventivos de los próximos 7 días contra el stock, con aviso diario de los que no alcanzan y chip en Inicio.",
     "Nuevo: plantillas de orden. «Usar plantilla» llena la orden nueva y «Guardar como plantilla» guarda la actual; las órdenes pueden llevar pasos a palomear.",
     "Nuevo: «Duplicar» en el detalle de una orden crea una nueva con los mismos datos y pasos.",
     "Nuevo: «Reabrir» una orden finalizada con motivo. Vuelve a Pendiente con sus técnicos, se marca «Reabierta» y cuenta como retrabajo (permiso «Reabrir órdenes»).",

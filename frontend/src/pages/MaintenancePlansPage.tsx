@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CalendarClock, Plus, Search, CheckCircle2, Clock, ChevronUp, ChevronDown, ChevronRight, Pencil, Pause, Play, Trash2, History, Zap, Users, ListChecks } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { CalendarClock, Package, Plus, Search, CheckCircle2, Clock, ChevronUp, ChevronDown, ChevronRight, Pencil, Pause, Play, Trash2, History, Zap, Users, ListChecks } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { MaintenancePlan } from '../api/maintenance';
-import { getMaintenancePlans, updateMaintenancePlan, deleteMaintenancePlan, generatePlanNow } from '../api/maintenance';
+import { getMaintenancePlans, updateMaintenancePlan, deleteMaintenancePlan, generatePlanNow, getPartsForecast } from '../api/maintenance';
+import type { PartsNeed } from '../api/maintenance';
+import { PlanPartsPanel } from '../components/maintenance/PlanPartsPanel';
 import { PlanHistoryModal } from '../components/maintenance/PlanHistoryModal';
 import { formatWorkOrderFolio } from '../utils/folio';
 import type { Asset } from '../api/assets';
@@ -53,7 +55,18 @@ export const MaintenancePlansPage = () => {
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; plan: MaintenancePlan } | null>(null);
   const [historyPlan, setHistoryPlan] = useState<MaintenancePlan | null>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showParts = searchParams.get('parts') === '1';
+  const [parts, setParts] = useState<PartsNeed[]>([]);
+  const [partsLoading, setPartsLoading] = useState(true);
   const today = plantDay(now);
+
+  const toggleParts = (open: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    if (open) next.set('parts', '1');
+    else next.delete('parts');
+    setSearchParams(next, { replace: true });
+  };
 
   const loadData = async () => {
     try {
@@ -67,6 +80,14 @@ export const MaintenancePlansPage = () => {
       setItems(itemsData);
     } catch (error) {
       console.error('Error loading maintenance data:', error);
+    }
+    try {
+      const forecast = await getPartsForecast(7);
+      setParts(forecast.items);
+    } catch (error) {
+      console.error('Error loading parts forecast:', error);
+    } finally {
+      setPartsLoading(false);
     }
   };
 
@@ -143,6 +164,7 @@ export const MaintenancePlansPage = () => {
   const overduePlans = activePlans.filter((plan) => plantDay(plan.next_due_date) < today).length;
   const withoutOwner = activePlans.filter((plan) => !(plan.assigned_user_ids?.length) && !plan.crew_id).length;
   const totals = plans.reduce((acc, plan) => ({ onTime: acc.onTime + (plan.compliance?.on_time ?? 0), late: acc.late + (plan.compliance?.late ?? 0) }), { onTime: 0, late: 0 });
+  const partsShort = parts.filter((item) => item.missing > 0).length;
   const globalPct = totals.onTime + totals.late ? Math.round((totals.onTime / (totals.onTime + totals.late)) * 100) : null;
 
   const ownerText = (plan: MaintenancePlan) => {
@@ -253,7 +275,7 @@ export const MaintenancePlansPage = () => {
       </div>
 
       {plans.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900" title="Órdenes de preventivo cerradas a más tardar en su fecha límite">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumplimiento</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${globalPct === null ? 'text-slate-400' : globalPct >= 90 ? 'text-emerald-600' : globalPct >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{globalPct === null ? '—' : `${globalPct}%`}</p>
@@ -266,8 +288,20 @@ export const MaintenancePlansPage = () => {
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sin responsable</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${withoutOwner ? 'text-amber-600' : 'text-slate-800 dark:text-slate-100'}`}>{withoutOwner}</p>
           </div>
+          <button
+            type="button"
+            onClick={() => toggleParts(!showParts)}
+            aria-expanded={showParts}
+            className={`rounded-xl border p-2.5 sm:p-3 text-left transition-colors ${showParts ? 'border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-950/30' : 'border-slate-200 bg-white hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900'}`}
+            title="Repuestos que no alcanzan para los preventivos de los próximos 7 días"
+          >
+            <p className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"><Package size={12} />Repuestos 7 días</p>
+            <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${partsShort ? 'text-rose-600' : 'text-slate-800 dark:text-slate-100'}`}>{partsLoading ? '…' : partsShort ? `${partsShort} faltan` : 'OK'}</p>
+          </button>
         </div>
       )}
+
+      {showParts && <PlanPartsPanel items={parts} loading={partsLoading} onClose={() => toggleParts(false)} />}
 
       <div className="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div className="p-2.5 sm:p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
@@ -316,6 +350,9 @@ export const MaintenancePlansPage = () => {
                       <span className="px-1.5 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded font-medium">
                         {frequencyLabel(plan)}
                       </span>
+                      {plan.schedule_mode === 'DESDE_CIERRE' && (
+                        <span className="px-1.5 py-0.5 rounded bg-violet-50 font-medium text-violet-700 dark:bg-violet-900/30 dark:text-violet-300" title="La siguiente fecha se cuenta desde que se cierra la orden anterior">Desde el cierre</span>
+                      )}
                       {dueCell(plan, true)}
                       {openOrderChip(plan)}
                     </div>
@@ -395,6 +432,9 @@ export const MaintenancePlansPage = () => {
                         <span className="whitespace-nowrap px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-medium border border-blue-100 dark:border-blue-800/50">
                           {frequencyLabel(plan)}
                         </span>
+                        {plan.schedule_mode === 'DESDE_CIERRE' && (
+                          <span className="mt-1 block w-fit whitespace-nowrap rounded-lg border border-violet-100 bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700 dark:border-violet-800/50 dark:bg-violet-900/30 dark:text-violet-300" title="La siguiente fecha se cuenta desde que se cierra la orden anterior">Desde el cierre</span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col items-start gap-1">

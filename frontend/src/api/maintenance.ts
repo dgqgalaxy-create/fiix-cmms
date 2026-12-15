@@ -38,6 +38,8 @@ export interface MaintenancePlan {
   open_order?: { id: string; folio: number; due_date: string | null } | null;
   /** Solo lectura: OT cerradas a tiempo / tarde (con fecha límite). */
   compliance?: { on_time: number; late: number; pct: number | null };
+  /** FIJO: fechas fijas. DESDE_CIERRE: la siguiente se cuenta desde el cierre de la anterior. */
+  schedule_mode?: 'FIJO' | 'DESDE_CIERRE';
 }
 
 export type PlanOrderTiming = 'A_TIEMPO' | 'TARDE' | 'VENCIDA' | 'EN_PLAZO' | 'SIN_FECHA' | 'ANULADA';
@@ -105,3 +107,68 @@ export const generatePlanNow = async (id: string, force = false) =>
 
 export const getPlanHistory = async (id: string) =>
   (await axiosInstance.get<PlanHistory>(`/maintenance/plans/${id}/history`)).data;
+
+export interface ProjectedPreventive {
+  plan_id: string;
+  plan_title: string;
+  asset_id: string;
+  asset_name: string | null;
+  asset_code: string | null;
+  /** AAAA-MM-DD (día de planta). */
+  date: string;
+  generates_on: string;
+  estimated_hours: number | null;
+  schedule_mode: string;
+  after_open_order: boolean;
+  items: Array<{ item_id: string; name: string; code: string | null; uom: string | null; quantity: number }>;
+}
+
+export type CoverageState = 'ok' | 'none' | 'no_day' | 'no_night' | 'rest' | 'unknown';
+
+export interface PlanningDay {
+  date: string;
+  capacity_hours: number;
+  technicians: Array<{ id: string; name: string; code: string }>;
+  day_count: number;
+  night_count: number;
+  order_hours: number;
+  orders_count: number;
+  unestimated_orders: number;
+  projected_hours: number;
+  projected_count: number;
+  unestimated_projected: number;
+  load_hours: number;
+  load_pct: number | null;
+  coverage: CoverageState;
+  holiday: string | null;
+}
+
+export interface PlanningForecast {
+  from: string;
+  to: string;
+  today: string;
+  projected: ProjectedPreventive[];
+  days: PlanningDay[];
+}
+
+/** Preventivos futuros y carga / cobertura por día (máx. 100 días). */
+export const getPlanningForecast = async (from: string, to: string) =>
+  (await axiosInstance.get<PlanningForecast>('/maintenance/forecast', { params: { from, to } })).data;
+
+export interface PartsNeed {
+  item_id: string;
+  name: string;
+  code: string | null;
+  uom: string | null;
+  required: number;
+  stock: number;
+  on_order: number;
+  missing: number;
+  missing_after_orders: number;
+  first_date: string;
+  uses: Array<{ date: string; plan_id: string; plan_title: string; work_order_id: string | null; folio: number | null; quantity: number }>;
+}
+
+/** Repuestos que piden los preventivos de los próximos `days` días. */
+export const getPartsForecast = async (days = 7) =>
+  (await axiosInstance.get<{ days: number; items: PartsNeed[]; short: number }>('/maintenance/parts-forecast', { params: { days } })).data;

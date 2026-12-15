@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.148.0 (15 de diciembre de 2026) — Estable
+
+- **Planeación:** **preventivos estimados** y **carga por día** (horas de trabajo contra horas de turno) en el Calendario, **aviso de cobertura** en Horarios (días sin técnico, con aviso diario), planes que **cuentan desde el último cierre** y **repuestos para los preventivos** de los próximos 7 días (lista, aviso diario y chip en Inicio).
+
+[Detalle de la versión](releases/v1.148.0.md).
+
 ### Novedades en v1.147.0 (15 de diciembre de 2026) — Estable
 
 - **Órdenes y Activos:** **plantillas de orden** con pasos a palomear, **Duplicar** una orden, **Reabrir** una orden finalizada con motivo (cuenta como retrabajo; permiso nuevo «Reabrir órdenes»), **prioridad Urgente sugerida** para equipos críticos y **garantía del activo** (aviso al crear órdenes y aviso diario de las que vencen en 30 días).

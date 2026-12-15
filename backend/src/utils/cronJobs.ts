@@ -14,6 +14,7 @@ import { pruneErrorEvents } from './errorMonitor';
 import { runPlanGeneration } from './pmGenerator';
 import { runLatePurchaseCheck } from './purchaseInsights';
 import { runWarrantyCheck } from './warrantyInsights';
+import { runPlanningChecks } from './planningForecast';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -88,6 +89,18 @@ export const initCronJobs = () => {
       if (notified) console.log(`Warranty notices sent: ${notified}`);
     } catch (error) {
       console.error('Error in warranty check:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Planeación (8:50): turnos sin técnico y repuestos que no alcanzan para los preventivos
+  // de los próximos 7 días. Cada aviso se manda una sola vez.
+  cron.schedule('50 8 * * *', async () => {
+    if ((await getSharedMaintenanceState()).active) return;
+    try {
+      const sent = await runPlanningChecks();
+      if (sent.coverage || sent.parts) console.log(`Planning notices: coverage ${sent.coverage}, parts ${sent.parts}`);
+    } catch (error) {
+      console.error('Error in planning check:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

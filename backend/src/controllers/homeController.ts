@@ -4,6 +4,7 @@ import { AuthRequest } from '../middlewares/authMiddleware';
 import { getFeatureFlags } from '../utils/features';
 import { plantAddDays, plantDateParts, plantWallClockToDate } from '../utils/plantTimezone';
 import { getMexicoCityNow } from '../utils/checklistReminder';
+import { addDaysKey, buildPlanningDays, partsForecast, projectPlanOccurrences } from '../utils/planningForecast';
 
 const OPEN_STATUSES = ['PENDIENTE', 'EN_PROCESO', 'EN_ESPERA'] as const;
 
@@ -53,6 +54,19 @@ export const getHomeOverview = async (req: AuthRequest, res: Response): Promise<
     ]);
 
     const pmOverdue = pmDue.filter((plan) => plan.next_due_date < dayStart).length;
+    // Planeación de los próximos 7 días: repuestos que no alcanzan y días sin técnico.
+    // Si el cálculo falla, Inicio sigue sin esos chips.
+    const [pmPartsShort, coverageGaps] = await Promise.all([
+      enabled('inventory')
+        ? partsForecast(7, now).then((items) => items.filter((item) => item.missing > 0).length).catch(() => null)
+        : Promise.resolve(null),
+      (async () => {
+        const toKey = addDaysKey(today, 6);
+        const projected = await projectPlanOccurrences(today, toKey, now);
+        const days = await buildPlanningDays(today, toKey, projected, now);
+        return days.filter((day) => day.coverage === 'none' || day.coverage === 'no_night' || day.coverage === 'no_day').length;
+      })().catch(() => null),
+    ]);
     res.json({
       today,
       created_today: createdToday,
@@ -76,6 +90,8 @@ export const getHomeOverview = async (req: AuthRequest, res: Response): Promise<
           : { exists: Boolean(checklist), status: checklist?.status ?? null, id: checklist?.id ?? null },
       approvals_pending: approvalsPending,
       late_purchases: latePurchases,
+      pm_parts_short: pmPartsShort,
+      coverage_gaps: coverageGaps,
     });
   } catch (error) {
     console.error('Error en el resumen de Inicio:', error);

@@ -170,6 +170,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Usar «Generar ahora» (rayo) para sacar la orden de inmediato; la próxima fecha avanza una frecuencia.',
       'Abrir el Historial (reloj) para ver las órdenes del plan y si se cerraron a tiempo.',
       'Revisar arriba Cumplimiento, Planes vencidos y Sin responsable.',
+      'Elegir cómo se cuenta la siguiente fecha: «Fechas fijas» o «Desde que se cierra la anterior».',
+      'Tocar «Repuestos 7 días» para ver si el stock alcanza para los preventivos de la semana.',
     ],
     fields: [
       { label: 'Frecuencia', meaning: 'Cada cuántos días, semanas, meses o años se genera la orden.' },
@@ -177,6 +179,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Responsables', meaning: 'Técnicos y/o cuadrilla que quedan asignados a cada orden generada; reciben el aviso «Te asignaron la orden».' },
       { label: 'Pasos del preventivo', meaning: 'Lista que el técnico marca como Hecho o N/A dentro de la orden; no se puede finalizar con pasos pendientes.' },
       { label: 'Cumplimiento', meaning: 'Porcentaje de órdenes del plan cerradas a más tardar en su fecha límite.' },
+      { label: 'Desde el cierre', meaning: 'La siguiente fecha se cuenta desde que se cierra la orden anterior; mientras siga abierta no se genera otra.' },
+      { label: 'Repuestos 7 días', meaning: 'Refacciones que piden los preventivos de los próximos 7 días contra el stock; cada mañana se avisa de las que no alcanzan.' },
     ],
     tips: [
       'Los planes por uso real (horómetro) se configuran en Medidores, no aquí.',
@@ -352,6 +356,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Importar el calendario desde Excel o capturarlo a mano.',
       'Ver la vista semanal (matriz) o mensual y el resumen de horas.',
       'Consultar el resumen semanal por persona: horas programadas, extra, faltas y deudas de tiempo.',
+      'Revisar el aviso de cobertura: días de los próximos 14 en que nadie (o nadie de noche / de día) tiene turno.',
     ],
     fields: [
       { label: 'Mixto', meaning: 'Lunes a viernes de día y sábado medio día; domingo descanso.' },
@@ -379,10 +384,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Arrastrar una orden a otro día para reprogramarla.',
       'Abrir la orden desde el calendario.',
       'Imprimir el calendario para el pizarrón o la junta.',
+      'Ver los preventivos estimados (recuadro punteado): fechas en que los planes generarán su orden.',
+      'Leer la carga de cada día: horas de trabajo contra horas de turno, en verde, ámbar o rojo.',
     ],
     tips: [
       'Programar sin revisar la carga del técnico es la causa más común de atrasos. Revisa Carga de trabajo antes.',
       'Las órdenes vencidas aparecen como pendientes: atiéndelas o reprograma con motivo.',
+      'Un día en rojo con triángulo no tiene técnico de turno: ajusta Horarios antes de programar ahí.',
     ],
     related: ['orders', 'workload', 'roster'],
   },

@@ -15,6 +15,10 @@ export type HomeOverview = {
   approvals_pending: number;
   /** Compras aprobadas/enviadas cuya fecha esperada ya pasó; null = módulo de compras apagado. */
   late_purchases: number | null;
+  /** Repuestos que no alcanzan para los preventivos de los próximos 7 días; null = inventario apagado. */
+  pm_parts_short?: number | null;
+  /** Días de los próximos 7 sin técnico de turno (según Horarios). */
+  coverage_gaps?: number | null;
 };
 
 export const getHomeOverview = async (signal?: AbortSignal): Promise<HomeOverview> =>

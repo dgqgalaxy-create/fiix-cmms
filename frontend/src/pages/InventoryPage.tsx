@@ -105,7 +105,7 @@ export const InventoryPage = () => {
   const [itemsLoading, setItemsLoading] = useState(false);
   const [txLoading, setTxLoading] = useState(false);
   const [txExporting, setTxExporting] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') ?? '');
   const [itemsSearchQ, setItemsSearchQ] = useState('');
   const [txSearchQ, setTxSearchQ] = useState('');
   const [movementTypeFilter, setMovementTypeFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');

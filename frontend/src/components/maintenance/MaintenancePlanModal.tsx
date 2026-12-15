@@ -32,6 +32,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
     tasks: [],
     assigned_user_ids: [],
     crew_id: null,
+    schedule_mode: 'FIJO',
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,6 +55,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
         tasks: plan.tasks ? [...plan.tasks] : [],
         assigned_user_ids: plan.assigned_user_ids ? [...plan.assigned_user_ids] : [],
         crew_id: plan.crew_id ?? null,
+        schedule_mode: plan.schedule_mode ?? 'FIJO',
       });
       setZoneId((plan as any).asset?.zone_id || '');
     } else {
@@ -69,6 +71,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
         tasks: [],
         assigned_user_ids: [],
         crew_id: null,
+        schedule_mode: 'FIJO',
       });
       setZoneId('');
     }
@@ -103,6 +106,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
         tasks: (formData.tasks ?? []).map((task) => task.trim()).filter(Boolean),
         assigned_user_ids: formData.assigned_user_ids ?? [],
         crew_id: formData.crew_id ?? null,
+        schedule_mode: formData.schedule_mode ?? 'FIJO',
         ...(formData.next_due_date && (!plan || formData.next_due_date !== plan.next_due_date) ? { next_due_date: formData.next_due_date } : {}),
       };
       if (plan) {
@@ -319,6 +323,38 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
                   />
                 </div>
               </div>
+
+              <fieldset>
+                <legend className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">¿Cómo se cuenta la siguiente fecha?</legend>
+                <div className="space-y-2">
+                  {([
+                    ['FIJO', 'Fechas fijas', 'Cada frecuencia desde la fecha programada, aunque la orden anterior se haga tarde.'],
+                    ['DESDE_CIERRE', 'Desde que se cierra la anterior', 'La siguiente fecha se cuenta desde el cierre de la orden anterior; mientras siga abierta no se genera otra.'],
+                  ] as const).map(([mode, label, hint]) => (
+                    <label
+                      key={mode}
+                      className={`flex items-start gap-2 rounded-xl border px-3 py-2 cursor-pointer ${
+                        (formData.schedule_mode ?? 'FIJO') === mode
+                          ? 'border-blue-400 bg-blue-50 dark:border-blue-600 dark:bg-blue-950/30'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="plan-schedule-mode"
+                        value={mode}
+                        checked={(formData.schedule_mode ?? 'FIJO') === mode}
+                        onChange={() => setFormData({ ...formData, schedule_mode: mode })}
+                        className="mt-1"
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">{label}</span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5">Días de Anticipación *</label>
