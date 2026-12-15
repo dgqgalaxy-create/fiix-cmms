@@ -15,6 +15,7 @@ import { runPlanGeneration } from './pmGenerator';
 import { runLatePurchaseCheck } from './purchaseInsights';
 import { runWarrantyCheck } from './warrantyInsights';
 import { runPlanningChecks } from './planningForecast';
+import { runWeeklyInventoryReview, runWeeklyLowStockSummary } from './weeklyInventoryDigest';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -67,6 +68,19 @@ export const initCronJobs = () => {
       await scheduledRestoreCheck();
     } catch (error) {
       console.error('Error in scheduled restore check:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Lunes 8:30: revisión de inventario (al Administrador, si hay algo que corregir) y resumen de
+  // stock bajo con los borradores de OC que se pueden armar (a quien gestiona compras).
+  cron.schedule('30 8 * * 1', async () => {
+    if ((await getSharedMaintenanceState()).active) return;
+    try {
+      const review = await runWeeklyInventoryReview();
+      const lowStock = await runWeeklyLowStockSummary();
+      if (review || lowStock) console.log(`Weekly inventory notices: review ${review}, low stock ${lowStock}`);
+    } catch (error) {
+      console.error('Error in weekly inventory digest:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

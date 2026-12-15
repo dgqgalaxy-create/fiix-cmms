@@ -472,6 +472,11 @@ const PATTERNS: Array<[string, string]> = [
   ['{0} — Sin fin', '{0} — No end'],
   ['Fecha de creación: {0}', 'Created on: {0}'],
   ['Fecha de cierre: {0}', 'Closed on: {0}'],
+  // Avisos semanales de inventario (M-3, M-9)
+  ['Revisión de inventario: {0} por revisar', 'Inventory review: {0} to check'],
+  ['Stock descuadrado: {0} · Copias de importación: {1} · Posibles dobles capturas: {2}. Abre Inventario → Revisión para corregirlo.', 'Stock mismatches: {0} · Import copies: {1} · Possible double entries: {2}. Open Inventory → Review to fix it.'],
+  ['Stock bajo: {0} repuesto(s) en o bajo el mínimo', 'Low stock: {0} part(s) at or below the minimum'],
+  ['Borradores de OC posibles: {0} ({1} repuesto(s), {2}) · Ya en una OC abierta: {3} · Sin proveedor: {4}. Revisa y crea los borradores desde Inventario.', 'Possible draft POs: {0} ({1} part(s), {2}) · Already on an open PO: {3} · No vendor: {4}. Review and create the drafts from Inventory.'],
   ['{#0} faltan', '{0} short'],
   ['Faltan {#0} {0}', 'Short {0} {1}'],
   ['Faltan {#0}', 'Short {0}'],

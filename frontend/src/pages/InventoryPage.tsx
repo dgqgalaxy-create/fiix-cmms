@@ -386,6 +386,13 @@ export const InventoryPage = () => {
       changed = true;
     }
 
+    // `?drafts=1` (resumen semanal de stock bajo): abre la vista previa de borradores de OC.
+    if (next.get('drafts') === '1') {
+      if (canManagePurchases) setLowStockDraftOpen(true);
+      next.delete('drafts');
+      changed = true;
+    }
+
     // La pestaña se CONSERVA en la URL: la barra lateral la usa para resaltar
     // el submódulo activo. Solo se aplica al estado cuando cambia el valor.
     const tab = next.get('tab');
@@ -516,7 +523,7 @@ export const InventoryPage = () => {
     if (changed) {
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, items, locations, isLoading, setSearchParams]);
+  }, [searchParams, items, locations, isLoading, setSearchParams, canManagePurchases]);
 
   const handleOpenCatalogModal = async (type: 'category' | 'location' | 'vendor', item?: any, readOnly: boolean = false) => {
     setCatalogType(type);

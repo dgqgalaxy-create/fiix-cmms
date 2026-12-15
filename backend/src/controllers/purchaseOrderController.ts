@@ -507,7 +507,7 @@ export const updatePurchaseOrderLineCosts = async (req: AuthRequest, res: Respon
 
 /** Crea borradores de OC agrupados por proveedor con ítems bajo stock mínimo. */
 /** Calcula el plan de borradores con los datos actuales (lo usan la vista previa y la creación). */
-async function loadLowStockDraftPlan() {
+export async function loadLowStockDraftPlan() {
   const active = await prisma.item.findMany({
     where: { is_active: true },
     include: { vendor: { select: { id: true, name: true } } },
