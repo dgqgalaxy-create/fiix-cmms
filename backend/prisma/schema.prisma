@@ -448,6 +448,9 @@ model WorkOrder {
   crew                   Crew?                  @relation(fields: [crew_id], references: [id], onDelete: SetNull)
   /// Pasos a palomear (copiados del plan preventivo).
   tasks                  WorkOrderTask[]
+  /// Fila del checklist diario donde se detectó la falla (orden creada desde «No OK»).
+  checklist_row_id       String?                @db.Uuid
+  checklist_row          DailyChecklistRow?     @relation(fields: [checklist_row_id], references: [id], onDelete: SetNull)
 
   @@index([status, created_at])
   @@index([created_at])
@@ -455,6 +458,7 @@ model WorkOrder {
   @@index([asset_id])
   @@index([zone_id])
   @@index([scheduled_date, due_date])
+  @@index([checklist_row_id])
 }
 
 model KPIGoal {
@@ -954,6 +958,8 @@ model DailyChecklistRow {
   field_type    String         @default("CHECKBOX")
   line_statuses Json           @default("{}")
   observations  String?
+  /// Órdenes creadas desde esta fila (hallazgo «No OK»).
+  work_orders   WorkOrder[]
 }
 
 model Holiday {

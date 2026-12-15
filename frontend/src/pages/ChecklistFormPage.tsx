@@ -17,6 +17,7 @@ import {
   Loader2,
   Users,
   Ban,
+  Wrench,
 } from 'lucide-react';
 import {
   getChecklistById,
@@ -52,6 +53,11 @@ import {
   type ChecklistMissingItem,
 } from '../utils/checklistValidation';
 import { notify, confirmAction } from '../utils/feedback';
+import { CreateWorkOrderModal, type WorkOrderPrefill } from '../components/CreateWorkOrderModal';
+import { createWorkOrder } from '../api/workOrders';
+import { getChecklistWorkOrders, type ChecklistWorkOrder } from '../api/failureInsights';
+import { formatWorkOrderFolio } from '../utils/folio';
+import { formatDateOnly } from '../utils/dateUtils';
 import { asApiError } from '../utils/apiError';
 
 const PRINT_BLOCKED_MSG =
@@ -109,6 +115,16 @@ export default function ChecklistFormPage() {
       fetchChecklist(id);
     }
   }, [id]);
+
+  // Órdenes levantadas desde filas con falla («No OK») de este checklist.
+  const [rowOrders, setRowOrders] = useState<ChecklistWorkOrder[]>([]);
+  const [woPrefill, setWoPrefill] = useState<WorkOrderPrefill | null>(null);
+  const loadRowOrders = useCallback(() => {
+    if (!id) return;
+    getChecklistWorkOrders(id).then(setRowOrders).catch(() => undefined);
+  }, [id]);
+  useEffect(() => { loadRowOrders(); }, [loadRowOrders]);
+  useSocketRefresh(['refresh_work_orders', 'work_order_updated'], loadRowOrders);
 
   useSocketRefresh('refresh_checklists', () => {
     if (!id) return;
@@ -677,6 +693,19 @@ export default function ChecklistFormPage() {
   const canTransfer = isClaimedByMe && !pendingTransfer && canWriteOps;
   const columnCount = Math.max(1, checklist.column_count || 5);
   const lineNumbers = Array.from({ length: columnCount }, (_, i) => i + 1);
+  /** Abre «Nueva orden» con la actividad, las líneas con cruz y la observación de la fila. */
+  const openOrderForRow = (row: ChecklistRow) => {
+    const failedLines = lineNumbers.filter((line) => getRowLineStatus(row, line) === 'FAIL').map((line) => `L${line}`).join(', ');
+    const day = formatDateOnly(checklist.date);
+    const observation = (row.observations || '').trim();
+    setWoPrefill({
+      title: failedLines ? `Falla en checklist: ${row.activity_name} (${failedLines})` : `Falla en checklist: ${row.activity_name}`,
+      description: [observation, failedLines ? `Detectada en el checklist del ${day}, líneas ${failedLines}.` : `Detectada en el checklist del ${day}.`].filter(Boolean).join('\n\n'),
+      checklistRowId: row.id,
+      requesterName: checklist.technician?.name || undefined,
+      sourceLabel: failedLines ? `Desde el checklist del ${day}: ${row.activity_name} · ${failedLines}` : `Desde el checklist del ${day}: ${row.activity_name}`,
+    });
+  };
   const missingCellCount = incompleteMissing.reduce((n, m) => n + m.missingLines.length, 0);
   const missingObsCount = incompleteMissing.filter((m) => m.missingObservation).length;
 
@@ -1099,6 +1128,39 @@ export default function ChecklistFormPage() {
                         Obligatorio: hay cruz (falla) en esta fila
                       </p>
                     )}
+                    {needsObs && (() => {
+                      const orders = rowOrders.filter((order) => order.checklist_row_id === row.id);
+                      const canCreate = canWriteOps && hasPermission('CREATE_WORK_ORDERS');
+                      if (orders.length === 0 && !canCreate) return null;
+                      return (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 print:hidden">
+                          {orders.map((order) => (
+                            <button
+                              key={order.id}
+                              type="button"
+                              onClick={() => navigate(`/dashboard?wo=${order.id}`)}
+                              title="Abrir la orden de esta falla"
+                              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${order.status === 'FINALIZADO'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300'}`}
+                            >
+                              <Wrench size={11} aria-hidden />
+                              {formatWorkOrderFolio(order.folio)}
+                            </button>
+                          ))}
+                          {canCreate && (
+                            <button
+                              type="button"
+                              onClick={() => openOrderForRow(row)}
+                              className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            >
+                              <Wrench size={11} aria-hidden />
+                              {orders.length === 0 ? 'Crear orden' : 'Otra orden'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </td>
                 </tr>
                 );
@@ -1132,6 +1194,16 @@ export default function ChecklistFormPage() {
         </div>
       </div>
 
+      <CreateWorkOrderModal
+        isOpen={woPrefill !== null}
+        prefill={woPrefill}
+        onClose={() => setWoPrefill(null)}
+        onSubmit={async (data) => {
+          const created = await createWorkOrder(data);
+          notify(`Orden ${formatWorkOrderFolio(created?.folio)} creada desde el checklist.`);
+          loadRowOrders();
+        }}
+      />
       {isTransferModalOpen && (
         <div
           className={`${closing ? 'dialog-closing' : 'animate-in fade-in duration-150'} fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden`}

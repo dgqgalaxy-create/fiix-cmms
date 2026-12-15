@@ -14,14 +14,29 @@ import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categorie
 import { useAuth } from '../context/AuthContext';
 import { asApiError } from '../utils/apiError';
 import { useFieldConfig } from '../api/fieldConfig';
+import { ClipboardCheck } from 'lucide-react';
+import { RepeatFailureNotice } from './workorders/RepeatFailureNotice';
+
+/** Datos para abrir el formulario ya llenado (p. ej. desde una falla del checklist). */
+export interface WorkOrderPrefill {
+  title?: string;
+  description?: string;
+  /** Fila del checklist diario de donde sale la orden. */
+  checklistRowId?: string;
+  /** Texto del origen que se muestra arriba del formulario. */
+  sourceLabel?: string;
+  /** Solicitante sugerido (p. ej. quien hizo el checklist). */
+  requesterName?: string;
+}
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (data: any) => Promise<void>;
+  prefill?: WorkOrderPrefill | null;
 }
 
-export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
+export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Props) => {
   const { user } = useAuth();
   // Campos propios que la empresa ocultó, renombró o hizo obligatorios (Configuración).
   const f = useFieldConfig('WORK_ORDER');
@@ -75,6 +90,13 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       setCategories(categoriesData.filter((c) => c.is_active));
       setAssetId('');
       setZoneId('');
+      // Al abrir con datos previos (falla del checklist), se llenan título y descripción.
+      if (prefill) {
+        if (prefill.title !== undefined) setTitle(prefill.title);
+        if (prefill.description !== undefined) setDescription(prefill.description);
+        if (prefill.requesterName) setRequesterName(prefill.requesterName);
+        setMaintenanceType('CORRECTIVO');
+      }
     } catch {
       setError('Error al cargar datos del formulario');
     } finally {
@@ -84,9 +106,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
 
   useEffect(() => {
     if (isOpen) {
-    if (isOpen) {
       loadAssetsAndTechs();
-    }
     }
   }, [isOpen]);
 
@@ -149,6 +169,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
       if (requestImage && f.show('request_image')) {
         payload.append('request_image', requestImage);
       }
+      if (prefill?.checklistRowId) payload.append('checklist_row_id', prefill.checklistRowId);
       
       await onSubmit(payload);
       // Reset form
@@ -204,6 +225,12 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
           )}
 
           <form id="create-wo-form" onSubmit={handleSubmit} className="space-y-5">
+            {prefill?.sourceLabel && (
+              <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100">
+                <ClipboardCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
+                <span>{prefill.sourceLabel}</span>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Título</label>
               <input
@@ -280,6 +307,8 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                 </div>
               </div>
             </div>
+
+            <RepeatFailureNotice assetId={assetId} newTab />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {f.show('priority') && (
@@ -413,7 +442,11 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit }: Props) => {
                   required={f.required('requester', true)}
                   value={requesterName}
                   onChange={setRequesterName}
-                  options={requesters.map((req) => ({ value: req.name, label: req.name }))}
+                  options={[
+                    ...requesters.map((req) => ({ value: req.name, label: req.name })),
+                    // Solicitante sugerido que aún no está en el catálogo (se da de alta al crear).
+                    ...(requesterName && !requesters.some((req) => req.name === requesterName) ? [{ value: requesterName, label: requesterName }] : []),
+                  ]}
                   placeholder="Selecciona un solicitante"
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />

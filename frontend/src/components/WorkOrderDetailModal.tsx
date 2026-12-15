@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
-import { useNavigate } from 'react-router-dom';
-import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, ClipboardCheck } from 'lucide-react';
 import type { WorkOrder } from '../api/workOrders';
 import { getWorkOrderById } from '../api/workOrders';
 import { useAuth } from '../context/AuthContext';
@@ -22,7 +22,7 @@ import { formatWorkOrderFolio } from '../utils/folio';
 import { useWorkOrderPresence } from '../hooks/useWorkOrderPresence';
 import { socket } from '../api/socket';
 import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
-import { formatDate, formatDateTime } from '../utils/dateUtils';
+import { formatDate, formatDateOnly, formatDateTime } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/currency';
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
 import { InfoTip } from './common/InfoTip';
@@ -33,6 +33,7 @@ import { WorkOrderRelations } from './workorders/WorkOrderRelations';
 import { WorkOrderCostsSection } from './workorders/WorkOrderCostsSection';
 import { WorkOrderCrewSection } from './workorders/WorkOrderCrewSection';
 import { WorkOrderTasksSection } from './workorders/WorkOrderTasksSection';
+import { RepeatFailureNotice } from './workorders/RepeatFailureNotice';
 import { WorkOrderContractorSection } from './workorders/WorkOrderContractorSection';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { WorkOrderApprovalSection } from './workorders/WorkOrderApprovalSection';
@@ -791,6 +792,22 @@ export const WorkOrderDetailModal = ({
             </div>
           </div>
 
+          {workOrder.checklist_row && (
+            <Link
+              to={`/checklists/${workOrder.checklist_row.checklist.id}`}
+              className="mb-4 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 hover:bg-sky-100 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100 dark:hover:bg-sky-950/50"
+            >
+              <ClipboardCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
+              <span>{`Detectada en el checklist del ${formatDateOnly(workOrder.checklist_row.checklist.date)}: ${workOrder.checklist_row.activity_name}`}</span>
+            </Link>
+          )}
+
+          {workOrder.maintenance_type === 'CORRECTIVO' && (
+            <div className="mb-4">
+              <RepeatFailureNotice assetId={workOrder.asset_id} excludeId={workOrder.id} compact />
+            </div>
+          )}
+
           <WorkOrderEstimate
             workOrder={workOrder}
             canEdit={user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR'}
@@ -1116,6 +1133,7 @@ export const WorkOrderDetailModal = ({
                           setFailureRemedyId(next.remedyId);
                         }}
                         readOnly={isReadOnly}
+                        assetId={workOrder.asset_id}
                         recorded={{
                           problem: (displayWO as { failure_problem?: { name: string } | null }).failure_problem,
                           cause: (displayWO as { failure_cause?: { name: string } | null }).failure_cause,

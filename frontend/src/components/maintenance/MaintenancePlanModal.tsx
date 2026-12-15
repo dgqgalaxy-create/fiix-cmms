@@ -176,18 +176,19 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
   );
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-3xl my-8">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50 sticky top-0 z-10 rounded-t-2xl">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+    <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-2 sm:p-4 z-50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+      {/* Alto máximo = pantalla: el encabezado queda fijo arriba y solo el formulario se desplaza. */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-3xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden">
+        <div className="shrink-0 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900">
+          <h2 id="plan-modal-title" className="text-xl font-bold text-slate-900 dark:text-slate-100">
             {plan ? 'Editar Plan Preventivo' : 'Nuevo Plan Preventivo'}
           </h2>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 rounded-full transition-colors">
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800 rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6">
+        <form onSubmit={handleSubmit} className="p-6 flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {error && (
             <div className="mb-6 p-4 bg-rose-50 text-rose-600 rounded-xl text-sm border border-rose-100">
               {error}

@@ -129,6 +129,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Subir archivos, comentar, relacionar órdenes (duplicada, bloquea, causada por) y ver la bitácora.',
       'Exportar a PDF y, al finalizar, registrar el árbol de fallas (Problema → Causa → Solución).',
       'Eliminar una orden definitivamente (permiso + contraseña de desarrollador + escribir ELIMINAR).',
+      'Revisar el aviso de falla repetida: al elegir el equipo se muestran sus correctivos de los últimos 30 días.',
     ],
     fields: [
       { label: 'Estados', meaning: 'Pendiente → En proceso → En espera ↔ En proceso → Finalizada. Anulada es el archivo de invalidadas.' },
@@ -138,6 +139,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Categoría', meaning: 'Clasificación libre (seguridad, mejora, proyecto…) para reportar.' },
       { label: 'Bitácora', meaning: 'Todo lo que pasó en la orden: cambios, fotos, refacciones, kit y quién lo hizo.' },
       { label: 'Cambios sin revisar', meaning: 'Punto que indica movimientos desde tu última visita; se apaga al abrirla.' },
+      { label: 'Falla repetida', meaning: 'Aviso con los correctivos del mismo equipo en los últimos 30 días; en rojo si son 2 o más.' },
     ],
     tips: [
       'No cierres una orden solo para quitarla de la lista: genera retrabajo y baja el indicador de resuelto a la primera.',
@@ -307,6 +309,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     actions: [
       'Capturar el checklist del día marcando Cumple, No cumple o N/A por punto.',
       'Agregar observaciones y fotos donde haga falta.',
+      'En una fila con cruz (falla), usar «Crear orden»: la orden sale con la actividad, las líneas y la observación, y su folio queda en la fila.',
       'Firmar y finalizar; el líder de mantenimiento puede revisarlo.',
       'Imprimir el checklist finalizado en formato carta.',
       'Consultar el histórico por fecha, técnico y estado.',
@@ -316,10 +319,12 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Finalizado', meaning: 'Firmado y cerrado; ya se puede imprimir.' },
       { label: 'Revisado', meaning: 'Revisado por el líder de mantenimiento.' },
       { label: 'No cumple', meaning: 'Punto con problema: genera aviso para dar seguimiento.' },
+      { label: 'FOL-… en la fila', meaning: 'Orden creada desde esa falla; un clic la abre.' },
     ],
     tips: [
       'Un “No cumple” repetido en la misma línea es señal de un problema de fondo: revisa el histórico.',
-      'El checklist diario no sustituye una OT: si requiere reparación, crea la orden.',
+      'El checklist diario no sustituye una OT: si requiere reparación, crea la orden desde la misma fila.',
+      '«Crear orden» lo ve quien tiene el permiso Crear órdenes (por defecto Administrador y Gestionador).',
     ],
     related: ['orders', 'plans'],
   },
@@ -464,11 +469,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Clasifica las fallas en Problema → Causa → Solución. Al cerrar órdenes correctivas puedes registrar este análisis (opcional) y aquí se acumula.',
     actions: [
       'Registrar el árbol al finalizar una orden correctiva.',
+      'Al elegir el problema, tocar una de las sugerencias «Lo más registrado» para llenar causa y solución.',
       'Consultar el Pareto de fallas más frecuentes y sus causas.',
       'Usar la información para decidir planes preventivos o compras de refacción.',
     ],
     tips: [
       'Dos o tres causas bien clasificadas valen más que mil notas sueltas.',
+      'Las sugerencias ponen primero lo registrado en el mismo equipo.',
       'El análisis es opcional al cerrar, pero es lo que permite dejar de apagar fuegos.',
     ],
     related: ['orders', 'plans', 'stats'],

@@ -1,3 +1,4 @@
+import { getRecentAssetFailures } from '../controllers/failureInsightsController';
 ﻿import { Router } from 'express';
 import { getWorkOrderTimeline } from '../controllers/woTimelineController';
 import {
@@ -56,6 +57,7 @@ router.delete('/:id/costs/:costId', authenticate, requireWritable, requirePermis
 
 router.get('/requesters', authenticate, getRequesters);
 router.get('/mine-open-count', authenticate, getMineOpenCount);
+router.get('/recent-failures', authenticate, getRecentAssetFailures);
 
 router.get('/summary', authenticate, getWorkOrdersSummary);
 router.get('/line-stoppage', authenticate, getLineStoppageStatus);

@@ -39,6 +39,10 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: en el Checklist diario, «Crear orden» en cada fila con falla; la orden sale llena con la actividad, las líneas y la observación, y su folio queda en la fila.",
+    "Nuevo: aviso de falla repetida. Al elegir el equipo en una orden nueva, y en el detalle de las correctivas, ves sus correctivos de los últimos 30 días.",
+    "Nuevo: al registrar el árbol de fallas, se sugieren la causa y la solución más usadas para el problema elegido (primero las del mismo equipo).",
+    "Corrección: el formulario Nuevo / Editar plan preventivo ya no tapa el título y se puede escribir en él.",
     "Nuevo: los planes preventivos tienen responsables (técnicos y/o cuadrilla): cada orden generada les queda asignada y les llega el aviso.",
     "Nuevo: pasos del preventivo. El plan lleva su lista de pasos; en la orden el técnico marca cada uno Hecho o N/A y no se puede finalizar con pasos pendientes.",
     "Nuevo: botón «Generar ahora» e «Historial» por plan, con cumplimiento a tiempo; arriba de Planes ves Cumplimiento, Planes vencidos y Sin responsable.",

@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.144.0 - 15 de Diciembre, 2026)*
+*(Versión 1.145.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,20 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.145.0 — 15 de diciembre de 2026
+
+### Fallas: crear orden desde el checklist, falla repetida y causa sugerida
+
+- **Checklist diario:** en una fila con cruz (falla) pulsa **Crear orden**. El formulario sale con la actividad,
+  las líneas con cruz, la observación y el técnico del checklist como solicitante; elige zona y equipo y crea.
+  El folio queda en la fila (un clic lo abre) y la orden indica «Detectada en el checklist del …». El botón lo ve
+  quien tiene el permiso **Crear órdenes**.
+- **Falla repetida:** al elegir el equipo en una orden nueva, y en el detalle de las órdenes correctivas, verás
+  cuántos correctivos tuvo en los últimos 30 días (en rojo si son 2 o más) con enlace a cada uno.
+- **Árbol de fallas:** al finalizar una correctiva y elegir el Problema, toca una sugerencia de **Lo más
+  registrado para este problema** para llenar Causa y Solución (primero las del mismo equipo).
+- Corrección: el formulario **Nuevo / Editar plan** ya no tapa el título; el encabezado queda fijo.
 
 ## Novedades v1.144.0 — 15 de diciembre de 2026
 

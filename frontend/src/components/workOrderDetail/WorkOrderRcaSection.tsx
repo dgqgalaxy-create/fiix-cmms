@@ -1,5 +1,7 @@
-import { GitBranch } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { GitBranch, Lightbulb } from 'lucide-react';
 import { SearchableSelect } from '../ui/SearchableSelect';
+import { getRcaSuggestions, type RcaSuggestion } from '../../api/failureInsights';
 
 /** Catálogo del árbol de fallas tal como lo devuelve GET /api/rca/tree. */
 export type RcaRemedy = { id: string; name: string };
@@ -18,15 +20,41 @@ export function WorkOrderRcaSection({
   onChange,
   readOnly,
   recorded,
+  assetId,
 }: {
   tree: RcaProblem[];
   value: RcaSelection;
   onChange: (next: RcaSelection) => void;
   readOnly: boolean;
   recorded: { problem?: { name: string } | null; cause?: { name: string } | null; remedy?: { name: string } | null };
+  /** Equipo de la orden: sus causas/soluciones previas se sugieren primero. */
+  assetId?: string;
 }) {
   const causes = tree.find((p) => p.id === value.problemId)?.causes ?? [];
   const remedies = causes.find((c) => c.id === value.causeId)?.remedies ?? [];
+  const suggestionKey = !readOnly && value.problemId ? `${value.problemId}|${assetId ?? ''}` : '';
+  const [loaded, setLoaded] = useState<{ key: string; list: RcaSuggestion[] } | null>(null);
+
+  useEffect(() => {
+    if (!suggestionKey) return;
+    let cancelled = false;
+    getRcaSuggestions(value.problemId, assetId)
+      .then((list) => { if (!cancelled) setLoaded({ key: suggestionKey, list }); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [suggestionKey, value.problemId, assetId]);
+
+  const suggestions = loaded && loaded.key === suggestionKey ? loaded.list : [];
+
+  // Solo lo que sigue en el catálogo activo del problema elegido.
+  const usable = suggestions
+    .map((item) => {
+      const cause = causes.find((c) => c.id === item.cause_id);
+      if (!cause) return null;
+      const remedyOk = item.remedy_id && cause.remedies?.some((r) => r.id === item.remedy_id);
+      return { ...item, remedy_id: remedyOk ? item.remedy_id : null, remedy_name: remedyOk ? item.remedy_name : null };
+    })
+    .filter((item): item is RcaSuggestion => item !== null);
 
   return (
     <div className="mt-4 p-4 bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900 rounded-xl">
@@ -51,6 +79,38 @@ export function WorkOrderRcaSection({
             inputClassName="w-full px-3 py-2 pr-8 border border-orange-200 dark:border-orange-800 rounded-lg text-sm bg-white dark:bg-slate-900"
           />
         </div>
+
+        {value.problemId && usable.length > 0 && (
+          <div className="animate-in fade-in duration-200 rounded-lg border border-orange-200 bg-white/70 p-2.5 dark:border-orange-900 dark:bg-slate-900/60">
+            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-orange-800 dark:text-orange-200">
+              <Lightbulb size={13} aria-hidden /> Lo más registrado para este problema
+            </span>
+            <div className="flex flex-col gap-1.5">
+              {usable.map((item) => {
+                const selected = value.causeId === item.cause_id && (value.remedyId || null) === item.remedy_id;
+                const label = item.remedy_name ? `${item.cause_name} → ${item.remedy_name}` : item.cause_name;
+                const times = item.asset_count > 0
+                  ? (item.count === 1 ? '1 vez, en este equipo' : `${item.count} veces · ${item.asset_count} en este equipo`)
+                  : (item.count === 1 ? '1 vez' : `${item.count} veces`);
+                return (
+                  <button
+                    key={`${item.cause_id}-${item.remedy_id ?? ''}`}
+                    type="button"
+                    onClick={() => onChange({ problemId: value.problemId, causeId: item.cause_id, remedyId: item.remedy_id ?? '' })}
+                    aria-pressed={selected}
+                    className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${selected
+                      ? 'border-orange-500 bg-orange-100 text-orange-900 dark:border-orange-500 dark:bg-orange-900/50 dark:text-orange-50'
+                      : 'border-orange-200 bg-white text-slate-700 hover:bg-orange-50 dark:border-orange-900 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-orange-950/40'}`}
+                  >
+                    <span className="min-w-0 font-medium">{label}</span>
+                    <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{times}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[11px] text-orange-700/80 dark:text-orange-300/80">Toca una para llenar causa y solución; puedes cambiarlas abajo.</p>
+          </div>
+        )}
 
         {value.problemId && (
           <div className="animate-in fade-in duration-200">

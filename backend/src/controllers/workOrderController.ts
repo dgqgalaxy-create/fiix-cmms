@@ -8,6 +8,7 @@ import { evaluateApproval } from './approvalController';
 import { Request, Response } from 'express';
 import { mergePortalConfig } from '../utils/portalConfig';
 import type { Prisma } from '@prisma/client';
+import { isUuid } from '../middlewares/uuidParams';
 import prisma from '../config/prisma';
 import { missingRequiredField } from '../utils/fieldConfig';
 import { AuthRequest } from '../middlewares/authMiddleware';
@@ -239,6 +240,8 @@ const WO_LIST_SELECT = {
   resolution_notes: true,
   maintenance_plan_id: true,
   estimated_hours: true,
+  asset_id: true,
+  checklist_row: { select: { id: true, activity_name: true, checklist: { select: { id: true, date: true } } } },
   asset: { select: { id: true, name: true, internal_code: true } },
   zone: { select: { id: true, name: true } },
   created_by: { select: { id: true, name: true } },
@@ -560,6 +563,7 @@ export const getWorkOrderById = async (req: AuthRequest, res: Response): Promise
         failure_problem: true,
         failure_cause: true,
         failure_remedy: true,
+        checklist_row: { select: { id: true, activity_name: true, checklist: { select: { id: true, date: true } } } },
         inventory_transactions: {
           where: { amount: { lt: 0 } },
           include: {
@@ -750,6 +754,19 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
+    // Orden levantada desde una fila «No OK» del checklist diario.
+    let checklistRowId: string | null = null;
+    if (req.body.checklist_row_id) {
+      const row = isUuid(req.body.checklist_row_id)
+        ? await prisma.dailyChecklistRow.findUnique({ where: { id: String(req.body.checklist_row_id) }, select: { id: true } })
+        : null;
+      if (!row) {
+        res.status(400).json({ error: 'La fila del checklist no existe.' });
+        return;
+      }
+      checklistRowId = row.id;
+    }
+
     if (requester_name) {
       const nameTrimmed = requester_name.trim();
       const existingReq = await prisma.requester.findUnique({ where: { name: nameTrimmed } });
@@ -775,6 +792,7 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
         scheduled_date: scheduled_date ? parseDateInput(scheduled_date) : null,
         due_date: due_date ? parseDateInput(due_date) : null,
         request_image_url,
+        checklist_row_id: checklistRowId,
         created_by_id: req.user.userId,
         // Base de la métrica de atención: si nace asignada, cuenta desde su creación.
         assigned_at: assigned_technicians_ids && assigned_technicians_ids.length > 0 ? new Date() : null,

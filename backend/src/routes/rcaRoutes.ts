@@ -1,3 +1,4 @@
+import { getRcaSuggestions } from '../controllers/failureInsightsController';
 import { Router } from 'express';
 import {
   getRcaTree,
@@ -20,6 +21,7 @@ guardUuidParams(router);
 router.use(authenticate);
 
 router.get('/tree', getRcaTree);
+router.get('/suggestions', getRcaSuggestions);
 
 router.get('/problems', requirePermission('VIEW_RCA'), getProblems);
 router.post('/problems', requirePermission('MANAGE_RCA'), createProblem);

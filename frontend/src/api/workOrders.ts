@@ -12,6 +12,9 @@ export interface WorkOrder {
   id: string;
   folio: number;
   title: string;
+  /** Fila del checklist diario de donde salió la orden (hallazgo «No OK»). */
+  checklist_row?: { id: string; activity_name: string; checklist: { id: string; date: string } } | null;
+  asset_id?: string;
   description?: string;
   status: 'PENDIENTE' | 'EN_PROCESO' | 'EN_ESPERA' | 'FINALIZADO' | 'ANULADO';
   hold_reason?: string;

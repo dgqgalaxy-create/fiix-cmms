@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.145.0 (15 de diciembre de 2026) — Estable
+
+- **Fallas:** **Crear orden** desde una fila con falla del checklist (ligada y con su folio en la fila), aviso de **falla repetida** (correctivos del equipo en 30 días) al crear y en el detalle, y **causa → solución sugeridas** al registrar el árbol de fallas.
+- Corrección: el formulario Nuevo / Editar plan preventivo ya no tapa el título.
+
+[Detalle de la versión](releases/v1.145.0.md).
+
 ### Novedades en v1.144.0 (15 de diciembre de 2026) — Estable
 
 - **Preventivos:** las órdenes de los planes salen con fecha programada, fecha límite y zona; responsables (técnicos y/o cuadrilla) asignados con aviso; **pasos del preventivo** que se marcan en la orden y bloquean el cierre si faltan; botón **Generar ahora**; **Historial** por plan con **cumplimiento** a tiempo.

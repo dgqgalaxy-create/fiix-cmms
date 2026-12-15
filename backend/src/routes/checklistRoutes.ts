@@ -1,3 +1,4 @@
+import { getChecklistWorkOrders } from '../controllers/failureInsightsController';
 import { Router } from 'express';
 import { 
   getTodayChecklist, 
@@ -63,6 +64,7 @@ router.post('/:id/start', requireWritable, startChecklist);
 router.post('/:id/transfer', requireWritable, transferChecklist);
 router.post('/:id/assign-technician', requireWritable, requirePermission('ASSIGN_CHECKLIST_TECHNICIAN'), assignChecklistTechnician);
 router.post('/:id/request-continuation', requireWritable, requestChecklistContinuation);
+router.get('/:id/work-orders', getChecklistWorkOrders);
 router.get('/:id', getChecklistById);
 router.put('/row/:rowId', requireWritable, updateChecklistRow);
 router.post('/:id/submit', requireWritable, submitChecklist);
