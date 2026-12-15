@@ -97,6 +97,9 @@ model User {
   /// Se incrementa para invalidar todas las sesiones abiertas (cerrar sesión en todos lados,
   /// cambio o restablecimiento de contraseña, desactivación).
   token_version        Int             @default(0)
+  /// Verificación en dos pasos activa (las claves viven en UserTwoFactor, nunca en este registro).
+  totp_enabled         Boolean         @default(false)
+  two_factor           UserTwoFactor?
   login_events         LoginEvent[]    @relation("UserLoginEvents")
   /// Tarifa por hora (MXN). Alimenta el costo de mano de obra.
   hourly_rate          Float?
@@ -1803,4 +1806,17 @@ model WorkOrderTask {
   created_at    DateTime  @default(now())
 
   @@index([work_order_id])
+}
+
+/// Verificación en dos pasos (M-11): clave de la app autenticadora, clave en configuración (aún sin
+/// confirmar), último paso de 30 s usado (no repetir el mismo código) y hashes SHA-256 de los códigos
+/// de recuperación de un solo uso. Tabla aparte para que ninguna consulta de usuarios los traiga.
+model UserTwoFactor {
+  user_id        String   @id @db.Uuid
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  secret         String?
+  pending_secret String?
+  last_step      Int?
+  recovery_codes Json?
+  updated_at     DateTime @updatedAt
 }

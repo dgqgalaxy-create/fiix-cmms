@@ -7,6 +7,12 @@ import {
   myLoginEvents,
   changePassword,
   getLoginHint,
+  loginSecondStep,
+  getTwoFactor,
+  setupTwoFactor,
+  enableTwoFactor,
+  disableTwoFactor,
+  regenerateRecoveryCodes,
 } from '../controllers/authController';
 import { authenticate } from '../middlewares/authMiddleware';
 import { createRateLimiter } from '../middlewares/rateLimit';
@@ -31,6 +37,26 @@ const loginLimiter = createRateLimiter({
 });
 
 router.post('/login', loginLimiter, login);
+
+/** Segundo paso (código de la app autenticadora): 10 intentos / 15 min por pase e IP. */
+const twoFactorLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Demasiados códigos incorrectos. Espera 15 minutos o prueba más tarde.',
+  keyFn: (req) => String(req.body?.challenge || '').slice(-24),
+  onLimited: (req) => {
+    void recordLoginEvent(req, 'RATE_LIMITED', { identifier: 'código de verificación' });
+  },
+});
+router.post('/login/2fa', twoFactorLimiter, loginSecondStep);
+
+/** Verificación en dos pasos de la propia cuenta (opcional). */
+const twoFactorManageLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
+router.get('/2fa', authenticate, getTwoFactor);
+router.post('/2fa/setup', authenticate, twoFactorManageLimiter, setupTwoFactor);
+router.post('/2fa/enable', authenticate, twoFactorManageLimiter, enableTwoFactor);
+router.post('/2fa/disable', authenticate, twoFactorManageLimiter, disableTwoFactor);
+router.post('/2fa/recovery-codes', authenticate, twoFactorManageLimiter, regenerateRecoveryCodes);
 /** Sin authenticate: debe poder borrar la cookie aunque la sesión ya haya caducado. */
 router.post('/logout', logout);
 router.post('/logout-others', authenticate, logoutOthers);

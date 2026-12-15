@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { Modal } from '../ui/Modal';
 import { formatDateTime } from '../../utils/dateUtils';
 import { getMyLogins, logoutOtherDevices, LOGIN_EVENT_LABEL, type MyLoginEvent } from '../../api/security';
+import { TwoFactorSection } from './TwoFactorSection';
 
 /**
  * «Mis sesiones»: últimos accesos de la propia cuenta y botón para cerrar la sesión en los
@@ -90,6 +91,7 @@ export function MySessionsModal({ onClose }: { onClose: () => void }) {
         )
       }
     >
+      <TwoFactorSection />
       {done && (
         <p className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
           <CheckCircle2 size={16} /> {done} Este dispositivo sigue dentro.

@@ -486,6 +486,9 @@ const PATTERNS: Array<[string, string]> = [
   ['Movimiento entrada {0} corregido (efecto sobre stock revertido) · {1}', 'Stock-in movement {0} corrected (effect on stock reverted) · {1}'],
   ['Movimiento salida {0} corregido (efecto sobre stock revertido) · {1}', 'Stock-out movement {0} corrected (effect on stock reverted) · {1}'],
   ['{0}: {1} → {2}', '{0}: {1} → {2}'],
+  ['Activa. Al entrar se pide el código de tu app autenticadora. Códigos de recuperación sin usar: {0}.', 'On. Signing in asks for the code from your authenticator app. Unused recovery codes: {0}.'],
+  ['{0} podrá entrar solo con su contraseña y después volver a activarla desde «Mis sesiones».', '{0} will be able to sign in with just their password and turn it on again later from «My sessions».'],
+  ['Verificación en dos pasos quitada a {0}', 'Two-step verification removed for {0}'],
   // Avisos semanales de inventario (M-3, M-9)
   ['Revisión de inventario: {0} por revisar', 'Inventory review: {0} to check'],
   ['Stock descuadrado: {0} · Copias de importación: {1} · Posibles dobles capturas: {2}. Abre Inventario → Revisión para corregirlo.', 'Stock mismatches: {0} · Import copies: {1} · Possible double entries: {2}. Open Inventory → Review to fix it.'],

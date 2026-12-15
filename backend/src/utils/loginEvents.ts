@@ -16,9 +16,14 @@ export type LoginEventType =
   | 'LOGOUT'
   | 'LOGOUT_OTHERS'
   | 'PASSWORD_CHANGED'
-  | 'SESSIONS_REVOKED';
+  | 'SESSIONS_REVOKED'
+  | 'BAD_2FA_CODE'
+  | 'RECOVERY_CODE_USED'
+  | 'TWO_FACTOR_ENABLED'
+  | 'TWO_FACTOR_DISABLED'
+  | 'TWO_FACTOR_RESET';
 
-export const FAILED_EVENTS: LoginEventType[] = ['BAD_PASSWORD', 'UNKNOWN_USER', 'INACTIVE', 'RATE_LIMITED'];
+export const FAILED_EVENTS: LoginEventType[] = ['BAD_PASSWORD', 'UNKNOWN_USER', 'INACTIVE', 'RATE_LIMITED', 'BAD_2FA_CODE'];
 
 /** Intentos fallidos sobre una cuenta existente que disparan el aviso a administradores. */
 export const FAILED_ALERT_THRESHOLD = 5;

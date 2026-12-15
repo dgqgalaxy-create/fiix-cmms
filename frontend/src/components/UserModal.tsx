@@ -2,12 +2,13 @@
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect } from 'react';
-import { X, Loader2, Save, Trash2, Eye, EyeOff } from 'lucide-react';
+import { X, Loader2, Save, Trash2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import type { User } from '../api/users';
 import { useAuth } from '../context/AuthContext';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getRoles, type RoleDefinition } from '../api/roles';
-import { confirmAction } from '../utils/feedback';
+import { confirmAction, notify } from '../utils/feedback';
+import { resetUserTwoFactor } from '../api/security';
 import { asApiError } from '../utils/apiError';
 
 interface Props {
@@ -66,12 +67,44 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
     }
   }, [isOpen, user]);
 
+  // Verificación en dos pasos de la cuenta: el administrador solo puede quitarla (perdió el celular).
+  const [twoFactorOn, setTwoFactorOn] = useState(false);
+  const [resetting2fa, setResetting2fa] = useState(false);
+  useEffect(() => {
+    if (isOpen) setTwoFactorOn(Boolean(user?.totp_enabled));
+  }, [isOpen, user]);
+
   if (!isOpen) return null;
+
+  const handleReset2fa = async () => {
+    if (!user) return;
+    const ok = await confirmAction({
+      title: '¿Quitar la verificación en dos pasos?',
+      message: `${user.name} podrá entrar solo con su contraseña y después volver a activarla desde «Mis sesiones».`,
+      confirmLabel: 'Quitar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setResetting2fa(true);
+    try {
+      await resetUserTwoFactor(user.id);
+      setTwoFactorOn(false);
+      notify('Se quitó la verificación en dos pasos.', 'success');
+    } catch (caught) {
+      notify(asApiError(caught).response?.data?.error || 'No se pudo quitar la verificación en dos pasos.', 'error');
+    } finally {
+      setResetting2fa(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isEditing && !password) {
       setError('La contraseña es obligatoria para usuarios nuevos.');
+      return;
+    }
+    if (password && password.trim().length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres.');
       return;
     }
 
@@ -176,6 +209,7 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
                   type={showPassword ? "text" : "password"} 
                   required={!isEditing}
                   placeholder={isEditing ? "Dejar vacío si no quieres cambiarla" : "Mínimo 6 caracteres"}
+                  minLength={6}
                   className="w-full pl-4 pr-12 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -265,6 +299,26 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
                       : 'No podrá iniciar sesión ni ser asignado a nuevas órdenes, pero se conservará su historial.'}
                   </p>
                 </div>
+              </div>
+            )}
+            {isEditing && twoFactorOn && (
+              <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <div>
+                    <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200">Verificación en dos pasos activa</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">Si perdió el celular y sus códigos de recuperación, quítala para que pueda entrar.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={resetting2fa}
+                  onClick={() => void handleReset2fa()}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400"
+                >
+                  {resetting2fa && <Loader2 size={14} className="animate-spin" />}
+                  Quitar verificación
+                </button>
               </div>
             )}
           </form>

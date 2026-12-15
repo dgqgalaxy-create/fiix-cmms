@@ -18,3 +18,22 @@ BEGIN
 END $$;
 ALTER TABLE "SystemSettings" ADD COLUMN IF NOT EXISTS "purchase_link_url" TEXT;
 ALTER TABLE "SystemSettings" ADD COLUMN IF NOT EXISTS "purchase_link_label" TEXT;
+
+-- M-11: verificación en dos pasos (opcional por usuario). Las claves van en tabla aparte.
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "totp_enabled" BOOLEAN NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS "UserTwoFactor" (
+  "user_id" UUID NOT NULL,
+  "secret" TEXT,
+  "pending_secret" TEXT,
+  "last_step" INTEGER,
+  "recovery_codes" JSONB,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "UserTwoFactor_pkey" PRIMARY KEY ("user_id")
+);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'UserTwoFactor_user_id_fkey') THEN
+    ALTER TABLE "UserTwoFactor" ADD CONSTRAINT "UserTwoFactor_user_id_fkey"
+      FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;

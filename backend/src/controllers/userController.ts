@@ -6,6 +6,11 @@ import { Role } from '@prisma/client';
 import { emitRefresh, emitToUser, getConnectedUserIds } from '../utils/socket';
 import { writeAuditLog } from '../utils/auditLog';
 import { diffRequestedChanges } from '../utils/auditChanges';
+import { removeTwoFactor } from '../utils/twoFactor';
+import { recordLoginEvent } from '../utils/loginEvents';
+
+/** Largo mínimo de contraseña (igual que al cambiarla uno mismo). */
+export const MIN_PASSWORD_LENGTH = 6;
 
 export const getUsers = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -30,6 +35,8 @@ export const getUsers = async (req: Request, res: Response): Promise<void> => {
         hourly_rate: true,
         // Última conexión (heartbeat cada 30 s): la muestran las tarjetas de Personal.
         last_active: true,
+        // Verificación en dos pasos activa (sin claves): la ve el administrador en Personal.
+        totp_enabled: true,
       }
     });
 
@@ -46,6 +53,10 @@ export const createUser = async (req: Request, res: Response): Promise<void> => 
     
     if (!name || !email || !password || !role) {
       res.status(400).json({ error: 'Todos los campos son obligatorios' });
+      return;
+    }
+    if (String(password).trim().length < MIN_PASSWORD_LENGTH) {
+      res.status(400).json({ error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.` });
       return;
     }
 
@@ -119,6 +130,10 @@ export const updateUser = async (req: Request, res: Response): Promise<void> => 
     }
     let passwordChanged = false;
     if (password && password.trim() !== '') {
+      if (password.trim().length < MIN_PASSWORD_LENGTH) {
+        res.status(400).json({ error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.` });
+        return;
+      }
       updateData.password_hash = await bcrypt.hash(password, 10);
       passwordChanged = true;
     }
@@ -393,5 +408,36 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
   } catch (error) {
     console.error('Error fetching me:', error);
     res.status(500).json({ error: 'Error al obtener datos del usuario' });
+  }
+};
+
+/**
+ * POST /users/:id/reset-2fa — el administrador quita la verificación en dos pasos de una cuenta
+ * (p. ej. perdió el celular y sus códigos de recuperación). La persona entra solo con su contraseña
+ * y puede volver a activarla.
+ */
+export const resetUserTwoFactor = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const user = await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, totp_enabled: true } });
+    if (!user) {
+      res.status(404).json({ error: 'Usuario no encontrado' });
+      return;
+    }
+    await removeTwoFactor(id);
+    const actorU = (req as any).user?.userId as string | undefined;
+    await recordLoginEvent(req, 'TWO_FACTOR_RESET', { userId: id, actorId: actorU ?? null });
+    await writeAuditLog({
+      userId: actorU ?? null,
+      action: 'USER_2FA_RESET',
+      entity: 'user',
+      entityId: id,
+      summary: `Verificación en dos pasos quitada a ${user.name}`,
+    });
+    emitRefresh('refresh_users');
+    res.json({ id, totp_enabled: false });
+  } catch (error) {
+    console.error('Error resetting 2FA:', error);
+    res.status(500).json({ error: 'No se pudo quitar la verificación en dos pasos.' });
   }
 };

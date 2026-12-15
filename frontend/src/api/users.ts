@@ -16,6 +16,8 @@ export interface User {
   /** Rol configurable asignado (RoleDefinition); si falta, aplica el enum. */
   role_id?: string | null;
   role_def?: { id: string; name: string; base_role: string } | null;
+  /** Tiene activa la verificación en dos pasos. */
+  totp_enabled?: boolean;
   /** Flag global: si SLA está desactivado, el frontend oculta sus indicativos. */
   sla_enabled?: boolean;
 }

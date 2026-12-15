@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import api from '../api/axios';
-import { Mail, Lock, Loader2, Eye, EyeOff, Info, X } from 'lucide-react';
+import { Mail, Lock, Loader2, Eye, EyeOff, Info, X, ShieldCheck } from 'lucide-react';
 import { APP_VERSION } from '../version';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
 import { asApiError } from '../utils/apiError';
@@ -15,6 +15,9 @@ export const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // Verificación en dos pasos: pase de 5 min que da el servidor tras la contraseña correcta.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [postWipeMessage, setPostWipeMessage] = useState<string | null>(null);
   const [loginHint, setLoginHint] = useState<{
@@ -49,6 +52,19 @@ export const Login = () => {
 
   const dismissPostWipeMessage = () => setPostWipeMessage(null);
 
+  const showLoginError = (caught: unknown) => {
+    const err = asApiError(caught);
+    const status = err.response?.status;
+    const apiError = err.response?.data?.error as string | undefined;
+    if (status === 401) {
+      setError(apiError || 'Contraseña o usuario incorrectos');
+    } else if (apiError) {
+      setError(apiError);
+    } else {
+      setError('Ocurrió un error al iniciar sesión');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -56,22 +72,45 @@ export const Login = () => {
 
     try {
       const response = await api.post('/auth/login', { email, password });
+      if (response.data?.twoFactorRequired) {
+        setChallenge(String(response.data.challenge));
+        setCode('');
+        return;
+      }
       login(response.data.user);
       navigate('/home');
     } catch (caught) {
-      const err = asApiError(caught);
-      const status = err.response?.status;
-      const apiError = err.response?.data?.error as string | undefined;
-      if (status === 401) {
-        setError(apiError || 'Contraseña o usuario incorrectos');
-      } else if (apiError) {
-        setError(apiError);
-      } else {
-        setError('Ocurrió un error al iniciar sesión');
-      }
+      showLoginError(caught);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+    try {
+      const response = await api.post('/auth/login/2fa', { challenge, code });
+      login(response.data.user);
+      navigate('/home');
+    } catch (caught) {
+      // Pase vencido o cuenta cambiada: volver a pedir la contraseña.
+      if (asApiError(caught).response?.data?.restart) {
+        setChallenge(null);
+        setPassword('');
+      }
+      showLoginError(caught);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const cancelCode = () => {
+    setChallenge(null);
+    setCode('');
+    setPassword('');
+    setError('');
   };
 
   return (
@@ -130,6 +169,48 @@ export const Login = () => {
           </div>
         )}
 
+        {challenge ? (
+          <form onSubmit={handleCode} className="space-y-5">
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-slate-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-slate-200">
+              <ShieldCheck className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" size={20} />
+              <p>
+                Escribe el código de 6 dígitos de tu app autenticadora. Si no tienes el celular, usa uno de tus
+                códigos de recuperación.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="two-factor-code" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 ml-1">
+                Código de verificación
+              </label>
+              <input
+                id="two-factor-code"
+                autoFocus
+                required
+                autoComplete="one-time-code"
+                inputMode="text"
+                maxLength={12}
+                className="block w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-center font-mono text-2xl tracking-[0.3em] text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent transition-all outline-none"
+                placeholder="000000"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading || code.trim().length < 6}
+              className="w-full flex items-center justify-center py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-medium shadow-lg shadow-emerald-700/20 disabled:opacity-70 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+            >
+              {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Verificar'}
+            </button>
+            <button
+              type="button"
+              onClick={cancelCode}
+              className="w-full text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              Volver a escribir la contraseña
+            </button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1 ml-1">{t('login.user')}</label>
@@ -184,8 +265,9 @@ export const Login = () => {
             )}
           </button>
         </form>
+        )}
 
-        {loginHint && (
+        {loginHint && !challenge && (
           <div className="mt-5 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/70 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
               <Info size={14} /> Instalación nueva

@@ -67,5 +67,5 @@ test('describeUserAgent da un nombre legible', () => {
 });
 
 test('los eventos fallidos son los de intento rechazado', () => {
-  assert.deepEqual([...FAILED_EVENTS].sort(), ['BAD_PASSWORD', 'INACTIVE', 'RATE_LIMITED', 'UNKNOWN_USER']);
+  assert.deepEqual([...FAILED_EVENTS].sort(), ['BAD_2FA_CODE', 'BAD_PASSWORD', 'INACTIVE', 'RATE_LIMITED', 'UNKNOWN_USER']);
 });

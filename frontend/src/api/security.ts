@@ -9,7 +9,12 @@ export type LoginEventType =
   | 'LOGOUT'
   | 'LOGOUT_OTHERS'
   | 'PASSWORD_CHANGED'
-  | 'SESSIONS_REVOKED';
+  | 'SESSIONS_REVOKED'
+  | 'BAD_2FA_CODE'
+  | 'RECOVERY_CODE_USED'
+  | 'TWO_FACTOR_ENABLED'
+  | 'TWO_FACTOR_DISABLED'
+  | 'TWO_FACTOR_RESET';
 
 /** Texto en español de cada tipo de evento. */
 export const LOGIN_EVENT_LABEL: Record<LoginEventType, string> = {
@@ -22,6 +27,11 @@ export const LOGIN_EVENT_LABEL: Record<LoginEventType, string> = {
   LOGOUT_OTHERS: 'Cerró sesión en otros dispositivos',
   PASSWORD_CHANGED: 'Cambió su contraseña',
   SESSIONS_REVOKED: 'Un administrador cerró sus sesiones',
+  BAD_2FA_CODE: 'Código de verificación incorrecto',
+  RECOVERY_CODE_USED: 'Entró con un código de recuperación',
+  TWO_FACTOR_ENABLED: 'Activó la verificación en dos pasos',
+  TWO_FACTOR_DISABLED: 'Quitó la verificación en dos pasos',
+  TWO_FACTOR_RESET: 'Un administrador quitó su verificación en dos pasos',
 };
 
 export interface MyLoginEvent {
@@ -79,3 +89,26 @@ export const getLoginEvents = async (params: {
 
 export const revokeUserSessions = async (userId: string): Promise<string> =>
   (await api.post<{ message: string }>(`/security/users/${userId}/revoke-sessions`)).data.message;
+
+/** Verificación en dos pasos de la propia cuenta (M-11). */
+export type TwoFactorStatus = { enabled: boolean; recovery_codes_left: number };
+
+export const getTwoFactorStatus = async (): Promise<TwoFactorStatus> => (await api.get<TwoFactorStatus>('/auth/2fa')).data;
+
+export const startTwoFactorSetup = async (password: string): Promise<{ secret: string; otpauth_uri: string }> =>
+  (await api.post('/auth/2fa/setup', { password })).data;
+
+export const enableTwoFactor = async (code: string): Promise<{ recovery_codes: string[] }> =>
+  (await api.post('/auth/2fa/enable', { code })).data;
+
+export const disableTwoFactor = async (password: string): Promise<void> => {
+  await api.post('/auth/2fa/disable', { password });
+};
+
+export const regenerateRecoveryCodes = async (password: string): Promise<{ recovery_codes: string[] }> =>
+  (await api.post('/auth/2fa/recovery-codes', { password })).data;
+
+/** Administrador: quitar la verificación en dos pasos de una cuenta (perdió el celular). */
+export const resetUserTwoFactor = async (userId: string): Promise<void> => {
+  await api.post(`/users/${userId}/reset-2fa`);
+};

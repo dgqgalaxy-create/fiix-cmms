@@ -5,6 +5,15 @@ import { issueSession, clearSession, readRequestToken, decodeClaims } from '../u
 import { recordLoginEvent, checkFailedBurst, describeUserAgent } from '../utils/loginEvents';
 import { resolveAuthUser } from '../middlewares/authMiddleware';
 import { emitToUser } from '../utils/socket';
+import { issueTwoFactorChallenge, readTwoFactorChallenge } from '../utils/totp';
+import {
+  checkSecondFactor,
+  confirmTwoFactorSetup,
+  newRecoveryCodes,
+  removeTwoFactor,
+  startTwoFactorSetup,
+  twoFactorStatus,
+} from '../utils/twoFactor';
 
 /** Contraseñas por defecto conocidas (seed / import CSV). */
 const DEFAULT_PASSWORDS = ['password123', 'CMMS2026*'];
@@ -12,6 +21,72 @@ const DEFAULT_PASSWORDS = ['password123', 'CMMS2026*'];
 /** ¿La petición viene del navegador de la app? (axios pone este encabezado). */
 const isBrowserApp = (req: Request) =>
   String(req.headers['x-requested-with'] || '').toLowerCase() === 'xmlhttprequest';
+
+type LoginUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  token_version: number;
+  preferences: unknown;
+};
+
+/** Emite la sesión y responde igual que siempre al iniciar sesión (con o sin segundo paso). */
+async function completeLogin(req: Request, res: Response, user: LoginUser, mustChange: boolean): Promise<void> {
+  // Navegador: la sesión viaja en una cookie httpOnly que JavaScript no puede leer.
+  const token = issueSession(req, res, user);
+  await recordLoginEvent(req, 'LOGIN_OK', { userId: user.id, identifier: user.email });
+
+  res.json({
+    message: 'Inicio de sesión exitoso',
+    // Scripts y clientes de API (sin el encabezado de la app) reciben el token para usar
+    // `Authorization: Bearer`. La app web no lo necesita ni lo guarda.
+    ...(isBrowserApp(req) ? {} : { token }),
+    mustChangePassword: mustChange,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      preferences: user.preferences,
+      must_change_password: mustChange,
+    },
+  });
+}
+
+/**
+ * Segundo paso del inicio de sesión: código de 6 dígitos de la app autenticadora o uno de los
+ * códigos de recuperación. Recibe el pase que dio /login tras la contraseña correcta.
+ */
+export const loginSecondStep = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { challenge, code } = req.body || {};
+    const pass = readTwoFactorChallenge(String(challenge || ''));
+    if (!pass) {
+      res.status(401).json({ error: 'Pasaron más de 5 minutos. Vuelve a escribir tu contraseña.', restart: true });
+      return;
+    }
+    const user = await prisma.user.findUnique({ where: { id: pass.userId } });
+    if (!user || !user.is_active || user.token_version !== pass.tv || !user.totp_enabled) {
+      res.status(401).json({ error: 'Vuelve a iniciar sesión.', restart: true });
+      return;
+    }
+    const result = await checkSecondFactor(user.id, String(code || ''));
+    if (!result.ok) {
+      await recordLoginEvent(req, 'BAD_2FA_CODE', { userId: user.id, identifier: user.email });
+      void checkFailedBurst(user.id, user.name);
+      res.status(401).json({ error: 'El código no es correcto. Revisa la app autenticadora e inténtalo de nuevo.' });
+      return;
+    }
+    if (result.usedRecovery) {
+      await recordLoginEvent(req, 'RECOVERY_CODE_USED', { userId: user.id, identifier: user.email });
+    }
+    await completeLogin(req, res, user, user.must_change_password);
+  } catch (error) {
+    console.error('Login 2FA error:', error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+};
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   const { email, password } = req.body || {};
@@ -54,25 +129,14 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       });
     }
 
-    // Navegador: la sesión viaja en una cookie httpOnly que JavaScript no puede leer.
-    const token = issueSession(req, res, user);
-    await recordLoginEvent(req, 'LOGIN_OK', { userId: user.id, identifier });
+    // Verificación en dos pasos: la contraseña ya es correcta, falta el código de la app
+    // autenticadora. Todavía no hay sesión; se entrega un pase de 5 minutos.
+    if (user.totp_enabled) {
+      res.json({ twoFactorRequired: true, challenge: issueTwoFactorChallenge(user.id, user.token_version) });
+      return;
+    }
 
-    res.json({
-      message: 'Inicio de sesión exitoso',
-      // Scripts y clientes de API (sin el encabezado de la app) reciben el token para usar
-      // `Authorization: Bearer`. La app web no lo necesita ni lo guarda.
-      ...(isBrowserApp(req) ? {} : { token }),
-      mustChangePassword: mustChange,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        preferences: user.preferences,
-        must_change_password: mustChange,
-      },
-    });
+    await completeLogin(req, res, user, mustChange);
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Error del servidor' });
@@ -270,5 +334,91 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ error: 'Error al cambiar la contraseña' });
+  }
+};
+
+/** Comprueba la contraseña del usuario autenticado (para activar o quitar la verificación en dos pasos). */
+async function confirmOwnPassword(req: Request, res: Response): Promise<{ id: string; email: string } | null> {
+  const userId = (req as any).user?.userId as string | undefined;
+  if (!userId) {
+    res.status(401).json({ error: 'No autenticado' });
+    return null;
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, password_hash: true } });
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!user || !password || !(await bcrypt.compare(password, user.password_hash))) {
+    res.status(400).json({ error: 'La contraseña no es correcta.' });
+    return null;
+  }
+  return { id: user.id, email: user.email };
+}
+
+/** GET /auth/2fa: ¿está activa la verificación en dos pasos? */
+export const getTwoFactor = async (req: Request, res: Response): Promise<void> => {
+  try {
+    res.json(await twoFactorStatus((req as any).user.userId));
+  } catch (error) {
+    console.error('getTwoFactor', error);
+    res.status(500).json({ error: 'No se pudo leer la verificación en dos pasos.' });
+  }
+};
+
+/** POST /auth/2fa/setup { password }: clave nueva y QR para la app autenticadora. */
+export const setupTwoFactor = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await confirmOwnPassword(req, res);
+    if (!user) return;
+    res.json(await startTwoFactorSetup(user.id, user.email));
+  } catch (error) {
+    console.error('setupTwoFactor', error);
+    res.status(500).json({ error: 'No se pudo preparar la verificación en dos pasos.' });
+  }
+};
+
+/** POST /auth/2fa/enable { code }: confirma con un código de la app y la activa. */
+export const enableTwoFactor = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const userId = (req as any).user.userId as string;
+    const codes = await confirmTwoFactorSetup(userId, String(req.body?.code || ''));
+    if (!codes) {
+      res.status(400).json({ error: 'El código no coincide. Revisa que la hora del celular sea la correcta y escribe el código que se ve ahora.' });
+      return;
+    }
+    await recordLoginEvent(req, 'TWO_FACTOR_ENABLED', { userId });
+    res.json({ enabled: true, recovery_codes: codes });
+  } catch (error) {
+    console.error('enableTwoFactor', error);
+    res.status(500).json({ error: 'No se pudo activar la verificación en dos pasos.' });
+  }
+};
+
+/** POST /auth/2fa/disable { password }: la quita de la propia cuenta. */
+export const disableTwoFactor = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await confirmOwnPassword(req, res);
+    if (!user) return;
+    await removeTwoFactor(user.id);
+    await recordLoginEvent(req, 'TWO_FACTOR_DISABLED', { userId: user.id });
+    res.json({ enabled: false });
+  } catch (error) {
+    console.error('disableTwoFactor', error);
+    res.status(500).json({ error: 'No se pudo quitar la verificación en dos pasos.' });
+  }
+};
+
+/** POST /auth/2fa/recovery-codes { password }: códigos de recuperación nuevos (los anteriores dejan de servir). */
+export const regenerateRecoveryCodes = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const user = await confirmOwnPassword(req, res);
+    if (!user) return;
+    const status = await twoFactorStatus(user.id);
+    if (!status.enabled) {
+      res.status(400).json({ error: 'La verificación en dos pasos no está activa.' });
+      return;
+    }
+    res.json({ recovery_codes: await newRecoveryCodes(user.id) });
+  } catch (error) {
+    console.error('regenerateRecoveryCodes', error);
+    res.status(500).json({ error: 'No se pudieron generar los códigos.' });
   }
 };
