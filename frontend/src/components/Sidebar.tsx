@@ -22,7 +22,8 @@ import {
   KeyboardSensor,
   PointerSensor,
   useSensor,
-  useSensors
+  useSensors,
+  type DragEndEvent,
 } from '@dnd-kit/core';
 import {
   arrayMove,
@@ -297,7 +298,8 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
       : featureItems;
 
     // Apply saved order
-    const savedOrder: string[] = user?.preferences?.sidebarOrder || [];
+    const rawOrder = user?.preferences?.sidebarOrder;
+    const savedOrder: string[] = Array.isArray(rawOrder) ? rawOrder.filter((p): p is string => typeof p === 'string') : [];
     const ordered: NavItem[] = [];
     
     // Add items that are in savedOrder
@@ -334,7 +336,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     })
   );
 
-  const handleDragEnd = (event: any) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
       setOrderedItems((items) => {

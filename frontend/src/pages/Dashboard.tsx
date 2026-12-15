@@ -14,7 +14,7 @@ import { BulkAssignModal } from '../components/BulkAssignModal';
 import { DeleteWorkOrderDialog } from '../components/workorders/DeleteWorkOrderDialog';
 import { getWorkOrders, getWorkOrdersPage, getWorkOrderById, getUniqueRequesters, getWorkOrdersSummary, createWorkOrder, updateWorkOrder, deleteWorkOrder, joinWorkOrder, getMineOpenCount } from '../api/workOrders';
 import { MINE_LIST_PARAMS } from '../utils/offlineWarmup';
-import type { WorkOrder, WorkOrderListParams } from '../api/workOrders';
+import type { WorkOrder, WorkOrderListParams, WorkOrderCreatePayload, WorkOrderUpdatePayload } from '../api/workOrders';
 import { getWorkOrderCategories, type WorkOrderCategory } from '../api/categories';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { formatWorkOrderFolio } from '../utils/folio';
@@ -611,12 +611,12 @@ export const Dashboard = () => {
     void refreshMineCount();
   });
 
-  const handleCreateWorkOrder = async (data: any) => {
+  const handleCreateWorkOrder = async (data: WorkOrderCreatePayload) => {
     await createWorkOrder(data);
     await fetchWorkOrders();
   };
 
-  const handleUpdateWorkOrder = async (id: string, data: any) => {
+  const handleUpdateWorkOrder = async (id: string, data: WorkOrderUpdatePayload) => {
     const result = await updateWorkOrder(id, data);
     try {
       await fetchWorkOrders();
@@ -1036,7 +1036,7 @@ export const Dashboard = () => {
 
             <SearchableSelect
               value={sortOrder}
-              onChange={(v) => setSortOrder(v as any)}
+              onChange={(v) => setSortOrder(v as typeof sortOrder)}
               options={[
                 { value: 'NEWEST', label: 'Más recientes primero' },
                 { value: 'OLDEST', label: 'Más antiguos primero' },

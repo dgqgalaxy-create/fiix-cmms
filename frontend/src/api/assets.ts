@@ -1,4 +1,5 @@
 import api from './axios';
+import type { WorkOrder } from './workOrders';
 
 export interface AssetPart {
   id: string;
@@ -157,12 +158,32 @@ export const getAssetById = async (id: string): Promise<Asset> => {
   return response.data;
 };
 
-export const createAsset = async (data: any) => {
+/** Datos de un activo nuevo o editado: objeto JSON o FormData (con foto o ficha técnica). */
+export type AssetPayload = FormData | Record<string, unknown>;
+
+/** Indicadores del activo (pestañas «De un vistazo» y «Métricas»). */
+export type AssetMetrics = {
+  mtbf_hours: number;
+  mttr_hours: number;
+  monthly_stats: Array<{ label: string; failures: number; downtime: number }>;
+  history: WorkOrder[];
+  overview?: {
+    parts_cost_total?: number;
+    total_cost?: number;
+    asset_price?: number | null;
+    recent_orders?: Array<Pick<WorkOrder, 'id' | 'folio' | 'title' | 'status' | 'maintenance_type' | 'created_at'>>;
+    top_failures?: Array<{ problem: string; cause?: string | null; count: number }>;
+    upcoming_pms?: Array<{ id: string; title: string; next_due_date: string }>;
+    critical_stock?: Array<{ id: string; name: string; internal_code?: string | null; stock: number; minimum_inventory: number; uom?: string | null }>;
+  };
+};
+
+export const createAsset = async (data: AssetPayload) => {
   const response = await api.post('/assets', data);
   return response.data;
 };
 
-export const updateAsset = async (id: string, data: any) => {
+export const updateAsset = async (id: string, data: AssetPayload) => {
   const response = await api.patch(`/assets/${id}`, data);
   return response.data;
 };
@@ -172,7 +193,7 @@ export const deleteAsset = async (id: string) => {
   return response.data;
 };
 
-export const getAssetMetrics = async (id: string) => {
+export const getAssetMetrics = async (id: string): Promise<AssetMetrics> => {
   const response = await api.get(`/assets/${id}/metrics`);
   return response.data;
 };

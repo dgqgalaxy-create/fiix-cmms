@@ -168,7 +168,7 @@ export const PurchaseOrdersPage = () => {
 
   useSocketRefresh('refresh_purchase_orders', () => fetchOrders(true));
 
-  const calculateTotal = (order: { items: any[]; iva_percent?: number | null }) => {
+  const calculateTotal = (order: { items: Array<{ quantity: number; unit_cost: number }>; iva_percent?: number | null }) => {
     const subtotal = (order.items || []).reduce(
       (sum, item) => sum + item.quantity * item.unit_cost,
       0

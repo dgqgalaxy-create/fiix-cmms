@@ -57,7 +57,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
         crew_id: plan.crew_id ?? null,
         schedule_mode: plan.schedule_mode ?? 'FIJO',
       });
-      setZoneId((plan as any).asset?.zone_id || '');
+      setZoneId(plan.asset?.zone_id || '');
     } else {
       setFormData({
         title: '',
@@ -300,7 +300,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
                   <SearchableSelect
                     required
                     value={formData.frequency_type || 'MESES'}
-                    onChange={(frequency_type) => setFormData({ ...formData, frequency_type: frequency_type as any })}
+                    onChange={(frequency_type) => setFormData({ ...formData, frequency_type: frequency_type as MaintenancePlan['frequency_type'] })}
                     options={[
                       { value: 'DIAS', label: 'Días' },
                       { value: 'SEMANAS', label: 'Semanas' },

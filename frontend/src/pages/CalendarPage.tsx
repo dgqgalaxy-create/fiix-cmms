@@ -16,7 +16,7 @@ import type { PlanningDay, PlanningForecast, ProjectedPreventive } from '../api/
 import { formatDayKey, localDayKey } from '../utils/dayKey';
 import { tx } from '../i18n/exportText';
 import { getWorkOrders, getWorkOrderById, updateWorkOrder, joinWorkOrder, deleteWorkOrder } from '../api/workOrders';
-import type { WorkOrder } from '../api/workOrders';
+import type { WorkOrder, WorkOrderUpdatePayload } from '../api/workOrders';
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { DeleteWorkOrderDialog } from '../components/workorders/DeleteWorkOrderDialog';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
@@ -120,10 +120,10 @@ export const CalendarPage = () => {
   const suppressClickRef = useRef(false);
   const pointerUnbindRef = useRef<(() => void) | null>(null);
   const currentDateRef = useRef(new Date());
-  const currentViewRef = useRef<any>(Views.MONTH);
+  const currentViewRef = useRef<View>(Views.MONTH);
   const processedScheduleIdRef = useRef<string | null>(null);
 
-  const [currentView, setCurrentView] = useState<any>(Views.MONTH);
+  const [currentView, setCurrentView] = useState<View>(Views.MONTH);
   const [currentDate, setCurrentDate] = useState(new Date());
 
   useEffect(() => {
@@ -330,7 +330,7 @@ export const CalendarPage = () => {
     }
   };
 
-  const handleUpdateWorkOrder = async (id: string, data: any) => {
+  const handleUpdateWorkOrder = async (id: string, data: WorkOrderUpdatePayload) => {
     const result = await updateWorkOrder(id, data);
     await fetchOrders();
     return result;
@@ -878,7 +878,7 @@ export const CalendarPage = () => {
 
       {isDetailModalOpen && selectedOrder && (
         <WorkOrderDetailModal
-          workOrder={selectedOrder as any}
+          workOrder={selectedOrder}
           isOpen={isDetailModalOpen}
           onClose={() => setIsDetailModalOpen(false)}
           onUpdate={handleUpdateWorkOrder}

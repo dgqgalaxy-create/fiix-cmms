@@ -1400,8 +1400,9 @@ export const KPIPage = () => {
                         radius={[0, 4, 4, 0]}
                         barSize={18}
                         className="cursor-pointer"
-                        onClick={(row: any) => {
-                          if (row?.assetId) handleAssetClick(row.assetId, row.assetName);
+                        onClick={(data: unknown) => {
+                          const row = data as { assetId?: string; assetName?: string } | undefined;
+                          if (row?.assetId) handleAssetClick(row.assetId, row.assetName ?? '');
                         }}
                       />
                     </BarChart>

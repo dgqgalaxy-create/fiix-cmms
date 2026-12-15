@@ -3,7 +3,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect } from 'react';
 import { X, Loader2, Save, Trash2, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import type { User } from '../api/users';
+import type { User, UserPayload } from '../api/users';
 import { useAuth } from '../context/AuthContext';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { getRoles, type RoleDefinition } from '../api/roles';
@@ -15,7 +15,7 @@ interface Props {
   user: User | null;
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => Promise<void>;
+  onSubmit: (data: UserPayload) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
 }
 
@@ -68,11 +68,10 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
   }, [isOpen, user]);
 
   // Verificación en dos pasos de la cuenta: el administrador solo puede quitarla (perdió el celular).
-  const [twoFactorOn, setTwoFactorOn] = useState(false);
+  // Id de la cuenta a la que ya se le quitó en esta ventana (no esperar a que recargue la lista).
+  const [twoFactorRemovedFor, setTwoFactorRemovedFor] = useState<string | null>(null);
   const [resetting2fa, setResetting2fa] = useState(false);
-  useEffect(() => {
-    if (isOpen) setTwoFactorOn(Boolean(user?.totp_enabled));
-  }, [isOpen, user]);
+  const twoFactorOn = Boolean(user?.totp_enabled) && twoFactorRemovedFor !== user?.id;
 
   if (!isOpen) return null;
 
@@ -88,7 +87,7 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
     setResetting2fa(true);
     try {
       await resetUserTwoFactor(user.id);
-      setTwoFactorOn(false);
+      setTwoFactorRemovedFor(user.id);
       notify('Se quitó la verificación en dos pasos.', 'success');
     } catch (caught) {
       notify(asApiError(caught).response?.data?.error || 'No se pudo quitar la verificación en dos pasos.', 'error');
@@ -112,7 +111,7 @@ export const UserModal = ({ user, isOpen, onClose, onSubmit, onDelete }: Props) 
       setIsSubmitting(true);
       setError('');
       
-      const data: any = {
+      const data: UserPayload = {
         name,
         email,
         role,

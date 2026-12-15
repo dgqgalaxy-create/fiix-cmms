@@ -3,7 +3,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect, useMemo } from 'react';
 import { X, Loader2, Trash2 } from 'lucide-react';
-import type { Asset } from '../api/assets';
+import type { Asset, AssetPayload } from '../api/assets';
 import { getAssets } from '../api/assets';
 import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
@@ -24,7 +24,7 @@ import { useFieldConfig } from '../api/fieldConfig';
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: Partial<Asset>) => Promise<void>;
+  onSubmit: (data: AssetPayload) => Promise<void>;
   initialData?: Asset | null;
   /** Al crear un componente desde la jerarquía: equipo padre ya elegido. */
   defaultParentId?: string | null;
@@ -331,7 +331,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
       if (imageFile) submitData.append('image', imageFile);
       if (documentFile) submitData.append('document', documentFile);
 
-      await onSubmit(submitData as any);
+      await onSubmit(submitData);
       onClose();
     } catch (caught) {
       const err = asApiError(caught);
@@ -407,7 +407,7 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                 <label title="Operativo: en producción. En mantenimiento: fuera por trabajo. Fuera de servicio: no puede operar." className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Estado *</label>
                 <SearchableSelect
                   value={status}
-                  onChange={(v) => setStatus(v as any)}
+                  onChange={(v) => setStatus(v as typeof status)}
                   options={[
                     { value: 'OPERATIVO', label: 'Operativo' },
                     { value: 'EN_MANTENIMIENTO', label: 'En Mantenimiento' },

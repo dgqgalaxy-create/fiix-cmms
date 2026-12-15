@@ -148,7 +148,7 @@ const mergePolicy = (raw: unknown): SlaPolicy => {
   const base = structuredClone(DEFAULT_SLA_POLICY);
   if (!raw || typeof raw !== 'object') return base;
   for (const key of ['URGENTE', 'NORMAL', 'BAJO'] as const) {
-    const incoming = (raw as any)[key];
+    const incoming = (raw as Record<string, unknown>)[key];
     if (!incoming || typeof incoming !== 'object') continue;
     base[key] = { ...base[key], ...incoming };
   }

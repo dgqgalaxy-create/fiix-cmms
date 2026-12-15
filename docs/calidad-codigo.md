@@ -8,13 +8,13 @@ tiene más errores de una regla que antes o si un archivo nuevo trae errores.
 
 | | Antes | Ahora |
 |---|---:|---:|
-| Errores de ESLint (frontend) | 416 | 225 |
+| Errores de ESLint (frontend) | 416 | 140 (v1.149.0; 225 en v1.133.0) |
 | Hooks llamados de forma condicional (`rules-of-hooks`) | 3 | 0 |
 | Refs escritas durante el render (`refs`) | 9 | 0 |
 | Funciones usadas antes de declararse / mutaciones (`immutability`) | 14 | 0 |
 | `Date.now()` en el render (`purity`) | 4 | 0 |
 | `catch (e: any)` | 129 | 0 |
-| Pendientes: `any` restantes / setState dentro de efectos | 237 / 123 | 97 / 128 (se reducen por módulo) |
+| Pendientes: `any` restantes / setState dentro de efectos | 237 / 123 | 13 / 127 (v1.149.0: tipos de órdenes, activos, usuarios y sesión) |
 
 Uso:
 

@@ -39,10 +39,13 @@ export function CustomFieldFilter({ entity, value, onChange, className = '' }: P
   }, [entity, reloadKey]);
   useSocketRefresh('refresh_custom_fields', () => setReloadKey((n) => n + 1));
 
-  // Al limpiar filtros desde fuera, vaciar también el texto escrito.
-  useEffect(() => {
+  // Al limpiar filtros desde fuera, vaciar también el texto escrito (ajuste durante el render).
+  const outside = `${value?.key ?? ''}\u0000${value?.value ?? ''}`;
+  const [seenOutside, setSeenOutside] = useState(outside);
+  if (seenOutside !== outside) {
+    setSeenOutside(outside);
     setDraft(value?.value ?? '');
-  }, [value?.key, value?.value]);
+  }
 
   const field = fields.find((f) => f.key === value?.key) ?? null;
   const isFreeText = field ? !['SELECT', 'BOOLEAN'].includes(field.field_type) : false;

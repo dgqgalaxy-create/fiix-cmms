@@ -21,16 +21,17 @@ function showValue(v: unknown): string {
  * con los valores anteriores y nuevos de cada campo.
  */
 export function ChangeHistoryPanel({ kind, id }: { kind: 'item' | 'asset'; id: string }) {
-  const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Resultado guardado con la ficha a la que pertenece: al cambiar de ficha se ve «Cargando».
+  const key = `${kind}:${id}`;
+  const [loaded, setLoaded] = useState<{ key: string; entries: HistoryEntry[] | null; error: string | null } | null>(null);
+  const entries = loaded?.key === key ? loaded.entries : null;
+  const error = loaded?.key === key ? loaded.error : null;
 
   useEffect(() => {
     let alive = true;
-    setEntries(null);
-    setError(null);
     getChangeHistory(kind, id)
-      .then((list) => alive && setEntries(list))
-      .catch((e) => alive && setError(apiErrorText(e, 'No se pudo leer el historial.')));
+      .then((list) => alive && setLoaded({ key: `${kind}:${id}`, entries: list, error: null }))
+      .catch((e) => alive && setLoaded({ key: `${kind}:${id}`, entries: null, error: apiErrorText(e, 'No se pudo leer el historial.') }));
     return () => {
       alive = false;
     };

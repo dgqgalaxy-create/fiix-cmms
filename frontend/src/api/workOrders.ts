@@ -5,7 +5,36 @@ import {
   type OfflineMultipartBody,
 } from '../utils/offlinePhotoQueue';
 
+/** Cambios de una orden (formulario de la ficha, calendario, etc.). Las fotos van como archivo. */
+export type WorkOrderUpdatePayload = {
+  status?: string;
+  hold_reason?: string;
+  resolution_notes?: string;
+  signature_clean_area?: string;
+  signature_delivery?: string;
+  before_image?: File | Blob | null;
+  after_image?: File | Blob | null;
+  used_items?: unknown[];
+  failure_problem_id?: string;
+  failure_cause_id?: string;
+  failure_remedy_id?: string;
+  assigned_technicians_ids?: string[];
+  [key: string]: unknown;
+};
+
+/** Datos de una orden nueva: objeto JSON o FormData (con foto de la falla). */
+export type WorkOrderCreatePayload = FormData | Record<string, unknown>;
+
 export interface WorkOrder {
+  /** Análisis de causa raíz (RCA) al cerrar una correctiva. */
+  failure_problem_id?: string | null;
+  failure_cause_id?: string | null;
+  failure_remedy_id?: string | null;
+  failure_problem?: { id: string; name: string } | null;
+  /** Aprobación previa (NONE si no la requiere). */
+  approval_status?: string | null;
+  contractor?: { id: string; name?: string } | null;
+  crew?: { id: string; name?: string } | null;
   /** true si la orden tuvo actividad después de la última visita del usuario. */
   has_updates?: boolean;
   last_activity_at?: string;
@@ -263,13 +292,13 @@ export const getUniqueRequesters = async (): Promise<string[]> => {
   return response.data;
 };
 
-export const createWorkOrder = async (data: any) => {
+export const createWorkOrder = async (data: WorkOrderCreatePayload) => {
   const response = await api.post('/work-orders', data);
   return response.data;
 };
 
 /** Encola PATCH multipart con fotos en IndexedDB (blobs + metadatos). */
-async function queueOfflineWorkOrderWithPhotos(id: string, data: any) {
+async function queueOfflineWorkOrderWithPhotos(id: string, data: WorkOrderUpdatePayload) {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const files: OfflineMultipartBody['files'] = [];
   const fields: Record<string, string> = {};
@@ -316,7 +345,7 @@ async function queueOfflineWorkOrderWithPhotos(id: string, data: any) {
   }
 }
 
-export const updateWorkOrder = async (id: string, data: any) => {
+export const updateWorkOrder = async (id: string, data: WorkOrderUpdatePayload) => {
   const hasImages = !!(data.before_image || data.after_image);
 
   // Sin conexión: guarda estado + fotos en IndexedDB y sincroniza al volver la señal.

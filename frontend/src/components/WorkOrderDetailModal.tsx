@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
 import { useNavigate } from 'react-router-dom';
 import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, Copy, RotateCcw } from 'lucide-react';
-import type { WorkOrder } from '../api/workOrders';
+import type { WorkOrder, WorkOrderUpdatePayload } from '../api/workOrders';
 import { getWorkOrderById } from '../api/workOrders';
 import { useAuth } from '../context/AuthContext';
 import { getUsers } from '../api/users';
@@ -50,11 +50,14 @@ import { WorkOrderProblemEvidence } from './workOrderDetail/WorkOrderProblemEvid
 import { ReopenWorkOrderDialog } from './workOrderDetail/ReopenWorkOrderDialog';
 import { ImageZoomOverlay } from './workOrderDetail/ImageZoomOverlay';
 
+/** Lo que regresa guardar: indica si se quedó en cola sin conexión. */
+type WorkOrderUpdateResult = { offline?: boolean; offline_images_queued?: boolean; offline_images_skipped?: boolean };
+
 interface Props {
   workOrder: WorkOrder | null;
   isOpen: boolean;
   onClose: () => void;
-  onUpdate: (id: string, data: any) => Promise<any>;
+  onUpdate: (id: string, data: WorkOrderUpdatePayload) => Promise<unknown>;
   onDelete?: (id: string) => Promise<void>;
   onJoin?: (id: string) => Promise<void>;
   /** Lista filtrada/ordenada del Dashboard (para ← →). */
@@ -298,9 +301,9 @@ export const WorkOrderDetailModal = ({
       setSigCleanAreaEmpty(!wo.signature_clean_area);
       setSigDeliveryEmpty(!wo.signature_delivery);
 
-      setFailureProblemId((wo as any).failure_problem_id || '');
-      setFailureCauseId((wo as any).failure_cause_id || '');
-      setFailureRemedyId((wo as any).failure_remedy_id || '');
+      setFailureProblemId(wo.failure_problem_id || '');
+      setFailureCauseId(wo.failure_cause_id || '');
+      setFailureRemedyId(wo.failure_remedy_id || '');
       setConsumedParts(wo.inventory_transactions || []);
       setPartsCostTotal(wo.parts_cost_total || 0);
 
@@ -361,7 +364,7 @@ export const WorkOrderDetailModal = ({
   const displayWO = liveWorkOrder || workOrder;
   const isClosed = displayWO.status === 'FINALIZADO' || displayWO.status === 'ANULADO';
   const isReadOnly = isClosed || !canEdit || !canWriteOps || !hasPermission('EDIT_WORK_ORDERS');
-  const myUserId = (user as any)?.userId || (user as any)?.id || '';
+  const myUserId = user?.userId || user?.id || '';
   const assigneeList = displayWO.assigned_technicians || workOrder.assigned_technicians || [];
   const isAssignedToMe = !!myUserId && assigneeList.some((t) => t.id === myUserId);
   /** En proceso/espera sin estar asignado: no pausar/finalizar/reanudar; primero Colaborar. */
@@ -390,7 +393,7 @@ export const WorkOrderDetailModal = ({
   const canDownloadPDF = workOrder.status === 'FINALIZADO' && (
     user?.role === 'ADMINISTRADOR' ||
     user?.role === 'GESTIONADOR' ||
-    (user?.role === 'TECNICO' && workOrder.assigned_technicians?.some(t => t.id === (user as any).userId || t.id === (user as any).id))
+    (user?.role === 'TECNICO' && workOrder.assigned_technicians?.some(t => t.id === user.userId || t.id === user.id))
   );
 
   const handleDownloadPDF = async () => {
@@ -417,9 +420,9 @@ export const WorkOrderDetailModal = ({
     beforeImage !== null ||
     afterImage !== null ||
     usedItems.length > 0 ||
-    failureProblemId !== ((workOrder as any).failure_problem_id || '') ||
-    failureCauseId !== ((workOrder as any).failure_cause_id || '') ||
-    failureRemedyId !== ((workOrder as any).failure_remedy_id || '') ||
+    failureProblemId !== (workOrder.failure_problem_id || '') ||
+    failureCauseId !== (workOrder.failure_cause_id || '') ||
+    failureRemedyId !== (workOrder.failure_remedy_id || '') ||
     !sigCleanAreaEmpty !== !!workOrder.signature_clean_area ||
     !sigDeliveryEmpty !== !!workOrder.signature_delivery ||
     (user?.role !== 'TECNICO' && JSON.stringify([...assignedTechniciansIds].sort()) !== JSON.stringify([...(workOrder.assigned_technicians?.map(t => t.id) || [])].sort()));
@@ -514,7 +517,7 @@ export const WorkOrderDetailModal = ({
       setIsSubmitting(true);
       setError('');
 
-      const updateData: any = {
+      const updateData: WorkOrderUpdatePayload = {
         status: finalStatus,
         resolution_notes: resolutionNotes
       };
@@ -541,7 +544,7 @@ export const WorkOrderDetailModal = ({
       if (beforeImage) updateData.before_image = beforeImage;
       if (afterImage) updateData.after_image = afterImage;
 
-      const result = await onUpdate(workOrder.id, updateData);
+      const result = (await onUpdate(workOrder.id, updateData)) as WorkOrderUpdateResult | null | undefined;
       if (result?.offline) {
         notify(
           result.offline_images_queued
@@ -1155,7 +1158,7 @@ export const WorkOrderDetailModal = ({
               <div className="mt-4">
                 <WorkOrderApprovalSection
                   workOrderId={workOrder.id}
-                  approvalStatus={(workOrder as any).approval_status ?? 'NONE'}
+                  approvalStatus={workOrder.approval_status ?? 'NONE'}
                   isOpen={isOpen}
                   onDecided={() => { window.dispatchEvent(new CustomEvent('approval-decided')); }}
                 />
@@ -1181,12 +1184,12 @@ export const WorkOrderDetailModal = ({
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <WorkOrderContractorSection
                   workOrderId={workOrder.id}
-                  currentContractorId={(workOrder as any).contractor?.id ?? null}
+                  currentContractorId={workOrder.contractor?.id ?? null}
                   canWrite={canWriteOps}
                 />
                 <WorkOrderCrewSection
                   workOrderId={workOrder.id}
-                  currentCrewId={(workOrder as any).crew?.id ?? null}
+                  currentCrewId={workOrder.crew?.id ?? null}
                   canWrite={canWriteOps}
                 />
                 <WorkOrderCostsSection

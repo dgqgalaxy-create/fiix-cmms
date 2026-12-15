@@ -3,7 +3,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useBackToClose } from '../hooks/useBackToClose';
 import { useState, useEffect } from 'react';
 import { X, Database, MapPin, Tag, Activity, Settings, Ban, FileText, Download, Eye, DollarSign, Truck, AlertTriangle, Clock, Wrench, Package, CalendarClock, Layers, Pencil, Loader2 } from 'lucide-react';
-import type { Asset } from '../api/assets';
+import type { Asset, AssetMetrics } from '../api/assets';
 import { getAssetMetrics, getAssetById } from '../api/assets';
 import { useFieldConfig } from '../api/fieldConfig';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -65,7 +65,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
   const canManageItems = hasPermission('MANAGE_INVENTORY');
   const canSeeChanges = hasPermission('MANAGE_ASSETS');
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab ?? 'info');
-  const [metrics, setMetrics] = useState<any>(null);
+  const [metrics, setMetrics] = useState<AssetMetrics | null>(null);
   const [assetDetail, setAssetDetail] = useState<Asset | null>(null);
   const [isLoadingMetrics, setIsLoadingMetrics] = useState(false);
   const [itemDetail, setItemDetail] = useState<Item | null>(null);
@@ -261,7 +261,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                     <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
                       <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">MTTR / MTBF</div>
                       <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                        {metrics?.mttr_hours > 0 ? `${metrics.mttr_hours}h` : '—'} / {metrics?.mtbf_hours > 0 ? `${metrics.mtbf_hours}h` : '—'}
+                        {metrics && metrics.mttr_hours > 0 ? `${metrics.mttr_hours}h` : '—'} / {metrics && metrics.mtbf_hours > 0 ? `${metrics.mtbf_hours}h` : '—'}
                       </div>
                     </div>
                   </div>
@@ -273,7 +273,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                       </h3>
                       {overview?.recent_orders?.length ? (
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {overview.recent_orders.map((wo: any) => (
+                          {overview.recent_orders.map((wo) => (
                             <li key={wo.id} className="py-2.5 flex justify-between gap-2 text-sm">
                               <div className="min-w-0">
                                 <div className="font-medium text-slate-800 dark:text-slate-100 truncate">
@@ -301,7 +301,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                       </h3>
                       {overview?.top_failures?.length ? (
                         <ul className="space-y-2">
-                          {overview.top_failures.map((f: any, idx: number) => (
+                          {overview.top_failures.map((f, idx: number) => (
                             <li key={idx} className="flex justify-between items-start gap-2 text-sm p-2 rounded-xl bg-slate-50 dark:bg-slate-950/50">
                               <div>
                                 <div className="font-medium text-slate-800 dark:text-slate-100">{f.problem}</div>
@@ -323,7 +323,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                       </h3>
                       {overview?.upcoming_pms?.length ? (
                         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {overview.upcoming_pms.map((pm: any) => {
+                          {overview.upcoming_pms.map((pm) => {
                             const due = new Date(pm.next_due_date);
                             const overdue = due < new Date();
                             return (
@@ -348,7 +348,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                       </h3>
                       {overview?.critical_stock?.length ? (
                         <ul className="space-y-2">
-                          {overview.critical_stock.map((item: any) => (
+                          {overview.critical_stock.map((item) => (
                             <li key={item.id} className="flex justify-between text-sm p-2 rounded-xl bg-red-50/60 dark:bg-red-950/20 border border-red-100 dark:border-red-900/40">
                               <div>
                                 <div className="font-medium text-slate-800 dark:text-slate-100">{item.internal_code}</div>
@@ -741,11 +741,11 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                 <div className="flex items-center justify-center py-20 text-slate-400">
                   <Activity className="animate-spin mr-2" /> Cargando historial...
                 </div>
-              ) : metrics?.history?.length > 0 ? (
+              ) : metrics && metrics.history?.length > 0 ? (
                 <div className="relative border-l-2 border-slate-200 dark:border-slate-700 ml-4 py-2 space-y-6">
-                  {metrics.history.map((wo: any) => {
+                  {metrics.history.map((wo) => {
                     let resolutionTime = 'N/A';
-                    let diffMs = wo.accumulated_time_ms;
+                    let diffMs = wo.accumulated_time_ms ?? 0;
                     if (!diffMs || diffMs <= 0) {
                       const end = wo.completed_at ? new Date(wo.completed_at).getTime() : 0;
                       const start = wo.started_at ? new Date(wo.started_at).getTime() : new Date(wo.created_at).getTime();
@@ -756,7 +756,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                       const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
                       resolutionTime = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
                     }
-                    const techs = wo.assigned_technicians?.map((t: any) => t.name).join(', ') || 'Sin asignar';
+                    const techs = wo.assigned_technicians?.map((t) => t.name).join(', ') || 'Sin asignar';
 
                     return (
                       <div key={wo.id} className="relative pl-6">

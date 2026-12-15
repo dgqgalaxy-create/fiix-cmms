@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { WorkOrderCreatePayload } from '../api/workOrders';
 import { X, Loader2, Copy, ListChecks, Save, Trash2, Siren } from 'lucide-react';
 import { getAssets } from '../api/assets';
 import type { Asset } from '../api/assets';
@@ -45,7 +46,7 @@ export interface WorkOrderPrefill {
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: any) => Promise<void>;
+  onSubmit: (data: WorkOrderCreatePayload) => Promise<void>;
   prefill?: WorkOrderPrefill | null;
 }
 

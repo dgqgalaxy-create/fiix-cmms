@@ -1,5 +1,10 @@
 import api from './axios';
 
+/** Preferencias guardadas por usuario (zona horaria, formato de fecha, tablas, etc.). */
+export type UserPreferences = Record<string, unknown>;
+/** Datos para crear o editar un usuario (lo que manda el formulario). */
+export type UserPayload = Record<string, unknown>;
+
 export interface User {
   id: string;
   name: string;
@@ -9,7 +14,7 @@ export interface User {
   created_at: string;
   last_active?: string;
   current_path?: string | null;
-  preferences?: any;
+  preferences?: UserPreferences;
   must_change_password?: boolean;
   /** Tarifa por hora (MXN) para costo de mano de obra. */
   hourly_rate?: number | null;
@@ -81,12 +86,12 @@ export const getUsers = async (role?: string): Promise<User[]> => {
   }
 };
 
-export const createUser = async (data: any): Promise<User> => {
+export const createUser = async (data: UserPayload): Promise<User> => {
   const response = await api.post('/users', data);
   return response.data;
 };
 
-export const updateUser = async (id: string, data: any): Promise<User> => {
+export const updateUser = async (id: string, data: UserPayload): Promise<User> => {
   const response = await api.put(`/users/${id}`, data);
   return response.data;
 };
@@ -101,7 +106,7 @@ export const getMe = async (): Promise<User> => {
   return response.data;
 };
 
-export const updateMyPreferences = async (preferences: any): Promise<any> => {
+export const updateMyPreferences = async (preferences: UserPreferences): Promise<unknown> => {
   const response = await api.put('/users/me/preferences', { preferences });
   return response.data;
 };

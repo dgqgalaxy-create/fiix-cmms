@@ -286,8 +286,8 @@ export const HomePage = () => {
   const getParetoData = () => {
     const problems: Record<string, number> = {};
     workOrders.forEach(wo => {
-      if (wo.status === 'FINALIZADO' && wo.maintenance_type === 'CORRECTIVO' && (wo as any).failure_problem) {
-        const name = (wo as any).failure_problem.name;
+      if (wo.status === 'FINALIZADO' && wo.maintenance_type === 'CORRECTIVO' && wo.failure_problem) {
+        const name = wo.failure_problem.name;
         problems[name] = (problems[name] || 0) + 1;
       }
     });
@@ -1042,15 +1042,18 @@ export const HomePage = () => {
                     cornerRadius={6}
                     dataKey="value"
                     stroke="none"
-                    onClick={(entry: any) => entry?.type && openMaintenanceOrders(entry)}
+                    onClick={(entry: unknown) => {
+                      const slice = entry as Parameters<typeof openMaintenanceOrders>[0] | undefined;
+                      if (slice?.type) openMaintenanceOrders(slice);
+                    }}
                     className="cursor-pointer"
                   >
                     {pieData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
                   </Pie>
                   <Tooltip
-                    formatter={(value: any, _name: any, item: any) => [
+                    formatter={(value: unknown, _name: unknown, item: unknown) => [
                       `${value} orden${Number(value) === 1 ? '' : 'es'}`,
-                      item.payload.name,
+                      (item as { payload?: { name?: string } }).payload?.name,
                     ]}
                     wrapperStyle={{ zIndex: 20 }}
                     contentStyle={{ borderRadius: '12px', border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 8px 20px rgb(15 23 42 / 0.12)' }}
@@ -1217,7 +1220,7 @@ export const HomePage = () => {
                 <YAxis yAxisId="right" orientation="right" stroke="#f97316" fontSize={12} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} />
                 <Tooltip
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  formatter={(value: any, name: any) => [name === 'PorcentajeAcumulado' ? `${Number(value).toFixed(1)}%` : value, name === 'PorcentajeAcumulado' ? '% Acumulado' : name]}
+                  formatter={(value: unknown, name: unknown) => [name === 'PorcentajeAcumulado' ? `${Number(value).toFixed(1)}%` : String(value), name === 'PorcentajeAcumulado' ? '% Acumulado' : String(name)]}
                 />
                 <Legend />
                 <Bar yAxisId="left" dataKey="Frecuencia" barSize={40} fill="#3b82f6" radius={[4, 4, 0, 0]} />

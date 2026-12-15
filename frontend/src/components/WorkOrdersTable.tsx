@@ -705,7 +705,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                         <span className="bg-slate-800 dark:bg-slate-700 text-white px-2.5 py-1 print:px-0.5 print:py-0 rounded-md print:rounded-sm text-xs print:text-[7.5px] font-bold tracking-wide print:tracking-normal">
                           {formatWorkOrderFolio(wo.folio)}
                         </span>
-                        {(wo as any).approval_status === 'PENDIENTE' && (
+                        {wo.approval_status === 'PENDIENTE' && (
                           <span
                             className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 print:hidden"
                             title="Requiere aprobación"

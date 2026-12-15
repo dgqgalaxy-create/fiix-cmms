@@ -42,7 +42,7 @@ export function ZonePlanView({ canManage, onOpenAsset }: Props) {
 
   useEffect(() => {
     if (!zoneId) return;
-    void getAssets({ zoneId, limit: 500 } as any)
+    void getAssets({ zoneId, limit: 500 })
       .then((rows) => setAssets(rows))
       .catch(() => setError('No se pudieron cargar los activos.'));
   }, [zoneId]);
@@ -73,7 +73,7 @@ export function ZonePlanView({ canManage, onOpenAsset }: Props) {
   const savePosition = async (assetId: string, x: number, y: number) => {
     setSavingId(assetId);
     try {
-      await updateAsset(assetId, { plan_x: x, plan_y: y } as any);
+      await updateAsset(assetId, { plan_x: x, plan_y: y });
       setAssets((prev) => prev.map((asset) => (asset.id === assetId ? { ...asset, plan_x: x, plan_y: y } : asset)));
     } catch {
       setError('No se pudo guardar la posición.');

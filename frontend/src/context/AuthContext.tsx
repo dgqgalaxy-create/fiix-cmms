@@ -5,7 +5,7 @@ import { setDateTimePreferences } from '../utils/dateUtils';
 import type { ReactNode } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import { getMyPermissions } from '../api/permissions';
-import { getMe } from '../api/users';
+import { getMe, type UserPreferences } from '../api/users';
 import { setSocketAuth, socket } from '../api/socket';
 import { syncOfflineQueue } from '../utils/offlineSync';
 import { POST_WIPE_MESSAGE_KEY } from '../utils/postWipeMessage';
@@ -18,12 +18,24 @@ import {
   LEGACY_TOKEN_KEY,
 } from '../utils/sessionStore';
 
+/** Lo que devuelve el servidor al iniciar sesión. */
+type LoginUserData = {
+  id?: string;
+  userId?: string;
+  role: string;
+  name?: string;
+  email?: string;
+  preferences?: UserPreferences;
+  must_change_password?: boolean;
+  sla_enabled?: boolean;
+};
+
 interface User {
   userId: string;
   role: string;
   name?: string;
   email?: string;
-  preferences?: any;
+  preferences?: UserPreferences;
   must_change_password?: boolean;
   /** Flag global: si SLA está desactivado, el frontend oculta sus indicativos. */
   sla_enabled?: boolean;
@@ -35,7 +47,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   mustChangePassword: boolean;
   /** Tras un login correcto: el servidor ya dejó la cookie de sesión. */
-  login: (userData: any) => void;
+  login: (userData: LoginUserData) => void;
   /** Cierra la sesión en el servidor (borra la cookie) y en este navegador. */
   logout: () => void;
   hasPermission: (permission: string) => boolean;
@@ -45,7 +57,7 @@ interface AuthContextType {
   canWriteOps: boolean;
   /** Si SLA está activo en la configuración global (oculta indicativos SLA cuando false). */
   slaEnabled: boolean;
-  updateUserPreferences: (prefs: any) => void;
+  updateUserPreferences: (prefs: UserPreferences) => void;
   clearMustChangePassword: () => void;
 }
 
@@ -145,14 +157,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(prev => prev ? {
           ...prev,
           name: fullUser.name || prev.name,
-          email: (fullUser as any).email || prev.email,
-          role: (fullUser as any).role || prev.role,
+          email: fullUser.email || prev.email,
+          role: fullUser.role || prev.role,
           preferences: fullUser.preferences,
-          must_change_password: (fullUser as any).must_change_password,
-          sla_enabled: (fullUser as any).sla_enabled,
+          must_change_password: fullUser.must_change_password,
+          sla_enabled: fullUser.sla_enabled,
           id: fullUser.id,
         } : prev);
-        if ((fullUser as any).must_change_password) {
+        if (fullUser.must_change_password) {
           setMustChangePassword(true);
         }
       }).catch(err => console.error("Error fetching me", err));
@@ -172,7 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               ? {
                   ...prev,
                   preferences: fullUser.preferences,
-                  sla_enabled: (fullUser as any).sla_enabled,
+                  sla_enabled: fullUser.sla_enabled,
                 }
               : prev
           );
@@ -237,10 +249,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUserId]);
 
-  const login = (userData: any) => {
+  const login = (userData: LoginUserData) => {
     try { localStorage.removeItem(LEGACY_TOKEN_KEY); } catch { /* ignore */ }
     const next: User = {
-      userId: userData.id || userData.userId,
+      userId: userData.id || userData.userId || '',
       role: userData.role,
       name: userData.name,
       email: userData.email,
@@ -263,7 +275,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return !!permissions[permission];
   };
 
-  const updateUserPreferences = (prefs: any) => {
+  const updateUserPreferences = (prefs: UserPreferences) => {
     setUser(prev => prev ? { ...prev, preferences: prefs } : prev);
   };
 

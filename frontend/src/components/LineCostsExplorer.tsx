@@ -16,6 +16,7 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { getLineCosts, getAssetById, updateLineCostsVisibleZones, updateAsset, deleteAsset } from '../api/assets';
+import type { AssetPayload } from '../api/assets';
 import type {
   LineCostsResponse,
   LineCostZone,
@@ -293,9 +294,9 @@ export const LineCostsExplorer = () => {
     }
   };
 
-  const handleSubmitAsset = async (data: Partial<Asset>) => {
+  const handleSubmitAsset = async (data: AssetPayload) => {
     if (editingAsset) {
-      await updateAsset(editingAsset.id, data as any);
+      await updateAsset(editingAsset.id, data);
     }
     setEditOpen(false);
     setEditingAsset(null);
@@ -358,7 +359,7 @@ export const LineCostsExplorer = () => {
     ));
     if (!ok) return;
     try {
-      await updateAsset(asset.id, { is_obsolete: next } as any);
+      await updateAsset(asset.id, { is_obsolete: next });
       void loadLineCosts(true);
     } catch (caught) {
       const err = asApiError(caught);
@@ -912,7 +913,7 @@ export const LineCostsExplorer = () => {
                   width={86}
                 />
                 <Tooltip
-                  formatter={(v: any) => [formatCurrency(Number(v)), 'Gasto']}
+                  formatter={(v: unknown) => [formatCurrency(Number(v)), 'Gasto']}
                   cursor={{ fill: 'rgba(16,185,129,0.08)' }}
                 />
                 <Bar dataKey="cost" fill="url(#costBarGrad)" radius={[8, 8, 0, 0]} maxBarSize={64} />

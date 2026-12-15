@@ -217,6 +217,6 @@ export const getRowLineStatus = (row: ChecklistRow, line: number): string => {
     // null/undefined = celda vacía (p. ej. ciclo OK→FAIL→NA→vacío); no debe pasar validación
     return value == null ? '' : String(value);
   }
-  const legacy = (row as any)[`L${line}_status`];
+  const legacy = (row as unknown as Record<string, unknown>)[`L${line}_status`];
   return legacy == null ? '' : String(legacy);
 };

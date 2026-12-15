@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, RefreshCw, Users, Search, LayoutGrid, Table2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getUsers, createUser, updateUser, deleteUser, getOnlineUsers } from '../api/users';
-import type { User } from '../api/users';
+import type { User, UserPayload } from '../api/users';
 import { getRequesters, deleteRequester } from '../api/requesters';
 import type { Requester } from '../api/requesters';
 import { getWorkOrders } from '../api/workOrders';
@@ -167,12 +167,12 @@ export const UsersPage = () => {
     if (activeTab === 'requesters') void fetchRequesters(true);
   });
 
-  const handleCreate = async (data: any) => {
+  const handleCreate = async (data: UserPayload) => {
     await createUser(data);
     await fetchUsers();
   };
 
-  const handleUpdate = async (data: any) => {
+  const handleUpdate = async (data: UserPayload) => {
     if (!selectedUser) return;
     await updateUser(selectedUser.id, data);
     await fetchUsers();

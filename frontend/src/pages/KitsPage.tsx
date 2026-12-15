@@ -74,10 +74,10 @@ export default function KitsPage() {
 
   useEffect(() => {
     void load();
-    void getItems().then((data: any) => setItems(Array.isArray(data) ? data : data?.items ?? [])).catch(() => setItems([]));
+    void getItems().then((data) => setItems(Array.isArray(data) ? data : [])).catch(() => setItems([]));
     void getWorkOrders()
-      .then((data: any) => {
-        const list = Array.isArray(data) ? data : data?.work_orders ?? data?.orders ?? [];
+      .then((data) => {
+        const list: WorkOrderOption[] = Array.isArray(data) ? data : [];
         setOrders(list.filter((order: WorkOrderOption) => !['FINALIZADA', 'ANULADO', 'CERRADA'].includes(order.status)));
       })
       .catch(() => setOrders([]));
@@ -130,7 +130,7 @@ export default function KitsPage() {
           quantity: 1,
           name: item.name,
           internal_code: item.internal_code,
-          stock: Number((item as any).stock ?? 0),
+          stock: Number(item.stock ?? 0),
         }],
       });
     }

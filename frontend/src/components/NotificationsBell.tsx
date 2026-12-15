@@ -8,9 +8,18 @@ import { formatDateTime } from '../utils/dateUtils';
 import { DevicePushToggle } from './DevicePushToggle';
 import { confirmAction } from '../utils/feedback';
 
+type AppNotification = {
+  id: string;
+  title?: string | null;
+  message?: string | null;
+  link?: string | null;
+  is_read: boolean;
+  created_at: string;
+};
+
 export const NotificationsBell = () => {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -96,7 +105,7 @@ export const NotificationsBell = () => {
     }
   };
 
-  const resolveNotificationPath = (notif: { link?: string; title?: string }) => {
+  const resolveNotificationPath = (notif: { link?: string | null; title?: string | null }) => {
     if (notif.link && notif.link.startsWith('/checklists/')) {
       return notif.link;
     }
@@ -110,7 +119,7 @@ export const NotificationsBell = () => {
     return notif.link || '/dashboard';
   };
 
-  const handleNotificationClick = async (notif: any) => {
+  const handleNotificationClick = async (notif: AppNotification) => {
     setIsOpen(false);
     if (!notif.is_read) {
       await handleMarkAsRead(notif.id);

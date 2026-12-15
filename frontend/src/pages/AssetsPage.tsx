@@ -25,7 +25,7 @@ const ASSET_STATUS_EXPORT: Record<string, string> = {
   FUERA_DE_SERVICIO: 'Fuera de servicio',
 };
 import { getAssetCategories, type AssetCategory } from '../api/categories';
-import type { Asset } from '../api/assets';
+import type { Asset, AssetPayload } from '../api/assets';
 import { getZones } from '../api/zones';
 import type { Zone } from '../api/zones';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
@@ -326,7 +326,7 @@ export const AssetsPage = () => {
     }
   };
 
-  const handleSubmitAsset = async (data: Partial<Asset>) => {
+  const handleSubmitAsset = async (data: AssetPayload) => {
     if (editingAsset) {
       await updateAsset(editingAsset.id, data);
     } else {

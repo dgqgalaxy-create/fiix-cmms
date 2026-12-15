@@ -30,7 +30,7 @@ export function ThemeProvider({
   const { user } = useAuth();
   
   // Create a user-specific storage key so different users on same machine can have different settings
-  const userStorageKey = user ? `${storageKey}-${user.userId || (user as any).id}` : storageKey;
+  const userStorageKey = user ? `${storageKey}-${user.userId || user.id}` : storageKey;
 
   const [theme, setTheme] = useState<Theme>(
     () => (localStorage.getItem(userStorageKey) as Theme) || defaultTheme
