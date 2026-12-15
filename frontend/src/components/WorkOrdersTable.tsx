@@ -7,6 +7,7 @@ import { formatTime } from '../utils/dateUtils';
 import { mediaUrl } from '../utils/mediaUrl';
 import { ContextMenu } from './common/ContextMenu';
 import { appLocale } from '../i18n/locale';
+import { useFieldConfig } from '../api/fieldConfig';
 
 /** Preferencias de la tabla de OT (anchos, columnas ocultas y vista). */
 const WO_TABLE_KEY = 'manvik-wo-table-v1';
@@ -87,11 +88,14 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; wo: WorkOrder } | null>(null);
 
+  // Nombre configurado en «Campos de Manvik» (M-4).
+  const fields = useFieldConfig('WORK_ORDER');
+
   /* ---- Preferencias de tabla: anchos, columnas ocultas y vista ---- */
   const WO_COLUMNS: { key: WoCol; label: string; defaultWidth: number; sort?: 'folio' | 'asset' | 'date' | 'status'; align?: 'left' | 'right' }[] = [
     { key: 'folio', label: 'Orden', defaultWidth: 90, sort: 'folio' },
     { key: 'asset', label: 'Equipo / Tarea', defaultWidth: 380, sort: 'asset' },
-    { key: 'techs', label: 'Técnicos', defaultWidth: 150 },
+    { key: 'techs', label: fields.label('assigned_technicians', 'Técnicos'), defaultWidth: 150 },
     { key: 'date', label: 'Fecha', defaultWidth: 130, sort: 'date' },
     { key: 'status', label: 'Estado', defaultWidth: 140, sort: 'status', align: 'right' },
   ];

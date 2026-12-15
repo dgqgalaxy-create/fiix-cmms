@@ -22,6 +22,8 @@ import { BulkQRPrintModal } from '../components/common/BulkQRPrintModal';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { parseCmmsQr, formatItemQr, formatLocationQr } from '../utils/cmmsQr';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
+import { uniqueExportHeaders } from '../utils/workOrderListExport';
+import { configuredLabels } from '../api/fieldConfig';
 import { InfoTip } from '../components/common/InfoTip';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { mediaUrl } from '../utils/mediaUrl';
@@ -737,18 +739,35 @@ export const InventoryPage = () => {
         list = list.filter((i) => !i.vendor_id);
       }
       list = sortItemsClient(list);
-      const rows = list.map((i) => ({
-        Código: i.internal_code || '',
-        Nombre: i.name || '',
-        Categoría: i.category?.name || '',
-        Ubicación: i.location?.name || '',
-        Proveedor: i.vendor?.name || '',
-        Stock: i.stock,
-        Mínimo: i.minimum_inventory,
-        UOM: i.uom || '',
-        'Costo compra': i.purchase_cost ?? '',
-        Estado: i.is_active ? 'Activo' : 'Descontinuado',
-      }));
+      // Encabezados con los nombres configurados en «Campos de Manvik» (M-4).
+      const lbl = await configuredLabels('ITEM');
+      const headers = uniqueExportHeaders([
+        'Código',
+        'Nombre',
+        lbl.category || 'Categoría',
+        lbl.location || 'Ubicación',
+        lbl.vendor || 'Proveedor',
+        'Stock',
+        lbl.minimum_inventory || 'Mínimo',
+        lbl.uom || 'UOM',
+        lbl.cost || 'Costo compra',
+        'Estado',
+      ]);
+      const rows = list.map((i) => {
+        const values: Array<string | number> = [
+          i.internal_code || '',
+          i.name || '',
+          i.category?.name || '',
+          i.location?.name || '',
+          i.vendor?.name || '',
+          i.stock,
+          i.minimum_inventory,
+          i.uom || '',
+          i.purchase_cost ?? '',
+          i.is_active ? 'Activo' : 'Descontinuado',
+        ];
+        return Object.fromEntries(headers.map((h, idx) => [h, values[idx]]));
+      });
       downloadWorkbook(`inventario_${excelDateStamp()}.xlsx`, [{ name: 'Repuestos', rows }]);
     } catch (error) {
       console.error('Error exporting items', error);

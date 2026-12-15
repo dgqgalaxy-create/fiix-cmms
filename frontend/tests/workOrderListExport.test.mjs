@@ -41,3 +41,21 @@ test('Excel: técnicos unidos y fecha con hora', () => {
   assert.equal(row['Paro máquina'], 'Sí');
   assert.equal(row.Falla, 'Vibra "mucho", revisar');
 });
+
+test('Nombres configurados de campos en encabezados (M-4)', () => {
+  const labels = { requester: 'Reportó', priority: 'Urgencia', assigned_technicians: 'Cuadrilla' };
+  const lines = X.workOrdersCsv([wo], fmt, labels).split('\n');
+  assert.equal(lines[0], 'Folio,Falla,Equipo,Zona,Reportó,Tipo,Paro maquina,Urgencia,Estado,Fecha Creacion');
+  const [row] = X.workOrdersExcelRows([wo], fmt, labels);
+  assert.equal(row.Reportó, 'Ana');
+  assert.equal(row.Urgencia, 'URGENTE');
+  assert.equal(row.Cuadrilla, 'Ana, Beto');
+  assert.equal(row.Solicitante, undefined);
+});
+
+test('Un nombre configurado que choca con otra columna no la pisa', () => {
+  const [row] = X.workOrdersExcelRows([wo], fmt, { requester: 'Equipo', priority: 'Valor, con coma' });
+  assert.equal(row.Equipo, 'Motor, principal');
+  assert.equal(row['Equipo (2)'], 'Ana');
+  assert.match(X.workOrdersCsv([wo], fmt, { priority: 'Valor, con coma' }).split('\n')[0], /,"Valor, con coma",/);
+});

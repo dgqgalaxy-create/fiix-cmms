@@ -4,6 +4,7 @@ import { formatWorkOrderFolio } from './folio';
 import { formatDate, formatDateTime } from './dateUtils';
 import { mediaUrl } from './mediaUrl';
 import { localizePdf } from '../i18n/exportText';
+import { fetchFieldConfig, fieldLabel } from '../api/fieldConfig';
 
 const loadImgAsBase64 = (url: string): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -26,7 +27,10 @@ const loadImgAsBase64 = (url: string): Promise<string> => {
 
 export const generateWorkOrderPDF = async (workOrder: WorkOrder) => {
   const doc = localizePdf(new jsPDF('p', 'mm', 'a4'));
-  
+  // Nombres de campo configurados en «Campos de Manvik» (M-4).
+  await fetchFieldConfig();
+  const L = (key: string, fallback: string) => fieldLabel('WORK_ORDER', key, fallback);
+
   // Encabezado
   doc.setFontSize(22);
   doc.setFont("helvetica", "bold");
@@ -55,12 +59,13 @@ export const generateWorkOrderPDF = async (workOrder: WorkOrder) => {
   doc.text("Detalles de la Orden", 110, 45);
   doc.setFontSize(11);
   doc.setFont("helvetica", "normal");
-  doc.text(`Prioridad: ${workOrder.priority}`, 110, 52);
-  doc.text(`Tipo: ${workOrder.maintenance_type}`, 110, 58);
-  doc.text(`Solicitante: ${workOrder.requester_name || 'N/A'}`, 110, 64);
+  doc.text(`${L('priority', 'Prioridad')}: ${workOrder.priority}`, 110, 52);
+  doc.text(`${L('maintenance_type', 'Tipo')}: ${workOrder.maintenance_type}`, 110, 58);
+  doc.text(`${L('requester', 'Solicitante')}: ${workOrder.requester_name || 'N/A'}`, 110, 64);
   if (workOrder.machine_stopped) {
     doc.setTextColor(200, 0, 0);
-    doc.text("¡Hubo Paro de Máquina!", 110, 70);
+    const stopLabel = fieldLabel('WORK_ORDER', 'machine_stopped', '');
+    doc.text(stopLabel ? `${stopLabel}: Sí` : "¡Hubo Paro de Máquina!", 110, 70);
     doc.setTextColor(0, 0, 0);
   }
 
@@ -69,7 +74,7 @@ export const generateWorkOrderPDF = async (workOrder: WorkOrder) => {
   // Descripción
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.text("Descripción del Problema:", 20, 85);
+  doc.text(`${L('description', 'Descripción del Problema')}:`, 20, 85);
   doc.setFont("helvetica", "normal");
   const descLines = doc.splitTextToSize(workOrder.description || 'Sin descripción', 170);
   doc.text(descLines, 20, 92);
@@ -89,7 +94,7 @@ export const generateWorkOrderPDF = async (workOrder: WorkOrder) => {
   // Técnicos y Tiempos
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
-  doc.text("Técnicos Asignados:", 20, nextY);
+  doc.text(`${L('assigned_technicians', 'Técnicos Asignados')}:`, 20, nextY);
   doc.setFont("helvetica", "normal");
   const techs = workOrder.assigned_technicians && workOrder.assigned_technicians.length > 0 
     ? workOrder.assigned_technicians.map(t => t.name).join(', ') 

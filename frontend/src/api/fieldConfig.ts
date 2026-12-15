@@ -76,6 +76,24 @@ export function fieldHelpers(payload: FieldConfigPayload, entity: FieldEntity): 
   };
 }
 
+/**
+ * Etiqueta configurada sin React (PDF, exportaciones). Usa lo que ya está en memoria; llama antes
+ * a `fetchFieldConfig()` para asegurar que esté cargado.
+ */
+export function fieldLabel(entity: FieldEntity, key: string, fallback: string): string {
+  return cached?.config[entity]?.[key]?.label?.trim() || fallback;
+}
+
+/** Etiquetas configuradas de una entidad (solo las que el administrador renombró). */
+export async function configuredLabels(entity: FieldEntity): Promise<Record<string, string>> {
+  const payload = await fetchFieldConfig();
+  const out: Record<string, string> = {};
+  for (const [key, s] of Object.entries(payload.config[entity] ?? {})) {
+    if (s?.label?.trim()) out[key] = s.label.trim();
+  }
+  return out;
+}
+
 /** Configuración de campos de una entidad; se actualiza sola al guardarse en Configuración. */
 export function useFieldConfig(entity: FieldEntity): FieldHelpers {
   const [payload, setPayload] = useState<FieldConfigPayload>(cached ?? EMPTY);

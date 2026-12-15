@@ -77,10 +77,46 @@ export const failureText = (wo: Pick<ExportableOrder, 'description' | 'title'>) 
 
 const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
+/**
+ * Etiquetas configurables (Configuración → Campos de Manvik). Las que falten usan el nombre de
+ * fábrica. Un campo oculto sigue exportándose: el archivo es un respaldo completo.
+ */
+export type ExportFieldLabels = Partial<
+  Record<'description' | 'requester' | 'maintenance_type' | 'machine_stopped' | 'priority' | 'assigned_technicians', string>
+>;
+
+/** Evita encabezados repetidos si una etiqueta personalizada coincide con otra columna. */
+export function uniqueExportHeaders(headers: string[]): string[] {
+  const seen = new Map<string, number>();
+  return headers.map((h) => {
+    const n = (seen.get(h) ?? 0) + 1;
+    seen.set(h, n);
+    return n === 1 ? h : `${h} (${n})`;
+  });
+}
+
+const pick = (labels: ExportFieldLabels | undefined, key: keyof ExportFieldLabels, fallback: string) =>
+  labels?.[key]?.trim() || fallback;
+
 export const CSV_HEADERS = ['Folio', 'Falla', 'Equipo', 'Zona', 'Solicitante', 'Tipo', 'Paro maquina', 'Prioridad', 'Estado', 'Fecha Creacion'];
 
+export function csvHeaders(labels?: ExportFieldLabels): string[] {
+  return uniqueExportHeaders([
+    'Folio',
+    pick(labels, 'description', 'Falla'),
+    'Equipo',
+    'Zona',
+    pick(labels, 'requester', 'Solicitante'),
+    pick(labels, 'maintenance_type', 'Tipo'),
+    pick(labels, 'machine_stopped', 'Paro maquina'),
+    pick(labels, 'priority', 'Prioridad'),
+    'Estado',
+    'Fecha Creacion',
+  ]);
+}
+
 /** CSV (sin BOM) del listado. Los textos libres van entre comillas con comillas duplicadas. */
-export function workOrdersCsv(list: ExportableOrder[], fmt: ExportFormatters): string {
+export function workOrdersCsv(list: ExportableOrder[], fmt: ExportFormatters, labels?: ExportFieldLabels): string {
   const rows = list.map((wo) =>
     [
       fmt.folio(wo.folio),
@@ -95,22 +131,38 @@ export function workOrdersCsv(list: ExportableOrder[], fmt: ExportFormatters): s
       fmt.date(wo.created_at),
     ].join(','),
   );
-  return [CSV_HEADERS.join(','), ...rows].join('\n');
+  return [csvHeaders(labels).map((h) => (/[",]/.test(h) ? csvCell(h) : h)).join(','), ...rows].join('\n');
 }
 
 /** Filas para la hoja de Excel del listado. */
-export function workOrdersExcelRows(list: ExportableOrder[], fmt: ExportFormatters) {
-  return list.map((wo) => ({
-    Folio: fmt.folio(wo.folio),
-    Falla: failureText(wo),
-    Equipo: wo.asset?.name || '',
-    Zona: wo.zone?.name || '',
-    Solicitante: wo.requester_name || '',
-    Tipo: wo.maintenance_type || '',
-    'Paro máquina': wo.machine_stopped ? 'Sí' : 'No',
-    Prioridad: wo.priority || '',
-    Estado: wo.status || '',
-    Técnicos: wo.assigned_technicians?.map((t) => t.name).join(', ') || '',
-    'Fecha creación': fmt.dateTime(wo.created_at),
-  }));
+export function workOrdersExcelRows(list: ExportableOrder[], fmt: ExportFormatters, labels?: ExportFieldLabels) {
+  const headers = uniqueExportHeaders([
+    'Folio',
+    pick(labels, 'description', 'Falla'),
+    'Equipo',
+    'Zona',
+    pick(labels, 'requester', 'Solicitante'),
+    pick(labels, 'maintenance_type', 'Tipo'),
+    pick(labels, 'machine_stopped', 'Paro máquina'),
+    pick(labels, 'priority', 'Prioridad'),
+    'Estado',
+    pick(labels, 'assigned_technicians', 'Técnicos'),
+    'Fecha creación',
+  ]);
+  return list.map((wo) => {
+    const values = [
+      fmt.folio(wo.folio),
+      failureText(wo),
+      wo.asset?.name || '',
+      wo.zone?.name || '',
+      wo.requester_name || '',
+      wo.maintenance_type || '',
+      wo.machine_stopped ? 'Sí' : 'No',
+      wo.priority || '',
+      wo.status || '',
+      wo.assigned_technicians?.map((t) => t.name).join(', ') || '',
+      fmt.dateTime(wo.created_at),
+    ];
+    return Object.fromEntries(headers.map((h, i) => [h, values[i]])) as Record<string, string>;
+  });
 }

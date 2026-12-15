@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { X, Database, MapPin, Tag, Activity, Settings, Ban, FileText, Download, Eye, DollarSign, Truck, AlertTriangle, Clock, Wrench, Package, CalendarClock, Layers, Pencil, Loader2 } from 'lucide-react';
 import type { Asset } from '../api/assets';
 import { getAssetMetrics, getAssetById } from '../api/assets';
+import { useFieldConfig } from '../api/fieldConfig';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { format } from 'date-fns';
 import { dateFnsLocale } from '../i18n/locale';
@@ -56,6 +57,11 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
   useBackToClose(requestClose, isOpen);
   const isDrawer = variant === 'drawer';
   const { hasPermission, user } = useAuth();
+  // Nombres y visibilidad configurados en «Campos de Manvik» (M-4). Un campo oculto que sí tiene
+  // dato se sigue mostrando para no esconder información capturada antes.
+  const assetFields = useFieldConfig('ASSET');
+  const showAssetField = (key: string, value: unknown) =>
+    assetFields.show(key) || (value !== null && value !== undefined && value !== '');
   const canManageItems = hasPermission('MANAGE_INVENTORY');
   const canSeeChanges = hasPermission('MANAGE_ASSETS');
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab ?? 'info');
@@ -458,21 +464,25 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
 
               {/* Details Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
-                    <Tag size={16} />
-                    <span className="text-xs font-bold uppercase tracking-wider">Marca</span>
+                {showAssetField('brand', asset.brand) && (
+                  <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
+                      <Tag size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">{assetFields.label('brand', 'Marca')}</span>
+                    </div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.brand || 'No especificada'}</div>
                   </div>
-                  <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.brand || 'No especificada'}</div>
-                </div>
+                )}
                 
-                <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
-                    <Settings size={16} />
-                    <span className="text-xs font-bold uppercase tracking-wider">Modelo</span>
+                {showAssetField('model', asset.model) && (
+                  <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
+                      <Settings size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">{assetFields.label('model', 'Modelo')}</span>
+                    </div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.model || 'No especificado'}</div>
                   </div>
-                  <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.model || 'No especificado'}</div>
-                </div>
+                )}
 
                 <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
@@ -506,31 +516,37 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
-                    <Database size={16} />
-                    <span className="text-xs font-bold uppercase tracking-wider">Número de Serie</span>
+                {showAssetField('serial_number', asset.serial_number) && (
+                  <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
+                      <Database size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">{assetFields.label('serial_number', 'Número de Serie')}</span>
+                    </div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.serial_number || 'No especificado'}</div>
                   </div>
-                  <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.serial_number || 'No especificado'}</div>
-                </div>
+                )}
 
-                <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
-                    <Truck size={16} />
-                    <span className="text-xs font-bold uppercase tracking-wider">Proveedor</span>
+                {showAssetField('vendor', asset.vendor?.name) && (
+                  <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
+                      <Truck size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">{assetFields.label('vendor', 'Proveedor')}</span>
+                    </div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.vendor?.name || 'No especificado'}</div>
                   </div>
-                  <div className="text-sm font-medium text-slate-800 dark:text-slate-100">{asset.vendor?.name || 'No especificado'}</div>
-                </div>
+                )}
 
-                <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
-                    <DollarSign size={16} />
-                    <span className="text-xs font-bold uppercase tracking-wider">Precio de Compra</span>
+                {showAssetField('price', asset.price) && (
+                  <div className="bg-white dark:bg-slate-900 shadow-sm p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-1">
+                      <DollarSign size={16} />
+                      <span className="text-xs font-bold uppercase tracking-wider">{assetFields.label('price', 'Precio de Compra')}</span>
+                    </div>
+                    <div className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                      {asset.price !== undefined && asset.price !== null ? formatCurrency(asset.price) : 'No especificado'}
+                    </div>
                   </div>
-                  <div className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {asset.price !== undefined && asset.price !== null ? formatCurrency(asset.price) : 'No especificado'}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Refacciones */}

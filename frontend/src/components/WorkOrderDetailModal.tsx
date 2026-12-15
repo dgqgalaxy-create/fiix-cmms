@@ -7,6 +7,7 @@ import { getWorkOrderById, reopenWorkOrder } from '../api/workOrders';
 import { WarrantyNotice } from './assets/WarrantyNotice';
 import { useAuth } from '../context/AuthContext';
 import { getUsers } from '../api/users';
+import { useFieldConfig } from '../api/fieldConfig';
 import type { User } from '../api/users';
 import { getItems } from '../api/inventory';
 import type { Item } from '../api/inventory';
@@ -79,6 +80,8 @@ export const WorkOrderDetailModal = ({
 }: Props) => {
   const navigate = useNavigate();
   const { user, hasPermission, canWriteOps } = useAuth();
+  // Nombres y visibilidad configurados en «Campos de Manvik» (M-4).
+  const fields = useFieldConfig('WORK_ORDER');
   const { canEdit, remoteEditorName } = useWorkOrderPresence(workOrder?.id, isOpen);
   const isTechMobileShell = useTechnicianMobileShell();
   const scrollBodyRef = useRef<HTMLDivElement>(null);
@@ -797,37 +800,45 @@ export const WorkOrderDetailModal = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Prioridad</span>
-              <div className={`text-sm font-bold ${
-                workOrder.priority === 'URGENTE' ? 'text-red-600' :
-                workOrder.priority === 'BAJO' ? 'text-slate-500 dark:text-slate-400' : 'text-blue-600'
-              }`}>{workOrder.priority}</div>
-            </div>
+            {fields.show('priority') && (
+              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('priority', 'Prioridad')}</span>
+                <div className={`text-sm font-bold ${
+                  workOrder.priority === 'URGENTE' ? 'text-red-600' :
+                  workOrder.priority === 'BAJO' ? 'text-slate-500 dark:text-slate-400' : 'text-blue-600'
+                }`}>{workOrder.priority}</div>
+              </div>
+            )}
             <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">SLA</span>
               <div className="mt-0.5">
                 <SlaBadge sla={workOrder.sla} />
               </div>
             </div>
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Tipo</span>
-              <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.maintenance_type}</div>
-            </div>
-            {workOrder.category?.name && (
+            {fields.show('maintenance_type') && (
               <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Categoría</span>
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('maintenance_type', 'Tipo')}</span>
+                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.maintenance_type}</div>
+              </div>
+            )}
+            {workOrder.category?.name && fields.show('category') && (
+              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('category', 'Categoría')}</span>
                 <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.category.name}</div>
               </div>
             )}
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Solicitante</span>
-              <div className="text-sm font-medium text-slate-700 dark:text-slate-200 break-words">{workOrder.requester_name || '-'}</div>
-            </div>
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Grupo</span>
-              <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.production_group}</div>
-            </div>
+            {(fields.show('requester') || workOrder.requester_name) && (
+              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('requester', 'Solicitante')}</span>
+                <div className="text-sm font-medium text-slate-700 dark:text-slate-200 break-words">{workOrder.requester_name || '-'}</div>
+              </div>
+            )}
+            {fields.show('production_group') && (
+              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('production_group', 'Grupo')}</span>
+                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.production_group}</div>
+              </div>
+            )}
           </div>
 
           {workOrder.checklist_row && (
@@ -873,12 +884,13 @@ export const WorkOrderDetailModal = ({
 
           {workOrder.machine_stopped && (
             <div className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-center gap-2 text-red-700 font-medium text-sm">
-              <Ban size={16} /> ¡Esta falla reporta paro de máquina!
+              <Ban size={16} />{' '}
+              {fields.label('machine_stopped', '') ? `${fields.label('machine_stopped', '')}: Sí` : '¡Esta falla reporta paro de máquina!'}
             </div>
           )}
 
           <div className="bg-slate-50 dark:bg-slate-950 p-3 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800 mb-4">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Descripción del Problema</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('description', 'Descripción del Problema')}</span>
             <div className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
               {workOrder.description || <span className="italic text-slate-400">Sin descripción...</span>}
             </div>
@@ -1071,7 +1083,7 @@ export const WorkOrderDetailModal = ({
                 <div ref={assignSectionRef} className="animate-in fade-in slide-in-from-top-2 duration-300">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                      {workOrder.status === 'FINALIZADO' ? 'Personal que intervino' : 'Personal asignado'}
+                      {workOrder.status === 'FINALIZADO' ? 'Personal que intervino' : fields.label('assigned_technicians', 'Personal asignado')}
                     </label>
                     {user?.role !== 'TECNICO' && !isReadOnly && (
                       <button

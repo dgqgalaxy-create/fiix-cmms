@@ -22,6 +22,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { dateFilterRange, workOrdersCsv, workOrdersExcelRows, type ExportFormatters } from '../utils/workOrderListExport';
+import { configuredLabels } from '../api/fieldConfig';
 import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
 import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
@@ -451,7 +452,7 @@ export const Dashboard = () => {
   const handleExportCSV = async () => {
     try {
       const list = applyClientOnlyFilters(await getWorkOrders(buildListParams()));
-      const csvContent = workOrdersCsv(list, EXPORT_FORMATTERS);
+      const csvContent = workOrdersCsv(list, EXPORT_FORMATTERS, await configuredLabels('WORK_ORDER'));
       const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], {
         type: 'text/csv;charset=utf-8;',
       });
@@ -471,7 +472,7 @@ export const Dashboard = () => {
   const handleExportExcel = async () => {
     try {
       const list = applyClientOnlyFilters(await getWorkOrders(buildListParams()));
-      const rows = workOrdersExcelRows(list, EXPORT_FORMATTERS);
+      const rows = workOrdersExcelRows(list, EXPORT_FORMATTERS, await configuredLabels('WORK_ORDER'));
       downloadWorkbook(`ordenes_${excelDateStamp()}.xlsx`, [{ name: 'Ordenes', rows }]);
     } catch (err) {
       console.error(err);
