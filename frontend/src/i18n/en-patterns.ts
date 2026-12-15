@@ -460,6 +460,18 @@ const PATTERNS: Array<[string, string]> = [
   ['{0} debe ser un número entero (este artículo no admite decimales)', '{0} must be a whole number (this item does not allow decimals)'],
   // Mensajes de error genéricos que llegan del servidor con un detalle
   ['Error: {0}', 'Error: {0}'],
+  // Inicio (rediseño v1.143.0)
+  ['{#0} en turno ahora', '{0} on shift now'],
+  ['{#0} con turno hoy', '{0} scheduled today'],
+  ['{#0} en riesgo', '{0} at risk'],
+  ['{#0} vencidas', '{0} overdue'],
+  ['{#0} vencidos', '{0} overdue'],
+  ['{#0} vencida', '{0} overdue'],
+  ['{#0} vencido', '{0} overdue'],
+  ['Sin inicio — {0}', 'No start — {0}'],
+  ['{0} — Sin fin', '{0} — No end'],
+  ['Fecha de creación: {0}', 'Created on: {0}'],
+  ['Fecha de cierre: {0}', 'Closed on: {0}'],
 ];
 
 type Compiled = { re: RegExp; en: string; fixed: number };

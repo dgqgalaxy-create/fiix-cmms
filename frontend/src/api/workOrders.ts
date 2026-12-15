@@ -105,6 +105,7 @@ export type WorkOrderListParams = {
   categoryId?: string;
   maintenanceType?: 'PREVENTIVO' | 'CORRECTIVO' | 'SERVICIO';
   unassigned?: boolean;
+  approvalPending?: boolean;
   q?: string;
   requester?: string;
   startDate?: string;
@@ -147,6 +148,7 @@ export const getWorkOrders = async (
       ? {
           ...params,
           unassigned: params.unassigned ? '1' : undefined,
+          approvalPending: params.approvalPending ? '1' : undefined,
           openOnly: params.openOnly ? '1' : undefined,
           includeUnscheduled: params.includeUnscheduled ? '1' : undefined,
           overdue: params.overdue ? '1' : undefined,
@@ -168,6 +170,7 @@ export const getWorkOrdersPage = async (
       limit: params.limit ?? 20,
       ...params,
       unassigned: params.unassigned ? '1' : undefined,
+      approvalPending: params.approvalPending ? '1' : undefined,
       openOnly: params.openOnly ? '1' : undefined,
       includeUnscheduled: params.includeUnscheduled ? '1' : undefined,
       overdue: params.overdue ? '1' : undefined,

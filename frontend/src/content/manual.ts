@@ -85,15 +85,20 @@ export const MANUAL_SECTIONS: ManualSection[] = [
     icon: 'home',
     tagline: 'El tablero del día: qué hay pendiente y cómo va la semana.',
     purpose:
-      'Es la primera pantalla al entrar. Resume la operación: cuántas órdenes hay por estado, cuáles están vencidas o sin asignar y cómo se movió la semana.',
+      'Es la primera pantalla al entrar. Arriba muestra lo que requiere atención ahora y cómo va el día; abajo, el turno, el resumen del periodo y los próximos preventivos.',
     actions: [
+      'Toca un aviso de «Requiere atención ahora» para ir directo a esas órdenes, planes, checklist o repuestos.',
+      'Consulta la fila «Hoy»: creadas, cerradas, en proceso y la orden abierta más antigua.',
       'Consulta las tarjetas de resumen y haz clic en cualquiera para ver la lista filtrada.',
+      'Pliega o abre el «Resumen por periodo» con Ocultar / Mostrar.',
       'Revisa la carga de técnicos y las órdenes urgentes o detenidas.',
       'Entra al cronómetro de una orden en proceso para pausarla o continuarla.',
       'Exporta el resumen del periodo a Excel si lo necesitas para una junta.',
       'Abre el informe semanal y el detalle de finalizadas de la semana.',
     ],
     fields: [
+      { label: 'Requiere atención ahora', meaning: 'Solo lo pendiente: SLA vencido o en riesgo, urgentes, sin asignar, preventivos vencidos, checklist de hoy sin enviar, repuestos bajo mínimo y órdenes esperando aprobación. En verde si todo está en orden.' },
+      { label: 'Abierta más antigua', meaning: 'Días que lleva abierta la orden más vieja sin cerrar.' },
       { label: 'Total recibidas', meaning: 'Órdenes creadas en el periodo, sin contar las invalidadas.' },
       { label: 'Pendientes', meaning: 'Creadas y todavía sin iniciar; se atienden por prioridad y SLA.' },
       { label: 'En proceso', meaning: 'Con trabajo iniciado y cronómetro corriendo.' },

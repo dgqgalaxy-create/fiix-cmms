@@ -39,6 +39,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: Inicio rediseñado. Arriba, «Requiere atención ahora» reúne solo lo pendiente (SLA, urgentes, sin asignar, preventivos vencidos, checklist de hoy, repuestos bajo mínimo y órdenes esperando aprobación) con un clic a donde se resuelve.",
+    "Nuevo: fila «Hoy» en Inicio con creadas, cerradas, en proceso y la orden abierta más antigua; el resumen por periodo es más compacto y se puede plegar.",
+    "Mejora: en Inicio, Turno actual muestra encabezados completos y «N en riesgo / N vencidas»; los técnicos ven «Mis órdenes abiertas» en Mi día.",
     "Nuevo: cuando te asignan una orden te llega el aviso «Te asignaron la orden …» en la campana y en el celular, con la prioridad y quién te la asignó.",
     "Nuevo: importación automática de Google Sheets. En Opciones de Desarrollador eliges la frecuencia (diario, cada N horas o días de la semana), la hora y las casillas; si falla, se avisa a los Administradores.",
     "Corrección: la actualización desde la app ya no falla en servidores lentos. La versión nueva arranca más rápido y el sistema espera hasta 5 minutos a que responda antes de volver a la anterior.",

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.142.0, 12 de diciembre de 2026: Aviso «Te asignaron la orden» e importación automática de Google Sheets [Alcance y despliegue](releases/v1.142.0.md). **Canal estable.**
+v1.143.0, 15 de diciembre de 2026: Inicio rediseñado: franja «Requiere atención ahora», fila «Hoy», resumen por periodo plegable y «Mis órdenes abiertas» para técnicos. [Alcance y despliegue](releases/v1.143.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

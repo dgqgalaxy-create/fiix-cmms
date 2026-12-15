@@ -7,15 +7,21 @@ import {
   AlertCircle,
   AlertTriangle,
   Ban,
+  BadgeCheck,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
   Clock,
   Download,
   Flame,
   Gauge,
+  Hourglass,
   LayoutDashboard,
   Loader2,
+  Package,
+  PlusCircle,
   RefreshCw,
   ShieldAlert,
   Siren,
@@ -59,6 +65,7 @@ import { Modal } from '../components/ui/Modal';
 import { notify } from '../utils/feedback';
 import { MyDayPanel } from '../components/home/MyDayPanel';
 import { asApiError } from '../utils/apiError';
+import { getHomeOverview, type HomeOverview } from '../api/home';
 import { appLocale } from '../i18n/locale';
 
 const isOpenWo = (wo: WorkOrder) => wo.status !== 'FINALIZADO' && wo.status !== 'ANULADO';
@@ -69,6 +76,8 @@ type SummaryOrdersFilter = {
   title?: string;
   priority?: string;
   unassigned?: boolean;
+  approvalPending?: boolean;
+  completedOn?: string;
   openOnly?: boolean;
   startDate?: string;
   endDate?: string;
@@ -93,6 +102,8 @@ const STREAK_CELEBRATE = [
   'Récord en juego: cero paros correctivos. Excelente.',
 ];
 
+const PERIOD_OPEN_KEY = 'home.periodSummaryOpen';
+
 function pickMessage(list: string[], seed = Date.now()): string {
   return list[Math.abs(seed) % list.length]!;
 }
@@ -100,7 +111,7 @@ function pickMessage(list: string[], seed = Date.now()): string {
 export const HomePage = () => {
   const navigate = useNavigate();
   const [summaryFilter, setSummaryFilter] = useState<SummaryOrdersFilter | null>(null);
-  const { user, slaEnabled } = useAuth();
+  const { user, slaEnabled, hasPermission } = useAuth();
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
   const [lineStoppage, setLineStoppage] = useState<LineStoppageStatus | null>(null);
@@ -114,6 +125,18 @@ export const HomePage = () => {
   const [isOnDutyModalOpen, setIsOnDutyModalOpen] = useState(false);
   const { roster: personnelRoster, today: rosterToday, now: rosterNow, failed: rosterFailed, refresh: refreshRoster } = usePersonnelRoster();
   const dashboardAbortRef = useRef<AbortController | null>(null);
+  const [overview, setOverview] = useState<HomeOverview | null>(null);
+  /** «Resumen del periodo» abierto o plegado; se recuerda por navegador (técnicos lo ven plegado al inicio). */
+  const [periodOpen, setPeriodOpen] = useState(() => {
+    const saved = window.localStorage.getItem(PERIOD_OPEN_KEY);
+    return saved === null ? user?.role !== 'TECNICO' : saved === '1';
+  });
+  const togglePeriod = () => {
+    setPeriodOpen((open) => {
+      window.localStorage.setItem(PERIOD_OPEN_KEY, open ? '0' : '1');
+      return !open;
+    });
+  };
 
   /** Personal programado hoy, utilizado por el resumen de carga de OT. */
   const todayWorking = useMemo(() => {
@@ -183,13 +206,14 @@ export const HomePage = () => {
         setSummary({});
         setLoadError(false);
       }
-      const [openOrdersData, periodOrders, summaryData, stoppageData, plansData] =
+      const [openOrdersData, periodOrders, summaryData, stoppageData, plansData, overviewData] =
         await Promise.all([
           getWorkOrders({ openOnly: true }, ac.signal),
           getWorkOrders({ startDate: summaryStartDate || undefined, endDate: summaryEndDate || undefined }, ac.signal),
           getWorkOrdersSummary(summaryStartDate || undefined, summaryEndDate || undefined, ac.signal),
           getLineStoppageStatus(ac.signal),
           getMaintenancePlans().catch(() => [] as MaintenancePlan[]),
+          getHomeOverview(ac.signal).catch(() => null),
         ]);
       if (ac.signal.aborted) return;
       const byId = new Map<string, WorkOrder>();
@@ -198,6 +222,7 @@ export const HomePage = () => {
       setSummary(summaryData);
       setLineStoppage(stoppageData);
       setMaintenancePlans(plansData);
+      if (overviewData) setOverview(overviewData);
       setLoadError(false);
     } catch (caught) {
       const error = asApiError(caught);
@@ -225,6 +250,9 @@ export const HomePage = () => {
   useSocketRefresh('refresh_inventory', () => fetchDashboard(true));
   useSocketRefresh('refresh_purchase_orders', () => fetchDashboard(true));
   useSocketRefresh('refresh_settings', () => fetchDashboard(true));
+  useSocketRefresh('refresh_checklists', () => fetchDashboard(true));
+  useSocketRefresh('refresh_maintenance', () => fetchDashboard(true));
+  useSocketRefresh('refresh_approvals', () => fetchDashboard(true));
 
   const isInSummaryRange = (workOrder: WorkOrder) => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(workOrder.created_at));
@@ -443,15 +471,84 @@ export const HomePage = () => {
       : atOrBeatingRecord
         ? pickMessage(STREAK_CELEBRATE, streakMsgSeed)
         : pickMessage(STREAK_ENCOURAGE, streakMsgSeed);
+  const periodRangeText = (summaryStartDate || summaryEndDate) ? `${summaryStartDate || 'Sin inicio'} — ${summaryEndDate || 'Sin fin'}` : 'Histórico completo';
+
+  const canApprove = hasPermission('APPROVE_WORK_ORDERS');
+  const todayLabel = new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString(appLocale(), {
+    timeZone: 'America/Mexico_City',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  const onDutyLabel = rosterFailed
+    ? 'Horario no disponible'
+    : !personnelRoster
+      ? 'Consultando horarios…'
+      : `${onDutyPersonnel.length} en turno ahora`;
+
+  /**
+   * «Requiere atención ahora»: solo lo que tiene algo que hacer (cifra > 0). Sala de control
+   * (admin/gestionador) ve todo; el resto, lo que le toca a cualquiera en planta.
+   */
+  type AttentionItem = {
+    key: string;
+    label: string;
+    count?: number;
+    tone: 'rose' | 'orange' | 'amber' | 'violet' | 'sky';
+    icon: ReactNode;
+    onClick: () => void;
+  };
+  const attention: AttentionItem[] = [];
+  if (isControlRoomRole && slaEnabled && controlCounts.slaBreached > 0) {
+    attention.push({ key: 'sla-breached', label: 'SLA vencido', count: controlCounts.slaBreached, tone: 'rose', icon: <Siren size={16} />, onClick: () => goControlRoom('sla=BREACHED') });
+  }
+  if (isControlRoomRole && controlCounts.urgentOpen > 0) {
+    attention.push({ key: 'urgent', label: 'Urgentes abiertas', count: controlCounts.urgentOpen, tone: 'rose', icon: <Flame size={16} />, onClick: () => setSummaryFilter({ status: 'TOTAL', title: 'Urgentes abiertas', priority: 'URGENTE', openOnly: true, startDate: '', endDate: '' }) });
+  }
+  if (isControlRoomRole && controlCounts.unassigned > 0) {
+    attention.push({ key: 'unassigned', label: 'Sin asignar', count: controlCounts.unassigned, tone: 'amber', icon: <UserX size={16} />, onClick: () => setSummaryFilter({ status: 'TOTAL', title: 'Órdenes abiertas sin asignar', unassigned: true, openOnly: true, startDate: '', endDate: '' }) });
+  }
+  if (isControlRoomRole && slaEnabled && controlCounts.slaRisk > 0) {
+    attention.push({ key: 'sla-risk', label: 'SLA en riesgo', count: controlCounts.slaRisk, tone: 'orange', icon: <ShieldAlert size={16} />, onClick: () => goControlRoom('sla=RISK') });
+  }
+  if (overview && overview.pm_overdue > 0) {
+    attention.push({ key: 'pm-overdue', label: 'Preventivos vencidos', count: overview.pm_overdue, tone: 'rose', icon: <CalendarDays size={16} />, onClick: () => navigate('/maintenance-plans') });
+  }
+  if (overview && overview.pm_due_today > 0) {
+    attention.push({ key: 'pm-today', label: 'Preventivos vencen hoy', count: overview.pm_due_today, tone: 'amber', icon: <CalendarClock size={16} />, onClick: () => navigate('/maintenance-plans') });
+  }
+  if (overview?.checklist_today && (!overview.checklist_today.exists || overview.checklist_today.status === 'DRAFT')) {
+    attention.push({
+      key: 'checklist',
+      label: overview.checklist_today.exists ? 'Checklist de hoy sin enviar' : 'Checklist de hoy sin iniciar',
+      tone: 'sky',
+      icon: <ClipboardCheck size={16} />,
+      onClick: () => navigate('/checklists'),
+    });
+  }
+  if (overview?.low_stock) {
+    attention.push({ key: 'low-stock', label: 'Repuestos bajo mínimo', count: overview.low_stock, tone: 'orange', icon: <Package size={16} />, onClick: () => navigate('/inventory?lowStock=1') });
+  }
+  if ((isControlRoomRole || canApprove) && overview && overview.approvals_pending > 0) {
+    attention.push({ key: 'approvals', label: 'Esperando aprobación', count: overview.approvals_pending, tone: 'violet', icon: <BadgeCheck size={16} />, onClick: () => setSummaryFilter({ status: 'TOTAL', title: 'Esperando aprobación', approvalPending: true, openOnly: true, startDate: '', endDate: '' }) });
+  }
+  const attentionReady = Boolean(overview) && !isLoading;
+
+  /** Fila «Hoy». */
+  const inProgressNow = openOrders.filter((wo) => wo.status === 'EN_PROCESO');
+  const inProgressNames = [...new Set(inProgressNow.flatMap((wo) => (wo.assigned_technicians || []).map((tech) => tech.name.split(' ')[0])))];
+  const oldestOpen = overview?.oldest_open ?? null;
 
   return (
     <>
       {summaryFilter && <SummaryOrdersModal
-        key={`${summaryFilter.status}:${summaryFilter.title ?? ''}:${summaryFilter.priority ?? ''}:${summaryFilter.unassigned ?? ''}:${summaryFilter.startDate ?? summaryStartDate}:${summaryFilter.endDate ?? summaryEndDate}`}
+        key={`${summaryFilter.status}:${summaryFilter.title ?? ''}:${summaryFilter.priority ?? ''}:${summaryFilter.unassigned ?? ''}:${summaryFilter.approvalPending ?? ''}:${summaryFilter.completedOn ?? ''}:${summaryFilter.startDate ?? summaryStartDate}:${summaryFilter.endDate ?? summaryEndDate}`}
         status={summaryFilter.status}
         title={summaryFilter.title}
         priority={summaryFilter.priority}
         unassigned={summaryFilter.unassigned}
+        approvalPending={summaryFilter.approvalPending}
+        completedOn={summaryFilter.completedOn}
         openOnly={summaryFilter.openOnly}
         maintenanceType={summaryFilter.maintenanceType}
         startDate={summaryFilter.startDate ?? summaryStartDate}
@@ -459,12 +556,24 @@ export const HomePage = () => {
         onClose={() => setSummaryFilter(null)}
         onChanged={() => void fetchDashboard(true)}
       />}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
+      <div className="mb-5 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Inicio</h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">Resumen operativo del mantenimiento.</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500 dark:text-slate-300">
+            <span className="first-letter:uppercase">{todayLabel}</span>
+            <span aria-hidden className="text-slate-300 dark:text-slate-600">·</span>
+            <button
+              type="button"
+              onClick={() => { setIsOnDutyModalOpen(true); void refreshRoster(); }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              title="Ver personal de mantenimiento en turno ahora"
+            >
+              <Users size={13} aria-hidden />
+              {onDutyLabel}
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/stats/team"
             className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
@@ -490,7 +599,7 @@ export const HomePage = () => {
           )}
           <button
             onClick={() => fetchDashboard()}
-            className="p-2.5 text-slate-500 hover:text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors shadow-sm"
+            className="p-2.5 text-slate-500 hover:text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             title="Actualizar"
           >
             <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
@@ -498,7 +607,7 @@ export const HomePage = () => {
         </div>
       </div>
 
-      {user?.role === 'TECNICO' && (user.id || user.userId) && workOrders.length > 0 && (
+      {user?.role === 'TECNICO' && (user.id || user.userId) && !isLoading && (
         <MyDayPanel workOrders={workOrders} userId={(user.id || user.userId) as string} name={user.name} />
       )}
 
@@ -508,142 +617,71 @@ export const HomePage = () => {
         </div>
       )}
 
-      <FilterScopeFrame
-        compact
-        title="Resumen por periodo"
-        icon={CalendarClock}
-        tone="blue"
-        hint="El periodo seleccionado se aplica a todas las tarjetas y a la distribución de mantenimiento dentro de este marco."
-        toolbar={
-          <>
-            <div className="flex items-center gap-2">
-              <CalendarClock size={18} className="text-slate-500" />
-              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Filtro para resumen superior:</span>
-            </div>
-            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              Desde:
-              <input type="date" value={summaryStartDate} onChange={e => setSummaryStartDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
-            </label>
-            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              Hasta:
-              <input type="date" value={summaryEndDate} onChange={e => setSummaryEndDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
-            </label>
-            {summaryStartDate || summaryEndDate ? (
-              <button type="button" onClick={() => { setSummaryStartDate(''); setSummaryEndDate(''); }} className="text-xs text-rose-500 hover:text-rose-700 font-medium px-2 py-1 bg-rose-50 rounded-lg">
-                Limpiar filtro
-              </button>
-            ) : (
-              <span className="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 font-bold rounded-lg border border-blue-200 flex items-center gap-1.5">
-                <Activity size={14} /> Modo Histórico (Viendo Todo)
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleExportPeriodSummaryExcel}
-              disabled={isLoading || summaryExporting}
-              title="Exporta a Excel el resumen y todas las órdenes del periodo filtrado, no solo lo visible."
-              className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300"
-            >
-              {summaryExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-              <span>{summaryExporting ? 'Exportando…' : 'Excel'}</span>
-            </button>
-          </>
-        }
-      >
-
-      <div className="flex flex-col xl:flex-row gap-3 mb-1">
-        <div className="flex-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3">
-          <SummaryCard title="Total recibidas" value={totalRecibidas} icon={<LayoutDashboard />} color="slate" emphasized hint="Todas las órdenes creadas en el periodo, sin contar invalidadas" detail={(summaryStartDate || summaryEndDate) ? `${summaryStartDate || 'Sin inicio'} — ${summaryEndDate || 'Sin fin'}` : 'Histórico completo'} onClick={() => setSummaryFilter({ status: 'TOTAL' })} />
-          <SummaryCard title="Pendientes" value={summary.PENDIENTE || 0} icon={<Clock />} color="amber" onClick={() => setSummaryFilter({ status: 'PENDIENTE' })} hint="Creadas y aún sin iniciar; se atienden por prioridad y SLA" detail={
-            <div className="flex flex-wrap gap-1">
-              {urgentCount > 0 && <span className="bg-rose-600 text-white px-1.5 py-0.5 rounded-sm">{urgentCount} URG</span>}
-              {normalCount > 0 && <span className="bg-amber-700 text-white px-1.5 py-0.5 rounded-sm">{normalCount} NOR</span>}
-              {lowCount > 0 && <span className="bg-emerald-700 text-white px-1.5 py-0.5 rounded-sm">{lowCount} BAJ</span>}
-            </div>
-          } />
-          <SummaryCard title="En Proceso" value={summary.EN_PROCESO || 0} icon={<Wrench />} color="blue" onClick={() => setSummaryFilter({ status: 'EN_PROCESO' })} hint="Con trabajo iniciado y cronómetro corriendo" detail={activeTechsText && `👤 ${activeTechsText}`} />
-          <SummaryCard title="Pausadas" value={summary.EN_ESPERA || 0} icon={<AlertCircle />} color="purple" onClick={() => setSummaryFilter({ status: 'EN_ESPERA' })} hint="Detenidas por refacción, otra actividad o autorización" detail={pausedTechsText && `👤 ${pausedTechsText}`} />
-          <SummaryCard title="Finalizadas" value={summary.FINALIZADO || 0} icon={<CheckCircle2 />} color="emerald" onClick={() => setSummaryFilter({ status: 'FINALIZADO' })} hint="Cerradas con evidencia; ya no se editan" />
-          <SummaryCard title="Invalidadas" value={summary.ANULADO || 0} icon={<XCircle />} color="gray" onClick={() => setSummaryFilter({ status: 'ANULADO' })} hint="Anuladas: no procedían o se duplicaron" />
-        </div>
-
-        <div className="relative w-full xl:w-80 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white via-slate-50 to-emerald-50/60 dark:from-slate-800 dark:via-slate-800 dark:to-emerald-950/30 p-4 shadow-sm">
-          <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-200/30 blur-2xl dark:bg-emerald-500/10" />
-          <div className="relative">
-            <div className="mb-2">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Distribución de mantenimiento</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Proporción por tipo de orden · toca un segmento o etiqueta para ver sus órdenes</p>
-            </div>
-          {pieData.length > 0 ? (
-            <div className="relative mx-auto h-32 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={39}
-                    outerRadius={54}
-                    paddingAngle={4}
-                    cornerRadius={6}
-                    dataKey="value"
-                    stroke="none"
-                    onClick={(entry: any) => entry?.type && openMaintenanceOrders(entry)}
-                    className="cursor-pointer"
-                  >
-                    {pieData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value: any, _name: any, item: any) => [
-                      `${value} orden${Number(value) === 1 ? '' : 'es'}`,
-                      item.payload.name,
-                    ]}
-                    wrapperStyle={{ zIndex: 20 }}
-                    contentStyle={{ borderRadius: '12px', border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 8px 20px rgb(15 23 42 / 0.12)' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-black leading-none text-slate-800 dark:text-white">{maintenanceTotal}</span>
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Órdenes</span>
-              </div>
-            </div>
-          ) : (
-            <div className="flex h-32 items-center justify-center text-xs text-slate-400">Sin datos para el periodo</div>
-          )}
-          <div className="space-y-2">
-            {pieData.map(entry => {
-              const percentage = maintenanceTotal ? Math.round((entry.value / maintenanceTotal) * 100) : 0;
-              return (
-              <div key={entry.name}>
+      {/* Requiere atención ahora */}
+      {attentionReady && (
+        attention.length > 0 ? (
+          <section aria-labelledby="home-attention-title" className="mb-5 rounded-2xl border border-rose-200/80 bg-rose-50/50 p-3 sm:p-4 dark:border-rose-900/50 dark:bg-rose-950/20">
+            <h2 id="home-attention-title" className="mb-2.5 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              <Siren size={14} aria-hidden />
+              Requiere atención ahora
+            </h2>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {attention.map((item) => (
                 <button
+                  key={item.key}
                   type="button"
-                  onClick={() => openMaintenanceOrders(entry)}
-                  className="mb-1 flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-slate-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-slate-700/50"
-                  title={`Ver órdenes ${entry.name.toLowerCase()}s`}
+                  onClick={item.onClick}
+                  className={`flex min-w-0 items-center gap-2.5 rounded-xl border bg-white px-3 py-2 text-left shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:bg-slate-900 ${ATTENTION_TONE[item.tone]}`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full shadow-sm" style={{ backgroundColor: entry.color }} />
-                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{entry.name}</span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                    {entry.value} <span className="font-medium text-slate-400">· {percentage}%</span>
-                  </span>
+                  <span className="shrink-0" aria-hidden>{item.icon}</span>
+                  {item.count !== undefined && (
+                    <PulsingValue value={item.count} className="text-xl font-black leading-none tabular-nums text-slate-900 dark:text-white" />
+                  )}
+                  <span className="min-w-0 text-xs font-semibold leading-tight">{item.label}</span>
                 </button>
-                <div className="h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${percentage}%`, backgroundColor: entry.color }}
-                  />
-                </div>
-              </div>
-              );
-            })}
-          </div>
-          </div>
-        </div>
-      </div>
-      </FilterScopeFrame>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="mb-5 flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/25 dark:text-emerald-300">
+            <CheckCircle2 size={18} aria-hidden className="shrink-0" />
+            Todo en orden: nada requiere atención inmediata.
+          </section>
+        )
+      )}
+
+      {/* Hoy */}
+      {overview && (
+        <section aria-label="Hoy" className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <TodayTile
+            icon={<PlusCircle size={18} className="text-sky-600 dark:text-sky-400" />}
+            label="Creadas hoy"
+            value={overview.created_today}
+            onClick={() => setSummaryFilter({ status: 'TOTAL', title: 'Creadas hoy', startDate: overview.today, endDate: overview.today })}
+          />
+          <TodayTile
+            icon={<CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />}
+            label="Cerradas hoy"
+            value={overview.closed_today}
+            onClick={() => setSummaryFilter({ status: 'FINALIZADO', title: 'Cerradas hoy', completedOn: overview.today, startDate: '', endDate: '' })}
+          />
+          <TodayTile
+            icon={<Wrench size={18} className="text-blue-600 dark:text-blue-400" />}
+            label="En proceso ahora"
+            value={inProgressNow.length}
+            detail={inProgressNames.length ? inProgressNames.join(', ') : undefined}
+            onClick={() => setSummaryFilter({ status: 'EN_PROCESO', title: 'En proceso ahora', openOnly: true, startDate: '', endDate: '' })}
+          />
+          <TodayTile
+            icon={<Hourglass size={18} className={oldestOpen && oldestOpen.days >= 7 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'} />}
+            label="Abierta más antigua"
+            value={oldestOpen ? oldestOpen.days : undefined}
+            valueText={oldestOpen ? `${oldestOpen.days} d` : '—'}
+            detail={oldestOpen ? `${formatWorkOrderFolio(oldestOpen.folio)} · ${oldestOpen.title}` : 'Sin órdenes abiertas'}
+            onClick={oldestOpen ? () => navigate(`/dashboard?wo=${oldestOpen.id}`) : undefined}
+          />
+        </section>
+      )}
 
       <section className="mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div
@@ -801,13 +839,266 @@ export const HomePage = () => {
         </div>
       </section>
 
+      {shiftByTech.length > 0 && (
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="mb-2 sm:mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <Users size={14} className="text-sky-600 shrink-0" />
+              Turno actual
+            </div>
+            <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 shrink-0">
+              {`${shiftByTech.length} con turno hoy`}
+            </span>
+          </div>
+          <div className="overflow-x-auto max-h-72 sm:max-h-none rounded-lg border border-slate-100 dark:border-slate-800 sm:border-0">
+            <table className="w-full min-w-0 table-fixed text-[11px] sm:text-sm leading-tight">
+              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/95 sm:bg-transparent dark:sm:bg-transparent">
+                <tr className="text-[9px] sm:text-[10px] uppercase tracking-wide text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                  <th className="py-1.5 pl-1.5 pr-1 sm:pb-2 sm:pr-2 font-semibold text-left w-[34%] sm:w-[28%]" title="Técnico">Técnico</th>
+                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%] sm:w-[14%]" title="Pendientes"><span className="sm:hidden">Pend</span><span className="hidden sm:inline">Pendientes</span></th>
+                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%] sm:w-[14%]" title="En proceso"><span className="sm:hidden">Proc</span><span className="hidden sm:inline">En proceso</span></th>
+                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%] sm:w-[14%]" title="En espera"><span className="sm:hidden">Esp</span><span className="hidden sm:inline">En espera</span></th>
+                  {slaEnabled && (
+                    <th className="py-1.5 pl-0.5 pr-1.5 sm:pb-2 sm:pl-1 font-semibold text-right w-[28%] sm:w-[30%]" title="SLA">SLA</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {shiftByTech.map((row) => (
+                  <tr
+                    key={row.id || row.name}
+                    onClick={goToShiftRow}
+                    className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-sky-50/70 dark:border-slate-800 dark:hover:bg-sky-950/30 transition-colors active:bg-sky-50 dark:active:bg-sky-950/40"
+                  >
+                    <td className="py-1.5 sm:py-2 pl-1.5 pr-1 sm:pr-2">
+                      <div className="truncate font-semibold text-slate-800 dark:text-slate-100" title={row.name}>
+                        {row.name}
+                      </div>
+                      <div className="text-[9px] sm:text-[10px] font-medium text-slate-400 tabular-nums">{row.total} OT</div>
+                    </td>
+                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
+                      <span className={row.pendientes ? 'font-bold text-amber-600' : 'text-slate-300'}>{row.pendientes}</span>
+                    </td>
+                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
+                      <span className={row.enProceso ? 'font-bold text-sky-600' : 'text-slate-300'}>{row.enProceso}</span>
+                    </td>
+                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
+                      <span className={row.enEspera ? 'font-bold text-violet-600' : 'text-slate-300'}>{row.enEspera}</span>
+                    </td>
+                    {slaEnabled && (
+                      <td className="py-1.5 sm:py-2 pl-0.5 pr-1.5 sm:pl-1 text-right">
+                        {(row.slaRisk > 0 || row.slaBreached > 0) ? (
+                          <span className="inline-flex flex-wrap justify-end gap-0.5">
+                            {row.slaRisk > 0 && (
+                              <span
+                                className="rounded bg-orange-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300"
+                                title={`${row.slaRisk} en riesgo`}
+                              >
+                                <span className="sm:hidden">{`${row.slaRisk}R`}</span>
+                                <span className="hidden sm:inline">{`${row.slaRisk} en riesgo`}</span>
+                              </span>
+                            )}
+                            {row.slaBreached > 0 && (
+                              <span
+                                className="rounded bg-rose-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                                title={`${row.slaBreached} vencida${row.slaBreached === 1 ? '' : 's'}`}
+                              >
+                                <span className="sm:hidden">{`${row.slaBreached}V`}</span>
+                                <span className="hidden sm:inline">{`${row.slaBreached} vencida${row.slaBreached === 1 ? '' : 's'}`}</span>
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-300">—</span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {slaEnabled && <p className="mt-1.5 text-[10px] text-slate-400 sm:hidden">SLA: R = en riesgo · V = vencidas</p>}
+        </section>
+      )}
+
+      {!periodOpen ? (
+        <button
+          type="button"
+          onClick={togglePeriod}
+          aria-expanded={false}
+          className="mb-6 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border-2 border-blue-200/80 bg-blue-50/30 px-4 py-3 text-left transition-colors hover:bg-blue-50/70 dark:border-blue-900/70 dark:bg-blue-950/10 dark:hover:bg-blue-950/30"
+        >
+          <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+            <CalendarClock size={14} aria-hidden />
+            Resumen por periodo
+          </span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">{periodRangeText}</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{`${totalRecibidas} órdenes`}</span>
+          <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
+            Mostrar
+            <ChevronDown size={16} aria-hidden />
+          </span>
+        </button>
+      ) : (
+      <FilterScopeFrame
+        compact
+        title="Resumen por periodo"
+        icon={CalendarClock}
+        tone="blue"
+        hint="El periodo seleccionado se aplica a todas las tarjetas y a la distribución de mantenimiento dentro de este marco."
+        toolbar={
+          <>
+            <div className="flex items-center gap-2">
+              <CalendarClock size={18} className="text-slate-500" />
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Filtro para resumen superior:</span>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              Desde:
+              <input type="date" value={summaryStartDate} onChange={e => setSummaryStartDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+              Hasta:
+              <input type="date" value={summaryEndDate} onChange={e => setSummaryEndDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+            </label>
+            {summaryStartDate || summaryEndDate ? (
+              <button type="button" onClick={() => { setSummaryStartDate(''); setSummaryEndDate(''); }} className="text-xs text-rose-500 hover:text-rose-700 font-medium px-2 py-1 bg-rose-50 rounded-lg">
+                Limpiar filtro
+              </button>
+            ) : (
+              <span className="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 font-bold rounded-lg border border-blue-200 flex items-center gap-1.5">
+                <Activity size={14} /> Modo Histórico (Viendo Todo)
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleExportPeriodSummaryExcel}
+              disabled={isLoading || summaryExporting}
+              title="Exporta a Excel el resumen y todas las órdenes del periodo filtrado, no solo lo visible."
+              className="ml-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-300"
+            >
+              {summaryExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              <span>{summaryExporting ? 'Exportando…' : 'Excel'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={togglePeriod}
+              aria-expanded
+              title="Plegar el resumen por periodo"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+            >
+              Ocultar
+              <ChevronDown size={16} aria-hidden className="rotate-180" />
+            </button>
+          </>
+        }
+      >
+
+      <div className="flex flex-col xl:flex-row gap-3 mb-1">
+        <div className="flex-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3 self-start">
+          <SummaryCard title="Total recibidas" value={totalRecibidas} icon={<LayoutDashboard />} color="slate" emphasized hint="Todas las órdenes creadas en el periodo, sin contar invalidadas" detail={periodRangeText} onClick={() => setSummaryFilter({ status: 'TOTAL' })} />
+          <SummaryCard title="Pendientes" value={summary.PENDIENTE || 0} icon={<Clock />} color="amber" onClick={() => setSummaryFilter({ status: 'PENDIENTE' })} hint="Creadas y aún sin iniciar; se atienden por prioridad y SLA" detail={
+            <div className="flex flex-wrap gap-1">
+              {urgentCount > 0 && <span className="bg-rose-600 text-white px-1.5 py-0.5 rounded-sm">{urgentCount} URG</span>}
+              {normalCount > 0 && <span className="bg-amber-700 text-white px-1.5 py-0.5 rounded-sm">{normalCount} NOR</span>}
+              {lowCount > 0 && <span className="bg-emerald-700 text-white px-1.5 py-0.5 rounded-sm">{lowCount} BAJ</span>}
+            </div>
+          } />
+          <SummaryCard title="En Proceso" value={summary.EN_PROCESO || 0} icon={<Wrench />} color="blue" onClick={() => setSummaryFilter({ status: 'EN_PROCESO' })} hint="Con trabajo iniciado y cronómetro corriendo" detail={activeTechsText && `👤 ${activeTechsText}`} />
+          <SummaryCard title="Pausadas" value={summary.EN_ESPERA || 0} icon={<AlertCircle />} color="purple" onClick={() => setSummaryFilter({ status: 'EN_ESPERA' })} hint="Detenidas por refacción, otra actividad o autorización" detail={pausedTechsText && `👤 ${pausedTechsText}`} />
+          <SummaryCard title="Finalizadas" value={summary.FINALIZADO || 0} icon={<CheckCircle2 />} color="emerald" onClick={() => setSummaryFilter({ status: 'FINALIZADO' })} hint="Cerradas con evidencia; ya no se editan" />
+          <SummaryCard title="Invalidadas" value={summary.ANULADO || 0} icon={<XCircle />} color="gray" onClick={() => setSummaryFilter({ status: 'ANULADO' })} hint="Anuladas: no procedían o se duplicaron" />
+        </div>
+
+        <div className="relative w-full xl:w-80 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white via-slate-50 to-emerald-50/60 dark:from-slate-800 dark:via-slate-800 dark:to-emerald-950/30 p-4 shadow-sm">
+          <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-200/30 blur-2xl dark:bg-emerald-500/10" />
+          <div className="relative">
+            <div className="mb-2">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Distribución de mantenimiento</h3>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">Proporción por tipo de orden · toca un segmento o etiqueta para ver sus órdenes</p>
+            </div>
+          {pieData.length > 0 ? (
+            <div className="relative mx-auto h-32 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={39}
+                    outerRadius={54}
+                    paddingAngle={4}
+                    cornerRadius={6}
+                    dataKey="value"
+                    stroke="none"
+                    onClick={(entry: any) => entry?.type && openMaintenanceOrders(entry)}
+                    className="cursor-pointer"
+                  >
+                    {pieData.map((entry, index) => <Cell key={index} fill={entry.color} />)}
+                  </Pie>
+                  <Tooltip
+                    formatter={(value: any, _name: any, item: any) => [
+                      `${value} orden${Number(value) === 1 ? '' : 'es'}`,
+                      item.payload.name,
+                    ]}
+                    wrapperStyle={{ zIndex: 20 }}
+                    contentStyle={{ borderRadius: '12px', border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 8px 20px rgb(15 23 42 / 0.12)' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-black leading-none text-slate-800 dark:text-white">{maintenanceTotal}</span>
+                <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Órdenes</span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-32 items-center justify-center text-xs text-slate-400">Sin datos para el periodo</div>
+          )}
+          <div className="space-y-2">
+            {pieData.map(entry => {
+              const percentage = maintenanceTotal ? Math.round((entry.value / maintenanceTotal) * 100) : 0;
+              return (
+              <div key={entry.name}>
+                <button
+                  type="button"
+                  onClick={() => openMaintenanceOrders(entry)}
+                  className="mb-1 flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-slate-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-slate-700/50"
+                  title={`Ver órdenes ${entry.name.toLowerCase()}s`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full shadow-sm" style={{ backgroundColor: entry.color }} />
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{entry.name}</span>
+                  </div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    {entry.value} <span className="font-medium text-slate-400">· {percentage}%</span>
+                  </span>
+                </button>
+                <div className="h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${percentage}%`, backgroundColor: entry.color }}
+                  />
+                </div>
+              </div>
+              );
+            })}
+          </div>
+          </div>
+        </div>
+      </div>
+      </FilterScopeFrame>
+      )}
+
       {/* Próximos mantenimientos preventivos */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm mb-8">
+      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <CalendarDays size={20} className="text-blue-600" />
               Próximos mantenimientos
+              {overview && overview.pm_overdue > 0 && (
+                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">{`${overview.pm_overdue} vencido${overview.pm_overdue === 1 ? '' : 's'}`}</span>
+              )}
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Planes preventivos activos más cercanos.
@@ -900,69 +1191,30 @@ export const HomePage = () => {
         )}
       </div>
 
-      {isControlRoomRole && (
-        <section className="mb-6 rounded-2xl border border-rose-200/80 bg-rose-50/40 p-3 sm:p-4 dark:border-rose-900/50 dark:bg-rose-950/20">
-          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-            <Siren size={14} />
-            Sala de control · atención inmediata
+      {paretoData.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-slate-100">
+            <Activity size={20} className="text-orange-600" />
+            Problemas frecuentes (correctivo)
+          </h2>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={paretoData} margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="name" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis yAxisId="left" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis yAxisId="right" orientation="right" stroke="#f97316" fontSize={12} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} />
+                <Tooltip
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                  formatter={(value: any, name: any) => [name === 'PorcentajeAcumulado' ? `${Number(value).toFixed(1)}%` : value, name === 'PorcentajeAcumulado' ? '% Acumulado' : name]}
+                />
+                <Legend />
+                <Bar yAxisId="left" dataKey="Frecuencia" barSize={40} fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                <Line yAxisId="right" type="monotone" dataKey="PorcentajeAcumulado" stroke="#f97316" strokeWidth={3} dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} />
+              </ComposedChart>
+            </ResponsiveContainer>
           </div>
-          <div className={`grid grid-cols-2 gap-3 ${slaEnabled ? 'lg:grid-cols-5' : 'lg:grid-cols-3'}`}>
-            <button
-              type="button"
-              onClick={() => setSummaryFilter({ status: 'TOTAL', title: 'Urgentes abiertas', priority: 'URGENTE', openOnly: true, startDate: '', endDate: '' })}
-              className="rounded-xl border border-rose-200 bg-white p-3 text-left shadow-sm transition hover:border-rose-400 dark:border-rose-900 dark:bg-slate-900"
-            >
-              <p className="text-[11px] font-semibold uppercase text-rose-600">Urgentes abiertas</p>
-              <PulsingValue value={controlCounts.urgentOpen} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSummaryFilter({ status: 'TOTAL', title: 'Órdenes abiertas sin asignar', unassigned: true, openOnly: true, startDate: '', endDate: '' })}
-              className="rounded-xl border border-amber-200 bg-white p-3 text-left shadow-sm transition hover:border-amber-400 dark:border-amber-900 dark:bg-slate-900"
-            >
-              <p className="text-[11px] font-semibold uppercase text-amber-700 flex items-center gap-1">
-                <UserX size={12} /> Sin asignar
-              </p>
-              <PulsingValue value={controlCounts.unassigned} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
-            </button>
-            {slaEnabled && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => goControlRoom('sla=RISK')}
-                  className="rounded-xl border border-orange-200 bg-white p-3 text-left shadow-sm transition hover:border-orange-400 dark:border-orange-900 dark:bg-slate-900"
-                >
-                  <p className="text-[11px] font-semibold uppercase text-orange-700 flex items-center gap-1">
-                    <ShieldAlert size={12} /> SLA en riesgo
-                  </p>
-                  <PulsingValue value={controlCounts.slaRisk} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => goControlRoom('sla=BREACHED')}
-                  className="rounded-xl border border-rose-300 bg-white p-3 text-left shadow-sm transition hover:border-rose-500 dark:border-rose-800 dark:bg-slate-900"
-                >
-                  <p className="text-[11px] font-semibold uppercase text-rose-800">SLA vencido</p>
-                  <PulsingValue value={controlCounts.slaBreached} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => { setIsOnDutyModalOpen(true); void refreshRoster(); }}
-              className="rounded-xl border border-emerald-200 bg-white p-3 text-left shadow-sm transition hover:border-emerald-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-emerald-900 dark:bg-slate-900"
-              aria-label="Ver personal de mantenimiento en turno ahora"
-            >
-              <p className="text-[11px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">Personal en turno ahora</p>
-              {personnelRoster
-                ? <PulsingValue value={onDutyPersonnel.length} className="mt-1 text-2xl font-black text-slate-900 dark:text-white" />
-                : <span className="mt-1 text-2xl font-black text-slate-900 dark:text-white">—</span>}
-              <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                {rosterFailed ? 'Horario no disponible' : !personnelRoster ? 'Consultando horarios…' : `${new Date(`${rosterToday}T12:00:00Z`).toLocaleDateString(appLocale(), { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric' })} · ${new Date(rosterNow).toLocaleTimeString(appLocale(), { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit' })} · ${scheduledTodayCount} programado${scheduledTodayCount === 1 ? '' : 's'} hoy`}
-              </p>
-            </button>
-          </div>
-        </section>
+        </div>
       )}
 
       <Modal
@@ -1009,122 +1261,48 @@ export const HomePage = () => {
           </>
         )}
       </Modal>
-
-
-
-
-      {shiftByTech.length > 0 && (
-        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <div className="mb-2 sm:mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <Users size={14} className="text-sky-600 shrink-0" />
-              Turno actual
-            </div>
-            <span className="text-[10px] sm:text-[11px] font-medium text-slate-400 shrink-0">
-              {shiftByTech.length} en turno
-            </span>
-          </div>
-          <div className="overflow-x-auto max-h-72 sm:max-h-none rounded-lg border border-slate-100 dark:border-slate-800 sm:border-0">
-            <table className="w-full min-w-0 table-fixed text-[11px] sm:text-sm leading-tight">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/95 sm:bg-transparent dark:sm:bg-transparent">
-                <tr className="text-[9px] sm:text-[10px] uppercase tracking-wide text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                  <th className="py-1.5 pl-1.5 pr-1 sm:pb-2 sm:pr-2 font-semibold text-left w-[36%]" title="Técnico">Técnico</th>
-                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%]" title="Pendientes">Pend</th>
-                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%]" title="En proceso">Proc</th>
-                  <th className="py-1.5 px-0.5 sm:pb-2 sm:px-1 font-semibold text-center w-[12%]" title="En espera">Esp</th>
-                  {slaEnabled && (
-                    <th className="py-1.5 pl-0.5 pr-1.5 sm:pb-2 sm:pl-1 font-semibold text-right w-[28%]" title="SLA">SLA</th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {shiftByTech.map((row) => (
-                  <tr
-                    key={row.id || row.name}
-                    onClick={goToShiftRow}
-                    className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-sky-50/70 dark:border-slate-800 dark:hover:bg-sky-950/30 transition-colors active:bg-sky-50 dark:active:bg-sky-950/40"
-                  >
-                    <td className="py-1.5 sm:py-2 pl-1.5 pr-1 sm:pr-2">
-                      <div className="truncate font-semibold text-slate-800 dark:text-slate-100" title={row.name}>
-                        {row.name}
-                      </div>
-                      <div className="text-[9px] sm:text-[10px] font-medium text-slate-400 tabular-nums">{row.total} OT</div>
-                    </td>
-                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
-                      <span className={row.pendientes ? 'font-bold text-amber-600' : 'text-slate-300'}>{row.pendientes}</span>
-                    </td>
-                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
-                      <span className={row.enProceso ? 'font-bold text-sky-600' : 'text-slate-300'}>{row.enProceso}</span>
-                    </td>
-                    <td className="py-1.5 sm:py-2 px-0.5 sm:px-1 text-center tabular-nums">
-                      <span className={row.enEspera ? 'font-bold text-violet-600' : 'text-slate-300'}>{row.enEspera}</span>
-                    </td>
-                    {slaEnabled && (
-                      <td className="py-1.5 sm:py-2 pl-0.5 pr-1.5 sm:pl-1 text-right">
-                        {(row.slaRisk > 0 || row.slaBreached > 0) ? (
-                          <span className="inline-flex flex-wrap justify-end gap-0.5">
-                            {row.slaRisk > 0 && (
-                              <span
-                                className="rounded bg-orange-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-orange-700 dark:bg-orange-950/50 dark:text-orange-300"
-                                title={`${row.slaRisk} en riesgo`}
-                              >
-                                {row.slaRisk}R
-                              </span>
-                            )}
-                            {row.slaBreached > 0 && (
-                              <span
-                                className="rounded bg-rose-100 px-1 py-0.5 text-[9px] sm:text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
-                                title={`${row.slaBreached} vencidas`}
-                              >
-                                {row.slaBreached}V
-                              </span>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-300">—</span>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {paretoData.length > 0 && (
-        <div className="mb-6 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <Activity size={20} className="text-orange-600" />
-            Top Problemas Frecuentes (Correctivo)
-          </h2>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={paretoData} margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis yAxisId="left" stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis yAxisId="right" orientation="right" stroke="#f97316" fontSize={12} tickLine={false} axisLine={false} tickFormatter={value => `${value}%`} />
-                <Tooltip
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                  formatter={(value: any, name: any) => [name === 'PorcentajeAcumulado' ? `${Number(value).toFixed(1)}%` : value, name === 'PorcentajeAcumulado' ? '% Acumulado' : name]}
-                />
-                <Legend />
-                <Bar yAxisId="left" dataKey="Frecuencia" barSize={40} fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                <Line yAxisId="right" type="monotone" dataKey="PorcentajeAcumulado" stroke="#f97316" strokeWidth={3} dot={{ r: 4, fill: '#f97316', strokeWidth: 2, stroke: '#fff' }} />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-
-
-
-
     </>
   );
 };
+
+const ATTENTION_TONE: Record<'rose' | 'orange' | 'amber' | 'violet' | 'sky', string> = {
+  rose: 'border-rose-200 text-rose-700 hover:border-rose-400 dark:border-rose-900 dark:text-rose-300',
+  orange: 'border-orange-200 text-orange-700 hover:border-orange-400 dark:border-orange-900 dark:text-orange-300',
+  amber: 'border-amber-200 text-amber-700 hover:border-amber-400 dark:border-amber-900 dark:text-amber-300',
+  violet: 'border-violet-200 text-violet-700 hover:border-violet-400 dark:border-violet-900 dark:text-violet-300',
+  sky: 'border-sky-200 text-sky-700 hover:border-sky-400 dark:border-sky-900 dark:text-sky-300',
+};
+
+/** Tarjeta pequeña de la fila «Hoy». */
+const TodayTile = ({ icon, label, value, valueText, detail, onClick }: {
+  icon: ReactNode;
+  label: string;
+  value?: number;
+  /** Texto en lugar del número (p. ej. «12 d»). */
+  valueText?: string;
+  detail?: string;
+  onClick?: () => void;
+}) => {
+  const body = (
+    <>
+      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <span aria-hidden>{icon}</span>
+        {label}
+      </span>
+      {valueText !== undefined
+        ? <span className="mt-1 block text-2xl font-black leading-none tabular-nums text-slate-900 dark:text-white">{valueText}</span>
+        : <PulsingValue value={value} className="mt-1 text-2xl font-black leading-none tabular-nums text-slate-900 dark:text-white" />}
+      {detail && <span className="mt-1 block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400" title={detail}>{detail}</span>}
+    </>
+  );
+  const className = 'min-w-0 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm dark:border-slate-700 dark:bg-slate-900';
+  return onClick ? (
+    <button type="button" onClick={onClick} className={`${className} transition hover:border-emerald-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500`}>{body}</button>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+};
+
 
 const cardColors: Record<string, string> = {
   slate: 'bg-slate-900 text-white border-slate-900',
@@ -1171,17 +1349,16 @@ const SummaryCard = ({ title, value, icon, color, onClick, detail, hint, emphasi
   hint?: string;
   emphasized?: boolean;
 }) => {
-  const className = `text-left p-2.5 sm:p-3 rounded-2xl border flex flex-col relative overflow-hidden group shadow-sm min-h-[104px] ${onClick ? 'cursor-pointer transition-all hover:scale-[1.03]' : 'cursor-default'} ${cardColors[color]}`;
+  const className = `text-left p-2.5 sm:p-3 rounded-2xl border flex flex-col relative overflow-hidden group shadow-sm min-h-[84px] ${onClick ? 'cursor-pointer transition-all hover:scale-[1.03]' : 'cursor-default'} ${cardColors[color]}`;
   const content = (
     <>
-    <div className="absolute -right-2 -top-2 opacity-20 group-hover:scale-110 transition-transform [&>svg]:w-16 [&>svg]:h-16">{icon}</div>
+    <div className="absolute -right-2 -top-2 opacity-20 group-hover:scale-110 transition-transform [&>svg]:w-12 [&>svg]:h-12">{icon}</div>
     <div className="relative z-10 h-full flex flex-col">
-      <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider leading-tight h-6">{title}</span>
+      <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider leading-tight">{title}</span>
       <PulsingValue
         value={value}
-        className={`${emphasized ? 'text-[1.75rem] sm:text-4xl' : 'text-2xl sm:text-3xl'} font-black ${color === 'slate' || color === 'amber' ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}
+        className={`${emphasized ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} font-black ${color === 'slate' || color === 'amber' ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}
       />
-      {hint && <span className="text-[9px] sm:text-[10px] font-medium opacity-70 leading-tight mt-0.5">{hint}</span>}
       {detail && <div className="mt-auto pt-2 text-[10px] font-semibold leading-tight line-clamp-2">{detail}</div>}
     </div>
     </>
@@ -1193,3 +1370,4 @@ const SummaryCard = ({ title, value, icon, color, onClick, detail, hint, emphasi
     <div className={className} title={hint}>{content}</div>
   );
 };
+

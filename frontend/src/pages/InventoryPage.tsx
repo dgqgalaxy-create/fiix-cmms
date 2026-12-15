@@ -109,7 +109,8 @@ export const InventoryPage = () => {
   const [txStartDate, setTxStartDate] = useState('');
   const [txEndDate, setTxEndDate] = useState('');
   const [txSummary, setTxSummary] = useState<TransactionsSummary | null>(null);
-  const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+  // `?lowStock=1` (alerta de Inicio) abre la lista ya filtrada por stock bajo.
+  const [showLowStockOnly, setShowLowStockOnly] = useState(() => searchParams.get('lowStock') === '1');
   const [showNoVendorOnly, setShowNoVendorOnly] = useState(false);
   const [showCriticalAssetOnly, setShowCriticalAssetOnly] = useState(false);
   // Estado de los repuestos en la lista: por defecto solo activos, salvo que la empresa muestre

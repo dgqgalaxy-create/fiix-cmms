@@ -290,6 +290,7 @@ function buildWorkOrderWhere(req: AuthRequest): Record<string, unknown> {
     includeUnscheduled,
     overdue,
     categoryId,
+    approvalPending,
   } = req.query;
 
   const and: Record<string, unknown>[] = [];
@@ -322,6 +323,10 @@ function buildWorkOrderWhere(req: AuthRequest): Record<string, unknown> {
   if (categoryId) and.push({ category_id: String(categoryId) });
   if (unassigned === '1' || unassigned === 'true') {
     and.push({ assigned_technicians: { none: {} } });
+  }
+  if (approvalPending === '1' || approvalPending === 'true') {
+    // Órdenes que esperan aprobación (alerta de Inicio).
+    and.push({ approval_status: 'PENDIENTE' });
   }
   if (overdue === '1' || overdue === 'true') {
     // Órdenes abiertas cuyo límite ya venció (para el mini-resumen «Vencidas»).

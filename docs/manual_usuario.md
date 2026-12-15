@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.142.0 - 9 de Diciembre, 2026)*
+*(Versión 1.143.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -93,18 +93,18 @@ Se han mejorado las reglas del almacén para prevenir errores y mejorar la fluid
 
 ## 4. Módulo Inicio
 
-Pantalla de resumen operativo (antes mezclada con el listado de órdenes). Es la pantalla de entrada al abrir el sistema en una sesión nueva.
-- **Líneas paradas:** Chips L1–L5 y detalle de OT correctivas o preventivas abiertas con **¿Paró máquina?** = Sí (`machine_stopped`). Si no hay ninguna, el panel lo indica en verde. Toca una OT para abrirla en Órdenes.
-- **Racha sin paro:** Días naturales sin un evento de paro correctivo en L1–L5 (preventivos no cuentan). Al reportar un nuevo paro correctivo en esas líneas, la racha vuelve a 0. El panel muestra también el **récord** (mayor racha histórica entre eventos de paro) y mensajes breves de ánimo; si la racha actual iguala o supera el récord, el texto es de celebración. Las fechas y horas que llegan por importación CSV/Sheets se interpretan siempre en **hora de planta (México)**, así que la racha y el récord son los mismos en el servidor y en cualquier equipo local.
-- **Sala de control (Administrador / Gestionador):** Franja superior con conteos de **Urgentes abiertas**, **Sin asignar**, **SLA en riesgo** y **SLA vencido**. Urgentes y Sin asignar abren una ventana con la lista correspondiente; al tocar una OT, su detalle aparece encima y al cerrarlo regresas al listado. SLA en riesgo y vencido abren Órdenes de Trabajo con el filtro aplicado. El título de la pestaña del navegador muestra `(N) Manvik` cuando hay críticas, y puedes activar/desactivar **Sonido al llegar OT críticas** (por defecto encendido; se guarda en el navegador).
-- **Personal en turno ahora:** Tarjeta al extremo derecho de Sala de Control. El número y la lista consideran técnicos y gestionadores activos que están dentro de su horario actual según Horarios y la hora de planta. Tócala para consultar sus nombres y turno.
+Pantalla de resumen operativo (antes mezclada con el listado de órdenes). Es la pantalla de entrada al abrir el sistema en una sesión nueva. De arriba abajo:
+- **Encabezado:** fecha de hoy y el botón **N en turno ahora** (técnicos y gestionadores dentro de su horario según Horarios y la hora de planta). Tócalo para ver los nombres y su turno.
+- **Mi día (Técnico):** tus órdenes asignadas, en proceso, vencidas y urgentes, la **siguiente sugerida** y la lista **Mis órdenes abiertas** (hasta 5: primero las que están en proceso, luego por prioridad). **Ver todas** abre tus órdenes.
+- **Requiere atención ahora:** solo aparece lo que tiene algo pendiente; si no hay nada se muestra en verde **Todo en orden**. Administrador y Gestionador ven **SLA vencido**, **Urgentes abiertas**, **Sin asignar** y **SLA en riesgo**; todos ven **Preventivos vencidos** / **Preventivos vencen hoy** (abre Planes), **Checklist de hoy sin iniciar / sin enviar** (abre Checklist diario, si el módulo está activo) y **Repuestos bajo mínimo** (abre Inventario ya filtrado en stock bajo, si el módulo está activo). Quien puede aprobar órdenes ve además **Esperando aprobación**. Urgentes, Sin asignar y Esperando aprobación abren una ventana con la lista; SLA abre Órdenes de Trabajo con el filtro. El título de la pestaña muestra `(N) Manvik` cuando hay críticas y puedes activar/desactivar **Sonido al llegar OT críticas** (se guarda en el navegador).
+- **Hoy:** **Creadas hoy**, **Cerradas hoy**, **En proceso ahora** (con quién) y **Abierta más antigua** (días que lleva abierta; tócala para abrirla). Todo en hora de planta.
 - **Escáner QR:** Al leer un código suena un bip corto. Las etiquetas nuevas usan prefijo `GTZ-ASSET` / `GTZ-ITEM` / `GTZ-LOCATION`; las etiquetas antiguas con otro prefijo siguen funcionando.
-- **Turno actual:** Debajo de Sala de control (o al inicio del resumen), lista compacta por técnico con pendientes / en proceso / en espera y avisos SLA. Toca una fila para ir a Órdenes.
-- **Pulso al actualizar cifras:** Cuando cambia un número de las tarjetas del resumen o de Sala de control (p. ej. por una OT nueva en tiempo real), la cifra late una vez de forma suave; no anima toda la tarjeta.
+- **Turno actual:** Debajo de Líneas paradas, lista por técnico con turno hoy: pendientes / en proceso / en espera y avisos SLA («N en riesgo», «N vencidas»; en celular se abrevian R y V con su leyenda). Toca una fila para ir a Órdenes.
+- **Pulso al actualizar cifras:** Cuando cambia un número de las tarjetas del resumen, de «Hoy» o de «Requiere atención ahora» (p. ej. por una OT nueva en tiempo real), la cifra late una vez de forma suave; no anima toda la tarjeta.
 - **Pareto de problemas frecuentes** (correctivo) y distribución visual de mantenimiento. La gráfica de dona muestra el total en el centro y desglosa cada tipo con cantidad, porcentaje y barra comparativa; al pasar el cursor, la etiqueta del segmento se muestra al frente sin encimarse con el total central.
-- **Filtro de fechas** para el resumen superior (o modo histórico si no hay rango). El selector, las tarjetas y la distribución de mantenimiento están dentro del marco **Resumen por periodo**, indicando claramente qué elementos afecta.
+- **Filtro de fechas** para el resumen (o modo histórico si no hay rango). El selector, las tarjetas y la distribución de mantenimiento están dentro del marco **Resumen por periodo**, indicando claramente qué elementos afecta. El marco se pliega con **Ocultar** y se abre con **Mostrar** (queda recordado en ese navegador); plegado muestra solo el rango y el total. Para técnicos empieza plegado.
 - **Excel del periodo:** el marco **Resumen por periodo** incluye un botón **Excel** que descarga un archivo `.xlsx` con las cifras del rango seleccionado (tarjetas, pendientes por prioridad y distribución de mantenimiento) y una hoja con todas las órdenes creadas en ese periodo. Sin fechas incluye el histórico completo; el archivo respeta el filtro y no se limita a lo visible en pantalla.
-- **Tarjetas de estado:** **Total recibidas** es únicamente informativa y muestra la cifra general con mayor énfasis (no incluye órdenes invalidadas; la tarjeta lo indica con la leyenda «Sin contar invalidadas»). Pendientes, En Proceso, Pausadas, Finalizadas e Invalidadas sí abren **Órdenes de Trabajo** con el filtro correspondiente.
+- **Tarjetas de estado:** **Total recibidas** es únicamente informativa y muestra la cifra general con mayor énfasis (no incluye órdenes invalidadas). La explicación de cada tarjeta aparece al pasar el cursor. Pendientes, En Proceso, Pausadas, Finalizadas e Invalidadas sí abren **Órdenes de Trabajo** con el filtro correspondiente.
 - **Órdenes finalizadas esta semana:** Debajo del resumen, un bloque visible para todos los roles con el total de la semana actual (Lunes a Domingo), gráfica por día y listado de las OT cerradas. Al hacer clic en una fila se abre su detalle.
 
 ### Notificaciones (campana)
@@ -407,6 +407,14 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.143.0 — 15 de diciembre de 2026
+
+### Inicio rediseñado
+
+Arriba ves **Requiere atención ahora** (solo lo pendiente, con un clic a donde se resuelve) y la fila **Hoy**
+(creadas, cerradas, en proceso y la abierta más antigua). El **Resumen por periodo** se puede plegar y los técnicos
+ven además **Mis órdenes abiertas** en «Mi día». Ver **4. Módulo Inicio**.
 
 ## Novedades v1.142.0 — 12 de diciembre de 2026
 

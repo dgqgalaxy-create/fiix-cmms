@@ -3,6 +3,10 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.143.0 (15 de diciembre de 2026) — Estable
+
+- **Inicio rediseñado:** franja **Requiere atención ahora** arriba (SLA, urgentes, sin asignar, preventivos vencidos, checklist de hoy, repuestos bajo mínimo, esperando aprobación), fila **Hoy**, Turno actual con encabezados claros, resumen por periodo compacto y plegable, y **Mis órdenes abiertas** para técnicos.
+
 ### Novedades en v1.142.0 (12 de diciembre de 2026) — Estable
 
 - Nuevo: aviso **«Te asignaron la orden …»** (campana y push) solo para quien se asigna, al crear o editar la orden.
