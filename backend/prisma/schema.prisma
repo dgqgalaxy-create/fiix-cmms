@@ -865,6 +865,9 @@ model SystemSettings {
   /// el inicio de sesión, el menú, reportes y etiquetas QR; Manvik queda como marca del producto.
   company_name                String?
   company_logo_file           String?
+  /// Botón de Compras hacia el sistema externo de la empresa (ERP, portal de compras). Vacío = sin botón.
+  purchase_link_url           String?
+  purchase_link_label         String?
   /// Campos propios de Manvik ocultos, renombrados u obligatorios por entidad (ver utils/fieldConfig.ts).
   field_config                Json?
   /// Inventario → Repuestos: mostrar también los descontinuados por defecto (si no, solo activos).

@@ -5,7 +5,7 @@ import prisma from '../config/prisma';
 import { parseDateInput } from './parseDateInput';
 
 /**
- * Importador del «Calendario de Turnos» (Excel anual de LPET).
+ * Importador del «Calendario de Turnos» (Excel anual de la planta).
  *
  * El archivo esperado tiene esta disposición (una sola hoja):
  *   - Fila de encabezados con la celda "TRABAJADOR" (columna de nombres) y "Grupo".

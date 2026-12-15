@@ -4,6 +4,7 @@ import { removeCompanyLogo, saveCompanyName, uploadCompanyLogo } from '../../api
 import { useBranding } from '../../context/BrandingContext';
 import { apiErrorText } from '../../utils/apiError';
 import { confirmAction, notify } from '../../utils/feedback';
+import { PurchaseLinkSettings } from './PurchaseLinkSettings';
 
 const MAX_NAME = 80;
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -162,6 +163,8 @@ export function CompanyBrandingSettings() {
             PNG, JPG o WebP, hasta 2 MB. Se ve mejor horizontal y con fondo blanco o transparente.
           </p>
         </div>
+
+        <PurchaseLinkSettings />
       </div>
     </div>
   );

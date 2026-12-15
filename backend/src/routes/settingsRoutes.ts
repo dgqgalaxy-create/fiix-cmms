@@ -1,5 +1,5 @@
 ﻿import { Router } from 'express';
-import { getSettings, updateSettings, getFeatures, getDateTimePreferences, getFieldConfigHandler, updateFieldConfigHandler, getUoms, createUom, updateUom, deleteUom } from '../controllers/settingsController';
+import { getSettings, updateSettings, getFeatures, getDateTimePreferences, getFieldConfigHandler, updateFieldConfigHandler, getUoms, createUom, updateUom, deleteUom, getPurchaseLink, updatePurchaseLink } from '../controllers/settingsController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
 import { guardUuidParams } from '../middlewares/uuidParams';
 
@@ -17,6 +17,10 @@ router.get('/preferences', authenticate, getDateTimePreferences);
 // Campos propios de Manvik (ocultar, renombrar, obligatorio): lectura para todos, escritura Administrador.
 router.get('/field-config', authenticate, getFieldConfigHandler);
 router.put('/field-config', authenticate, requirePermission('MANAGE_SETTINGS'), updateFieldConfigHandler);
+
+// Botón de Compras hacia el sistema externo de la empresa: lectura para todos, escritura Administrador.
+router.get('/purchase-link', authenticate, getPurchaseLink);
+router.put('/purchase-link', authenticate, requirePermission('MANAGE_SETTINGS'), updatePurchaseLink);
 
 // UOM (Unidades de medida)
 router.get('/uom', authenticate, getUoms);

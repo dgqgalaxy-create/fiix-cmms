@@ -472,6 +472,8 @@ const PATTERNS: Array<[string, string]> = [
   ['{0} — Sin fin', '{0} — No end'],
   ['Fecha de creación: {0}', 'Created on: {0}'],
   ['Fecha de cierre: {0}', 'Closed on: {0}'],
+  ['El enlace admite hasta {0} caracteres.', 'The link allows up to {0} characters.'],
+  ['El texto del botón admite hasta {0} caracteres.', 'The button text allows up to {0} characters.'],
   // Avisos semanales de inventario (M-3, M-9)
   ['Revisión de inventario: {0} por revisar', 'Inventory review: {0} to check'],
   ['Stock descuadrado: {0} · Copias de importación: {1} · Posibles dobles capturas: {2}. Abre Inventario → Revisión para corregirlo.', 'Stock mismatches: {0} · Import copies: {1} · Possible double entries: {2}. Open Inventory → Review to fix it.'],

@@ -27,6 +27,7 @@ import { enApp20 } from './en-app-20';
 import { enApp21 } from './en-app-21';
 import { enApp22 } from './en-app-22';
 import { enApp23 } from './en-app-23';
+import { enApp24 } from './en-app-24';
 
 export const enApp: Record<string, string> = {
   // --- Comunes -----------------------------------------------------------------
@@ -350,4 +351,5 @@ export const enApp: Record<string, string> = {
   ...enApp21,
   ...enApp22,
   ...enApp23,
+  ...enApp24,
 };

@@ -1,3 +1,4 @@
+import { hostname } from 'node:os'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -8,8 +9,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   server: {
     // Hostnames del Header "Host" permitidos en Vite (dev / preview).
-    // "lpet-cmms" = nombre local en red; ".ts.net" = cualquier máquina MagicDNS de Tailscale.
-    allowedHosts: ['lpet-cmms', '.ts.net'],
+    // El nombre de esta máquina en la red local, cualquier máquina MagicDNS de Tailscale (".ts.net")
+    // y los que se agreguen en VITE_ALLOWED_HOSTS (separados por comas).
+    allowedHosts: [
+      hostname().toLowerCase(),
+      '.ts.net',
+      ...(process.env.VITE_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean),
+    ],
     // Sin proxy a la API: en DEV axios usa hostname:3000 directo (ver resolveBackendUrl).
     // Así las subidas grandes (zip import) no pasan por el proxy de Vite.
   },

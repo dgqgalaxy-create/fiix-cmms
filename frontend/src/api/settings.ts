@@ -33,3 +33,12 @@ export const deleteUom = async (id: string): Promise<{ success: boolean }> => {
   const response = await api.delete(`/settings/uom/${id}`);
   return response.data;
 };
+
+/** Botón de Compras hacia el sistema externo de la empresa (null = sin botón). */
+export type PurchaseLink = { url: string | null; label: string | null };
+
+export const getPurchaseLink = async (): Promise<PurchaseLink> =>
+  (await api.get<PurchaseLink>('/settings/purchase-link')).data;
+
+export const savePurchaseLink = async (url: string, label: string): Promise<PurchaseLink> =>
+  (await api.put<PurchaseLink>('/settings/purchase-link', { url, label })).data;

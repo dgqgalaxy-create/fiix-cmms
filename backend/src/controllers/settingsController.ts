@@ -305,3 +305,63 @@ export const updateFieldConfigHandler = async (req: Request, res: Response): Pro
     res.status(500).json({ error: 'No se pudo guardar la configuración de campos' });
   }
 };
+
+/**
+ * M-5: botón de Compras hacia el sistema externo de la empresa (ERP, portal de compras).
+ * Lectura: cualquier usuario autenticado (Compras lo muestra). Escritura: Administrador.
+ */
+const MAX_PURCHASE_LINK_URL = 300;
+const MAX_PURCHASE_LINK_LABEL = 40;
+export const DEFAULT_PURCHASE_LINK_LABEL = 'Sistema de compras';
+
+export function sanitizePurchaseLink(rawUrl: unknown, rawLabel: unknown): { url: string | null; label: string | null } | { error: string } {
+  const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  const label = typeof rawLabel === 'string' ? rawLabel.replace(/\s+/g, ' ').trim() : '';
+  if (!url) return { url: null, label: null };
+  if (url.length > MAX_PURCHASE_LINK_URL) return { error: `El enlace admite hasta ${MAX_PURCHASE_LINK_URL} caracteres.` };
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { error: 'El enlace no es válido. Escríbelo completo, por ejemplo https://compras.miempresa.com' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { error: 'El enlace debe empezar con http:// o https://' };
+  }
+  if (label.length > MAX_PURCHASE_LINK_LABEL) return { error: `El texto del botón admite hasta ${MAX_PURCHASE_LINK_LABEL} caracteres.` };
+  return { url, label: label || null };
+}
+
+const purchaseLinkPayload = (s: { purchase_link_url: string | null; purchase_link_label: string | null } | null) => ({
+  url: s?.purchase_link_url || null,
+  label: s?.purchase_link_url ? s.purchase_link_label || DEFAULT_PURCHASE_LINK_LABEL : null,
+});
+
+export const getPurchaseLink = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const s = await prisma.systemSettings.findFirst({ select: { purchase_link_url: true, purchase_link_label: true } });
+    res.json(purchaseLinkPayload(s));
+  } catch (error) {
+    console.error('Error reading purchase link:', error);
+    res.status(500).json({ error: 'No se pudo leer el enlace de compras.' });
+  }
+};
+
+export const updatePurchaseLink = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const result = sanitizePurchaseLink(req.body?.url, req.body?.label);
+    if ('error' in result) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    const existing = await prisma.systemSettings.findFirst({ select: { id: true } });
+    const data = { purchase_link_url: result.url, purchase_link_label: result.label };
+    const saved = existing
+      ? await prisma.systemSettings.update({ where: { id: existing.id }, data, select: { purchase_link_url: true, purchase_link_label: true } })
+      : await prisma.systemSettings.create({ data, select: { purchase_link_url: true, purchase_link_label: true } });
+    res.json(purchaseLinkPayload(saved));
+  } catch (error) {
+    console.error('Error saving purchase link:', error);
+    res.status(500).json({ error: 'No se pudo guardar el enlace de compras.' });
+  }
+};

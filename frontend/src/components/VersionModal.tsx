@@ -627,7 +627,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Docs: Manual, roadmap, contexto y README alineados con la app (install/update, RCA opcional, Inicio vs KPIs, sin datos obsoletos).",
     "Mejora: update.sh endurecido (falla si algo sale mal, comprueba .env/nvm/PM2, recrea el frontend con acceso en red y verifica que :3000 y :5173 respondan).",
     "Nuevo: Script install.sh para montar la app en un Ubuntu limpio (Node, PostgreSQL, .env, Prisma, PM2); update.sh sigue siendo solo para actualizaciones.",
-    "Mejora: Vite acepta acceso por Tailscale MagicDNS (*.ts.net) además del hostname local lpet-cmms.",
+    "Mejora: Vite acepta acceso por Tailscale MagicDNS (*.ts.net) además del nombre local del servidor.",
     "Corrección: Al escanear el QR de una ubicación (p. ej. E2-0) ahora abre el detalle con sus repuestos; también acepta códigos sin prefijo de ubicación y espera a que cargue el inventario antes de resolver el enlace.",
     "Corrección: Escáner QR en celular por IP (HTTP): ya no tumba la app al cerrar; si la cámara en vivo está bloqueada, puedes escanear eligiendo una foto de la galería. La cámara en vivo requiere HTTPS.",
     "Corrección: El escáner QR desde la barra de técnico ya no falla al abrir/cerrar la cámara (error «scanner is not running»).",

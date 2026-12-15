@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { ContextMenu } from '../components/common/ContextMenu';
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
+import { getPurchaseLink, type PurchaseLink } from '../api/settings';
 
 const ORDERS_PER_PAGE = 20;
 const LATE_FILTER = 'ATRASADAS';
@@ -115,6 +116,17 @@ export const PurchaseOrdersPage = () => {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; order: PurchaseOrder } | null>(null);
+  // Botón hacia el sistema de compras de la empresa (Configuración → Empresa).
+  const [purchaseLink, setPurchaseLink] = useState<PurchaseLink | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getPurchaseLink()
+      .then((link) => alive && setPurchaseLink(link))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQ(searchTerm.trim()), 300);
@@ -236,17 +248,19 @@ export const PurchaseOrdersPage = () => {
         </div>
 
         <div className="flex flex-row shrink-0 gap-1.5 sm:gap-3">
-          <a
-            href="http://lpet.tscloud.mx"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 sm:px-5 sm:py-2.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg sm:rounded-xl hover:bg-sky-100 transition-all text-sm font-medium shadow-sm"
-            title="Acceder a SAP"
-          >
-            <ExternalLink size={16} />
-            <span className="hidden sm:inline">Acceder a SAP</span>
-          </a>
+          {purchaseLink?.url && (
+            <a
+              href={purchaseLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 sm:px-5 sm:py-2.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg sm:rounded-xl hover:bg-sky-100 transition-all text-sm font-medium shadow-sm"
+              title={purchaseLink.label ?? undefined}
+            >
+              <ExternalLink size={16} />
+              <span className="hidden sm:inline">{purchaseLink.label}</span>
+            </a>
+          )}
           <button
             onClick={() => setIsCreateModalOpen(true)}
             className="flex items-center justify-center gap-1.5 px-2.5 py-2 sm:px-5 sm:py-2.5 bg-emerald-600 text-white rounded-lg sm:rounded-xl hover:bg-emerald-700 transition-all text-sm font-medium shadow-sm shadow-emerald-600/20 focus:outline-none focus:ring-2 focus:ring-emerald-500"

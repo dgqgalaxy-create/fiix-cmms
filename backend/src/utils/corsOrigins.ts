@@ -21,7 +21,10 @@ export function isAllowedOrigin(origin: string | undefined): boolean {
     const u = new URL(origin);
     const host = u.hostname.toLowerCase();
     if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
-    if (host === 'lpet-cmms' || host.endsWith('.ts.net')) return true;
+    // Nombre del servidor en la red local (sin puntos, p. ej. «planta-cmms»): los sitios públicos
+    // siempre llevan dominio, así que un nombre sin punto solo puede ser de la red interna.
+    if (/^[a-z0-9][a-z0-9-]*$/.test(host)) return true;
+    if (host.endsWith('.ts.net')) return true;
     // Misma máquina en LAN (CasaOS / IP privada) o CGNAT Tailscale (100.x)
     if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.|100\.)/.test(host)) return true;
     return false;
