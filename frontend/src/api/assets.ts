@@ -33,6 +33,9 @@ export interface Asset {
   acquisition_date?: string | null;
   useful_life_years?: number | null;
   residual_value?: number | null;
+  /** Garantía: último día cubierto (AAAA-MM-DD) y condiciones. */
+  warranty_until?: string | null;
+  warranty_notes?: string | null;
   /** Posición en el plano de su zona (porcentaje 0-100). */
   plan_x?: number | null;
   plan_y?: number | null;

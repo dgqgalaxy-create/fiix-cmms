@@ -13,6 +13,7 @@ import { pruneLoginEvents } from './loginEvents';
 import { pruneErrorEvents } from './errorMonitor';
 import { runPlanGeneration } from './pmGenerator';
 import { runLatePurchaseCheck } from './purchaseInsights';
+import { runWarrantyCheck } from './warrantyInsights';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -76,6 +77,17 @@ export const initCronJobs = () => {
       if (notified) console.log(`Late purchase orders notified: ${notified}`);
     } catch (error) {
       console.error('Error in late purchase check:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Garantías por vencer (8:45): avisa 30 días antes, una vez por fecha de garantía.
+  cron.schedule('45 8 * * *', async () => {
+    if ((await getSharedMaintenanceState()).active) return;
+    try {
+      const notified = await runWarrantyCheck();
+      if (notified) console.log(`Warranty notices sent: ${notified}`);
+    } catch (error) {
+      console.error('Error in warranty check:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

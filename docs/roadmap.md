@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.147.0 (15 de diciembre de 2026) — Estable
+
+- **Órdenes y Activos:** **plantillas de orden** con pasos a palomear, **Duplicar** una orden, **Reabrir** una orden finalizada con motivo (cuenta como retrabajo; permiso nuevo «Reabrir órdenes»), **prioridad Urgente sugerida** para equipos críticos y **garantía del activo** (aviso al crear órdenes y aviso diario de las que vencen en 30 días).
+
+[Detalle de la versión](releases/v1.147.0.md).
+
 ### Novedades en v1.146.0 (15 de diciembre de 2026) — Estable
 
 - **Refacciones:** **En camino** en Inventario (lo pedido y no recibido, en rojo si está atrasado), compras **ligadas a la orden de trabajo** (sección «Compras de esta orden», «Solicitar compra» y aviso a los técnicos al recibir), y **compras atrasadas** (marca, filtro, aviso diario y chip en Inicio).

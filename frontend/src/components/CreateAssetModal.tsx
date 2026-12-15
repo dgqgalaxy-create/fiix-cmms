@@ -52,6 +52,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
   const [acquisitionDate, setAcquisitionDate] = useState('');
   const [usefulLife, setUsefulLife] = useState('');
   const [residualValue, setResidualValue] = useState('');
+  const [warrantyUntil, setWarrantyUntil] = useState('');
+  const [warrantyNotes, setWarrantyNotes] = useState('');
   const [isCritical, setIsCritical] = useState(false);
   const [isObsolete, setIsObsolete] = useState(false);
   const [categoryId, setCategoryId] = useState('');
@@ -121,6 +123,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
         setAcquisitionDate(initialData.acquisition_date ? String(initialData.acquisition_date).slice(0, 10) : '');
         setUsefulLife(initialData.useful_life_years != null ? String(initialData.useful_life_years) : '');
         setResidualValue(initialData.residual_value != null ? String(initialData.residual_value) : '');
+        setWarrantyUntil(initialData.warranty_until ? String(initialData.warranty_until).slice(0, 10) : '');
+        setWarrantyNotes(initialData.warranty_notes || '');
         setIsCritical(initialData.is_critical || false);
         setIsObsolete(initialData.is_obsolete || false);
         setParentId(initialData.parent_id || '');
@@ -143,6 +147,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
         setAssetKind('');
         setVendorId('');
         setPrice('');
+        setWarrantyUntil('');
+        setWarrantyNotes('');
         setAcquisitionDate('');
         setUsefulLife('');
         setResidualValue('');
@@ -312,6 +318,8 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
       submitData.append('acquisition_date', acquisitionDate);
       submitData.append('useful_life_years', usefulLife);
       submitData.append('residual_value', residualValue);
+      submitData.append('warranty_until', warrantyUntil);
+      submitData.append('warranty_notes', warrantyNotes);
       submitData.append('zone_section_id', needsSection ? zoneSectionId : '');
       submitData.append('asset_kind', assetKind);
       submitData.append('is_critical', String(isCritical));
@@ -598,6 +606,18 @@ export const CreateAssetModal = ({ isOpen, onClose, onSubmit, initialData, defau
                 <input type="number" min="0" step="0.01" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="0.00" value={residualValue} onChange={(e) => setResidualValue(e.target.value)} />
               </div>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="asset-warranty-until" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Garantía hasta <span className="text-xs font-normal text-slate-400">(opcional)</span></label>
+                <input id="asset-warranty-until" type="date" className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" value={warrantyUntil} onChange={(e) => setWarrantyUntil(e.target.value)} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="asset-warranty-notes" className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Condiciones de la garantía <span className="text-xs font-normal text-slate-400">(opcional)</span></label>
+                <input id="asset-warranty-notes" type="text" maxLength={500} className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 outline-none transition-all" placeholder="Ej. Cubre motor y tarjeta; llamar a soporte 800…" value={warrantyNotes} onChange={(e) => setWarrantyNotes(e.target.value)} />
+              </div>
+              <p className="sm:col-span-3 -mt-2 text-[11px] text-slate-400">Se avisa 30 días antes de que venza y al crear una orden del equipo mientras siga vigente.</p>
             </div>
 
             {f.show('serial_number') && (

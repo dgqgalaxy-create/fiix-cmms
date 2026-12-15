@@ -319,6 +319,11 @@ model Asset {
   acquisition_date  DateTime?
   useful_life_years Int?
   residual_value    Float?
+  /// Garantía del fabricante/proveedor: último día cubierto y condiciones.
+  warranty_until       DateTime? @db.Date
+  warranty_notes       String?
+  /// Último aviso de «garantía por vencer» (evita repetirlo cada día).
+  warranty_notified_at DateTime?
 
   work_orders       WorkOrder[]
   maintenance_plans MaintenancePlan[]
@@ -453,6 +458,10 @@ model WorkOrder {
   /// Fila del checklist diario donde se detectó la falla (orden creada desde «No OK»).
   checklist_row_id       String?                @db.Uuid
   checklist_row          DailyChecklistRow?     @relation(fields: [checklist_row_id], references: [id], onDelete: SetNull)
+  /// Veces que se reabrió tras finalizarse (cuenta como retrabajo).
+  reopen_count           Int                    @default(0)
+  reopened_at            DateTime?
+  reopen_reason          String?
 
   @@index([status, created_at])
   @@index([created_at])
@@ -461,6 +470,28 @@ model WorkOrder {
   @@index([zone_id])
   @@index([scheduled_date, due_date])
   @@index([checklist_row_id])
+}
+
+/// Plantilla de orden de trabajo para trabajos repetitivos (título, datos y pasos).
+model WorkOrderTemplate {
+  id               String          @id @default(uuid()) @db.Uuid
+  name             String
+  title            String
+  description      String?
+  priority         Priority        @default(NORMAL)
+  maintenance_type MaintenanceType @default(CORRECTIVO)
+  category_id      String?         @db.Uuid
+  zone_id          String?         @db.Uuid
+  asset_id         String?         @db.Uuid
+  estimated_hours  Float?
+  /// Pasos que se copian a la orden (texto por paso).
+  tasks            String[]        @default([])
+  created_by_id    String?         @db.Uuid
+  created_by_name  String?
+  created_at       DateTime        @default(now())
+  updated_at       DateTime        @updatedAt
+
+  @@index([name])
 }
 
 model KPIGoal {

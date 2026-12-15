@@ -1,3 +1,4 @@
+import { reopenWorkOrder } from '../controllers/woReopenController';
 import { getRecentAssetFailures } from '../controllers/failureInsightsController';
 ﻿import { Router } from 'express';
 import { getWorkOrderTimeline } from '../controllers/woTimelineController';
@@ -104,5 +105,6 @@ router.delete(
 );
 router.patch('/:id/estimate', authenticate, requireWritable, requirePermission('EDIT_WORK_ORDERS'), updateWorkOrderEstimate);
 router.post('/:id/join', authenticate, requireWritable, requirePermission('EDIT_WORK_ORDERS'), joinWorkOrder);
+router.post('/:id/reopen', authenticate, requireWritable, requirePermission('REOPEN_WORK_ORDERS'), reopenWorkOrder);
 
 export default router;

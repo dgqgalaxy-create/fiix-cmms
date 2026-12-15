@@ -109,8 +109,10 @@ export const getWorkOrderTimeline = async (req: Request, res: Response): Promise
       events.push({
         id: `audit-${audit.id}`,
         at: audit.created_at.toISOString(),
-        kind: isPurchase ? 'part' : isStatus ? 'status' : 'update',
-        title: audit.action === 'WO_PURCHASE_LINKED'
+        kind: isPurchase ? 'part' : isStatus || audit.action === 'WO_REOPENED' ? 'status' : 'update',
+        title: audit.action === 'WO_REOPENED'
+          ? 'Orden reabierta'
+          : audit.action === 'WO_PURCHASE_LINKED'
           ? 'Compra ligada'
           : audit.action === 'WO_PURCHASE_RECEIVED'
             ? 'Llegó la compra'

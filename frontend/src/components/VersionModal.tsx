@@ -39,6 +39,11 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: plantillas de orden. «Usar plantilla» llena la orden nueva y «Guardar como plantilla» guarda la actual; las órdenes pueden llevar pasos a palomear.",
+    "Nuevo: «Duplicar» en el detalle de una orden crea una nueva con los mismos datos y pasos.",
+    "Nuevo: «Reabrir» una orden finalizada con motivo. Vuelve a Pendiente con sus técnicos, se marca «Reabierta» y cuenta como retrabajo (permiso «Reabrir órdenes»).",
+    "Nuevo: al elegir un equipo crítico en una orden nueva se sugiere prioridad Urgente.",
+    "Nuevo: garantía del activo (fecha y condiciones). Aviso al crear órdenes del equipo en garantía y aviso diario de las que vencen en 30 días.",
     "Nuevo: «En camino» en Inventario: lo pedido en compras aprobadas o enviadas que aún no llega, en rojo si la compra está atrasada.",
     "Nuevo: liga una compra a la orden de trabajo que la espera. La orden muestra «Compras de esta orden» y «Solicitar compra», y al recibir material se avisa a sus técnicos.",
     "Nuevo: compras atrasadas. Marca ATRASADA, filtro en Compras, aviso diario a quien gestiona compras y chip «Compras atrasadas» en Inicio.",

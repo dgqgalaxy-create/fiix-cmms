@@ -224,6 +224,7 @@ export async function computeTeamReport(options: {
       resolution_notes: true,
       assigned_technicians: { select: { id: true, name: true } },
       inventory_transactions: { select: { id: true } },
+      reopen_count: true,
     },
   });
 
@@ -261,8 +262,10 @@ export async function computeTeamReport(options: {
     ordersByAsset.set(order.asset_id, list);
   }
 
-  const isReworked = (wo: { id: string; asset_id: string; completed_at: Date | null; maintenance_type: string }): boolean => {
+  const isReworked = (wo: { id: string; asset_id: string; completed_at: Date | null; maintenance_type: string; reopen_count?: number }): boolean => {
     if (!wo.completed_at || wo.maintenance_type !== 'CORRECTIVO') return false;
+    // Reabierta tras finalizarse: no quedó resuelta a la primera.
+    if ((wo.reopen_count ?? 0) > 0) return true;
     const limit = new Date(wo.completed_at.getTime() + config.rework_days * DAY_MS);
     const related = ordersByAsset.get(wo.asset_id) ?? [];
     return related.some(

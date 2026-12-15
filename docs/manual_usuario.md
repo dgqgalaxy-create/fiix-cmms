@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.146.0 - 15 de Diciembre, 2026)*
+*(Versión 1.147.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,22 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.147.0 — 15 de diciembre de 2026
+
+### Órdenes y Activos
+
+- **Plantillas:** en **Nueva orden** usa **Usar plantilla** para llenar la orden de un trabajo que se repite, o
+  **Guardar como plantilla** para guardar la que estás capturando. Puedes agregar **Pasos a palomear** (uno por
+  renglón); el técnico los marca y no se puede finalizar con pasos pendientes.
+- **Duplicar:** en el detalle de una orden, **Duplicar** abre una orden nueva con los mismos datos y pasos.
+- **Reabrir:** si el trabajo no quedó bien, en una orden finalizada usa **Reabrir** y escribe el motivo. Vuelve a
+  Pendiente con los mismos técnicos (reciben el aviso), muestra la etiqueta **Reabierta** y cuenta como retrabajo.
+  Necesitas el permiso **Reabrir órdenes** (por defecto Administrador y Gestionador).
+- **Equipos críticos:** al elegirlos en una orden nueva, la prioridad se sugiere **Urgente**.
+- **Garantía:** en el activo captura **Garantía hasta** y sus condiciones. Mientras siga vigente, al crear una
+  orden del equipo verás el aviso para revisar con el proveedor antes de repararlo. Se avisa 30 días antes de que
+  venza.
 
 ## Novedades v1.146.0 — 15 de diciembre de 2026
 

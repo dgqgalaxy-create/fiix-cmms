@@ -18,6 +18,7 @@ import { triggerNewWorkOrderNotification, triggerWorkOrderAssignedNotification }
 import { computeWorkOrderSla, getSlaSettings } from '../services/SlaService';
 import type { SlaPolicy } from '../services/SlaService';
 import { formatWorkOrderFolio } from '../utils/folio';
+import { cleanTaskList } from './woTemplateController';
 import { parseDateInput } from '../utils/parseDateInput';
 import { writeAuditLog } from '../utils/auditLog';
 import { PRODUCTION_LINES, resolveProductionLine } from '../utils/assetSection';
@@ -241,8 +242,11 @@ const WO_LIST_SELECT = {
   maintenance_plan_id: true,
   estimated_hours: true,
   asset_id: true,
+  reopen_count: true,
+  reopened_at: true,
+  reopen_reason: true,
   checklist_row: { select: { id: true, activity_name: true, checklist: { select: { id: true, date: true } } } },
-  asset: { select: { id: true, name: true, internal_code: true } },
+  asset: { select: { id: true, name: true, internal_code: true, is_critical: true, warranty_until: true, warranty_notes: true } },
   zone: { select: { id: true, name: true } },
   created_by: { select: { id: true, name: true } },
   assigned_technicians: { select: { id: true, name: true } },
@@ -767,6 +771,8 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
       checklistRowId = row.id;
     }
 
+    const newOrderTasks = cleanTaskList(req.body.tasks);
+
     if (requester_name) {
       const nameTrimmed = requester_name.trim();
       const existingReq = await prisma.requester.findUnique({ where: { name: nameTrimmed } });
@@ -794,6 +800,8 @@ export const createWorkOrder = async (req: AuthRequest, res: Response): Promise<
         request_image_url,
         checklist_row_id: checklistRowId,
         created_by_id: req.user.userId,
+        // Pasos copiados de una plantilla o de la orden duplicada.
+        ...(newOrderTasks.length ? { tasks: { create: newOrderTasks.map((text, index) => ({ text, order: index })) } } : {}),
         // Base de la métrica de atención: si nace asignada, cuenta desde su creación.
         assigned_at: assigned_technicians_ids && assigned_technicians_ids.length > 0 ? new Date() : null,
         assigned_technicians: assigned_technicians_ids && assigned_technicians_ids.length > 0

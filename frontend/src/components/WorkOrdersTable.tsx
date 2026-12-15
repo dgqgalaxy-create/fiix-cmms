@@ -388,6 +388,15 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                   {formatWorkOrderFolio(wo.folio)}
                 </span>
 
+                {(wo.reopen_count ?? 0) > 0 && (
+                  <span
+                    className="rounded-full border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200"
+                    title={wo.reopen_reason ? `Reabierta. Motivo: ${wo.reopen_reason}` : 'Reabierta'}
+                  >
+                    Reabierta
+                  </span>
+                )}
+
                 {cardPhotoUrl && (
                   <span
                     className="inline-flex items-center justify-center rounded-full border border-emerald-200/80 bg-white/85 p-1 text-emerald-700 shadow-sm backdrop-blur-sm dark:border-emerald-800 dark:bg-slate-900/80 dark:text-emerald-300"
@@ -698,6 +707,14 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                             title="Requiere aprobación"
                           >
                             Por aprobar
+                          </span>
+                        )}
+                        {(wo.reopen_count ?? 0) > 0 && (
+                          <span
+                            className="rounded-full border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200 print:hidden"
+                            title={wo.reopen_reason ? `Reabierta. Motivo: ${wo.reopen_reason}` : 'Reabierta'}
+                          >
+                            Reabierta
                           </span>
                         )}
                         {wo.has_updates && openingId !== wo.id && (

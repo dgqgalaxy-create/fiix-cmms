@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, ClipboardCheck } from 'lucide-react';
+import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, ClipboardCheck, Copy, RotateCcw } from 'lucide-react';
 import type { WorkOrder } from '../api/workOrders';
-import { getWorkOrderById } from '../api/workOrders';
+import { getWorkOrderById, reopenWorkOrder } from '../api/workOrders';
+import { WarrantyNotice } from './assets/WarrantyNotice';
 import { useAuth } from '../context/AuthContext';
 import { getUsers } from '../api/users';
 import type { User } from '../api/users';
@@ -164,6 +165,10 @@ export const WorkOrderDetailModal = ({
   const [consumedParts, setConsumedParts] = useState<NonNullable<WorkOrder['inventory_transactions']>>([]);
   const [partsCostTotal, setPartsCostTotal] = useState(0);
   const [isKitModalOpen, setIsKitModalOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
+  const [reopenBusy, setReopenBusy] = useState(false);
+  const [reopenError, setReopenError] = useState('');
   const [kitNotice, setKitNotice] = useState<string | null>(null);
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
 
@@ -560,6 +565,38 @@ export const WorkOrderDetailModal = ({
     }
   };
 
+  /** Reabrir una orden finalizada: vuelve a Pendiente con sus técnicos (con motivo). */
+  const handleReopen = async () => {
+    const reason = reopenReason.trim();
+    if (reason.length < 5) {
+      setReopenError('Escribe el motivo de la reapertura (mínimo 5 caracteres).');
+      return;
+    }
+    setReopenBusy(true);
+    setReopenError('');
+    try {
+      await reopenWorkOrder(workOrder.id, reason);
+      setReopenOpen(false);
+      setReopenReason('');
+      try {
+        setLiveWorkOrder(await getWorkOrderById(workOrder.id));
+      } catch {
+        /* el socket refresca la orden */
+      }
+    } catch (caught) {
+      setReopenError(asApiError(caught).response?.data?.error || 'No se pudo reabrir la orden');
+    } finally {
+      setReopenBusy(false);
+    }
+  };
+
+  /** Duplicar: abre «Nueva orden» con los datos y pasos de esta orden. */
+  const handleDuplicate = () => {
+    const id = workOrder.id;
+    onClose();
+    navigate(`/dashboard?dup=${id}`);
+  };
+
   const handleVoid = async () => {
     if (workOrder.status === 'FINALIZADO') {
       setError('No se puede anular una orden finalizada.');
@@ -801,6 +838,26 @@ export const WorkOrderDetailModal = ({
               <ClipboardCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
               <span>{`Detectada en el checklist del ${formatDateOnly(workOrder.checklist_row.checklist.date)}: ${workOrder.checklist_row.activity_name}`}</span>
             </Link>
+          )}
+
+          {(displayWO.reopen_count ?? 0) > 0 && (
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-900 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-100">
+              <RotateCcw size={16} aria-hidden className="mt-0.5 shrink-0 text-orange-600" />
+              <div className="min-w-0">
+                <p className="font-semibold">
+                  {displayWO.reopen_count === 1
+                    ? `Orden reabierta${displayWO.reopened_at ? ` el ${formatDateTime(displayWO.reopened_at)}` : ''}`
+                    : `Orden reabierta ${displayWO.reopen_count} veces${displayWO.reopened_at ? ` (última: ${formatDateTime(displayWO.reopened_at)})` : ''}`}
+                </p>
+                {displayWO.reopen_reason && <p className="text-xs opacity-90">{`Motivo: ${displayWO.reopen_reason}`}</p>}
+              </div>
+            </div>
+          )}
+
+          {!isClosed && (
+            <div className="mb-4 empty:hidden">
+              <WarrantyNotice until={displayWO.asset?.warranty_until} notes={displayWO.asset?.warranty_notes} compact={displayWO.maintenance_type !== 'CORRECTIVO'} />
+            </div>
           )}
 
           {workOrder.maintenance_type === 'CORRECTIVO' && (
@@ -1566,6 +1623,26 @@ export const WorkOrderDetailModal = ({
             )}
           </div>
           <div className="flex flex-wrap sm:flex-nowrap gap-2 justify-stretch sm:justify-end [&>button]:flex-1 [&>button]:sm:flex-initial">
+            {displayWO.status === 'FINALIZADO' && canWriteOps && hasPermission('REOPEN_WORK_ORDERS') && (
+              <button
+                type="button"
+                onClick={() => { setReopenError(''); setReopenOpen(true); }}
+                title="Vuelve a abrir la orden (Pendiente, mismos técnicos) si el trabajo no quedó bien"
+                className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors dark:bg-orange-950/40 dark:text-orange-300"
+              >
+                <RotateCcw size={14} /> Reabrir
+              </button>
+            )}
+            {canWriteOps && hasPermission('CREATE_WORK_ORDERS') && (
+              <button
+                type="button"
+                onClick={handleDuplicate}
+                title="Crea una orden nueva con los mismos datos y pasos"
+                className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl transition-colors dark:bg-violet-950/40 dark:text-violet-300"
+              >
+                <Copy size={14} /> Duplicar
+              </button>
+            )}
             {canDownloadPDF && (
               <button
                 type="button"
@@ -1599,6 +1676,43 @@ export const WorkOrderDetailModal = ({
         </div>
       </div>
     </div>
+    {reopenOpen && (
+      <div className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reopen-title">
+        <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
+          <h3 id="reopen-title" className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-slate-100">
+            <RotateCcw size={18} className="text-orange-600" /> {`Reabrir ${formatWorkOrderFolio(workOrder.folio)}`}
+          </h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            La orden vuelve a Pendiente con los mismos técnicos, que reciben el aviso. Se piden de nuevo las firmas al cerrarla; lo consumido y el tiempo se conservan. Cuenta como retrabajo.
+          </p>
+          <label htmlFor="reopen-reason" className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">Motivo</label>
+          <textarea
+            id="reopen-reason"
+            autoFocus
+            rows={3}
+            maxLength={500}
+            value={reopenReason}
+            onChange={(e) => setReopenReason(e.target.value)}
+            placeholder="Ej. La fuga regresó al arrancar la línea"
+            className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          />
+          {reopenError && <p className="mt-2 text-xs font-medium text-rose-600">{reopenError}</p>}
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setReopenOpen(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={reopenBusy}
+              onClick={() => void handleReopen()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-60"
+            >
+              {reopenBusy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Reabrir orden
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     {isKitModalOpen && (
       <ConsumeKitModal
         isOpen={isKitModalOpen}

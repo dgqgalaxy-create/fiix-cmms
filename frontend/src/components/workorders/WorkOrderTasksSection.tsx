@@ -50,7 +50,7 @@ export function WorkOrderTasksSection({ workOrderId, isOpen, canWrite }: { workO
       <div className="mb-2 flex items-center justify-between gap-3">
         <h3 id={`wo-tasks-${workOrderId}`} className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
           <ListChecks size={16} className="text-emerald-600" aria-hidden />
-          Pasos del preventivo
+          Pasos de la orden
         </h3>
         <span className={`text-xs font-bold tabular-nums ${done === tasks.length ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}>
           {`${done} de ${tasks.length}`}

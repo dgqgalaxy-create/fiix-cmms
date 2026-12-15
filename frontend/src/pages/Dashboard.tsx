@@ -4,7 +4,8 @@ import { getZones, type Zone } from '../api/zones';
 import { useAuth } from '../context/AuthContext';
 import { Plus, RefreshCw, Search, Download, XCircle, Users, Filter } from 'lucide-react';
 import { WorkOrdersTable } from '../components/WorkOrdersTable';
-import { CreateWorkOrderModal } from '../components/CreateWorkOrderModal';
+import { CreateWorkOrderModal, type WorkOrderPrefill } from '../components/CreateWorkOrderModal';
+import { getWorkOrderTasks } from '../api/woTasks';
 import { WorkOrderDetailModal } from '../components/WorkOrderDetailModal';
 import { markWorkOrderSeen } from '../api/workOrders';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -58,6 +59,7 @@ export const Dashboard = () => {
   const [loadError, setLoadError] = useState(false);
   
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createPrefill, setCreatePrefill] = useState<WorkOrderPrefill | null>(null);
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [selectedWorkOrder, setSelectedWorkOrder] = useState<WorkOrder | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkOrder | null>(null);
@@ -326,6 +328,46 @@ export const Dashboard = () => {
     });
     void markWorkOrderSeen(workOrderId).catch(() => { /* silencioso */ });
   };
+
+  // «Duplicar orden» (?dup=id): abre «Nueva orden» con los datos y pasos de la original.
+  const dupId = searchParams.get('dup');
+  useEffect(() => {
+    if (!dupId) return;
+    let cancelled = false;
+    Promise.all([getWorkOrderById(dupId), getWorkOrderTasks(dupId).catch(() => [])])
+      .then(([source, tasks]) => {
+        if (cancelled) return;
+        setCreatePrefill({
+          title: source.title,
+          description: source.description ?? '',
+          requesterName: source.requester_name || undefined,
+          sourceLabel: `Copia de ${formatWorkOrderFolio(source.folio)}: revisa los datos y crea la orden nueva.`,
+          zoneId: source.zone_id || source.zone?.id,
+          assetId: source.asset_id || source.asset?.id,
+          priority: source.priority,
+          maintenanceType: source.maintenance_type,
+          categoryId: source.category_id || undefined,
+          productionGroup: source.production_group,
+          estimatedHours: source.estimated_hours ?? null,
+          assignedTechnicianIds: (source.assigned_technicians ?? []).map((tech) => tech.id),
+          tasks: tasks.map((task) => task.text),
+        });
+        setIsCreateModalOpen(true);
+      })
+      .catch(() => {
+        if (!cancelled) notify('No se pudo copiar la orden.', 'error');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        const next = new URLSearchParams(window.location.search);
+        next.delete('dup');
+        setSearchParams(next, { replace: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dupId]);
 
   useEffect(() => {
     const woId = searchParams.get('wo');
@@ -1192,7 +1234,11 @@ export const Dashboard = () => {
 
       <CreateWorkOrderModal 
         isOpen={isCreateModalOpen} 
-        onClose={() => setIsCreateModalOpen(false)} 
+        prefill={createPrefill}
+        onClose={() => {
+          setIsCreateModalOpen(false);
+          setCreatePrefill(null);
+        }} 
         onSubmit={handleCreateWorkOrder} 
       />
 

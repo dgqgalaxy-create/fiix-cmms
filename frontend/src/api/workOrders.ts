@@ -24,6 +24,10 @@ export interface WorkOrder {
     internal_code?: string;
     /** Equipo al que pertenece (jerarquía), solo en el detalle. */
     parent?: { id: string; name: string; internal_code: string } | null;
+    is_critical?: boolean;
+    /** Garantía (solo en el detalle). */
+    warranty_until?: string | null;
+    warranty_notes?: string | null;
   };
   zone_id?: string;
   zone?: {
@@ -53,6 +57,10 @@ export interface WorkOrder {
   accumulated_time_ms?: number;
   /** Horas de trabajo estimadas (reloj de la OT). */
   estimated_hours?: number | null;
+  /** Veces que se reabrió tras finalizarse, y el último motivo. */
+  reopen_count?: number;
+  reopened_at?: string | null;
+  reopen_reason?: string | null;
   completed_at?: string;
   scheduled_date?: string;
   due_date?: string;
@@ -363,3 +371,8 @@ export const markWorkOrderSeen = async (id: string): Promise<void> => {
 /** Guarda las horas estimadas de una OT (Administrador / Gestionador). null = sin estimación. */
 export const updateWorkOrderEstimate = async (id: string, estimatedHours: number | null) =>
   (await api.patch<{ id: string; estimated_hours: number | null }>(`/work-orders/${id}/estimate`, { estimated_hours: estimatedHours })).data;
+
+/** Reabre una orden finalizada con motivo (permiso «Reabrir órdenes»). */
+export const reopenWorkOrder = async (id: string, reason: string): Promise<void> => {
+  await api.post(`/work-orders/${id}/reopen`, { reason });
+};

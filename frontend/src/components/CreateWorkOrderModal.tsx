@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X, Loader2, Copy, ListChecks, Save, Trash2, Siren } from 'lucide-react';
 import { getAssets } from '../api/assets';
 import type { Asset } from '../api/assets';
 import { getZones } from '../api/zones';
@@ -16,6 +16,9 @@ import { asApiError } from '../utils/apiError';
 import { useFieldConfig } from '../api/fieldConfig';
 import { ClipboardCheck } from 'lucide-react';
 import { RepeatFailureNotice } from './workorders/RepeatFailureNotice';
+import { WarrantyNotice } from './assets/WarrantyNotice';
+import { createWorkOrderTemplate, deleteWorkOrderTemplate, getWorkOrderTemplates, type WorkOrderTemplate } from '../api/woTemplates';
+import { confirmAction, notify } from '../utils/feedback';
 
 /** Datos para abrir el formulario ya llenado (p. ej. desde una falla del checklist). */
 export interface WorkOrderPrefill {
@@ -27,6 +30,16 @@ export interface WorkOrderPrefill {
   sourceLabel?: string;
   /** Solicitante sugerido (p. ej. quien hizo el checklist). */
   requesterName?: string;
+  /** Duplicar orden: resto de los datos de la orden original. */
+  zoneId?: string;
+  assetId?: string;
+  priority?: string;
+  maintenanceType?: string;
+  categoryId?: string;
+  productionGroup?: string;
+  estimatedHours?: number | null;
+  assignedTechnicianIds?: string[];
+  tasks?: string[];
 }
 
 interface Props {
@@ -59,6 +72,14 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
   const [requestImage, setRequestImage] = useState<File | null>(null);
   const [scheduledDate, setScheduledDate] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [tasksText, setTasksText] = useState('');
+  const [showTasks, setShowTasks] = useState(false);
+  // Prioridad cambiada a mano (o por plantilla/duplicado): ya no se sugiere por criticidad.
+  const [priorityTouched, setPriorityTouched] = useState(false);
+  const [templates, setTemplates] = useState<WorkOrderTemplate[]>([]);
+  const [templateId, setTemplateId] = useState('');
+  const [savingTemplate, setSavingTemplate] = useState<null | 'form' | 'busy'>(null);
+  const [templateName, setTemplateName] = useState('');
   
   const [assets, setAssets] = useState<Asset[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -72,13 +93,16 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
   const loadAssetsAndTechs = async () => {
     try {
       setIsLoading(true);
-      const [assetsData, usersData, zonesData, requestersData, categoriesData] = await Promise.all([
+      const [assetsData, usersData, zonesData, requestersData, categoriesData, templatesData] = await Promise.all([
         getAssets(),
         getUsers(),
         getZones(),
         getRequesters(),
-        getWorkOrderCategories()
+        getWorkOrderCategories(),
+        getWorkOrderTemplates().catch(() => [] as WorkOrderTemplate[]),
       ]);
+      setTemplates(templatesData);
+      setTemplateId('');
       setAssets(assetsData);
       setTechnicians(
         usersData.filter(
@@ -95,7 +119,24 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
         if (prefill.title !== undefined) setTitle(prefill.title);
         if (prefill.description !== undefined) setDescription(prefill.description);
         if (prefill.requesterName) setRequesterName(prefill.requesterName);
-        setMaintenanceType('CORRECTIVO');
+        setMaintenanceType(prefill.maintenanceType || 'CORRECTIVO');
+        // Duplicar: se copian zona, equipo y el resto de datos de la orden original.
+        if (prefill.zoneId && zonesData.some((zone) => zone.id === prefill.zoneId)) {
+          setZoneId(prefill.zoneId);
+          if (prefill.assetId && assetsData.some((asset) => asset.id === prefill.assetId)) setAssetId(prefill.assetId);
+        }
+        if (prefill.priority) {
+          setPriority(prefill.priority);
+          setPriorityTouched(true);
+        }
+        if (prefill.categoryId) setCategoryId(prefill.categoryId);
+        if (prefill.productionGroup) setProductionGroup(prefill.productionGroup);
+        if (prefill.estimatedHours) setEstimatedHours(String(prefill.estimatedHours));
+        if (prefill.assignedTechnicianIds?.length) setAssignedTechniciansIds(prefill.assignedTechnicianIds);
+        if (prefill.tasks?.length) {
+          setTasksText(prefill.tasks.join('\n'));
+          setShowTasks(true);
+        }
       }
     } catch {
       setError('Error al cargar datos del formulario');
@@ -109,6 +150,86 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
       loadAssetsAndTechs();
     }
   }, [isOpen]);
+
+  const taskList = () => tasksText.split('\n').map((line) => line.trim()).filter(Boolean);
+  const selectedAsset = assets.find((asset) => asset.id === assetId);
+
+  /** Equipo crítico: propone «Urgente» mientras no se haya elegido prioridad a mano. */
+  const handleAssetChange = (value: string) => {
+    setAssetId(value);
+    const asset = assets.find((item) => item.id === value);
+    if (asset?.is_critical && !priorityTouched) setPriority('URGENTE');
+  };
+
+  const applyTemplate = (id: string) => {
+    setTemplateId(id);
+    const template = templates.find((item) => item.id === id);
+    if (!template) return;
+    setTitle(template.title);
+    setDescription(template.description ?? '');
+    setPriority(template.priority);
+    setPriorityTouched(true);
+    setMaintenanceType(template.maintenance_type);
+    setCategoryId(template.category_id && categories.some((c) => c.id === template.category_id) ? template.category_id : '');
+    if (template.zone_id && zones.some((zone) => zone.id === template.zone_id)) {
+      setZoneId(template.zone_id);
+      setAssetId(template.asset_id && assets.some((asset) => asset.id === template.asset_id && asset.zone_id === template.zone_id) ? template.asset_id : '');
+    }
+    setEstimatedHours(template.estimated_hours ? String(template.estimated_hours) : '');
+    setTasksText(template.tasks.join('\n'));
+    setShowTasks(template.tasks.length > 0);
+  };
+
+  const canDeleteTemplate = (template?: WorkOrderTemplate) =>
+    Boolean(template) && (user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR' || template?.created_by_id === user?.id);
+
+  const handleDeleteTemplate = async () => {
+    const template = templates.find((item) => item.id === templateId);
+    if (!template) return;
+    if (!(await confirmAction(`¿Borrar la plantilla «${template.name}»? Las órdenes ya creadas no cambian.`))) return;
+    try {
+      await deleteWorkOrderTemplate(template.id);
+      setTemplates((list) => list.filter((item) => item.id !== template.id));
+      setTemplateId('');
+    } catch (caught) {
+      notify(asApiError(caught).response?.data?.error || 'No se pudo borrar la plantilla', 'error');
+    }
+  };
+
+  const handleSaveTemplate = async () => {
+    const name = templateName.trim();
+    if (!name) {
+      notify('Escribe un nombre para la plantilla.', 'warning');
+      return;
+    }
+    if (!title.trim()) {
+      notify('Escribe el título de la orden antes de guardar la plantilla.', 'warning');
+      return;
+    }
+    setSavingTemplate('busy');
+    try {
+      const created = await createWorkOrderTemplate({
+        name,
+        title: title.trim(),
+        description: description.trim() || null,
+        priority: priority as WorkOrderTemplate['priority'],
+        maintenance_type: maintenanceType as WorkOrderTemplate['maintenance_type'],
+        category_id: categoryId || null,
+        zone_id: zoneId || null,
+        asset_id: assetId || null,
+        estimated_hours: estimatedHours.trim() ? Number(estimatedHours.trim().replace(',', '.')) || null : null,
+        tasks: taskList(),
+      });
+      setTemplates((list) => [...list, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setTemplateId(created.id);
+      setTemplateName('');
+      setSavingTemplate(null);
+      notify(`Plantilla «${created.name}» guardada.`, 'success');
+    } catch (caught) {
+      setSavingTemplate('form');
+      notify(asApiError(caught).response?.data?.error || 'No se pudo guardar la plantilla', 'error');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +291,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
         payload.append('request_image', requestImage);
       }
       if (prefill?.checklistRowId) payload.append('checklist_row_id', prefill.checklistRowId);
+      taskList().forEach((task) => payload.append('tasks', task));
       
       await onSubmit(payload);
       // Reset form
@@ -186,6 +308,10 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
       setScheduledDate('');
       setDueDate('');
       setEstimatedHours('');
+      setTasksText('');
+      setShowTasks(false);
+      setPriorityTouched(false);
+      setTemplateId('');
       onClose();
     } catch (caught) {
       const err = asApiError(caught);
@@ -229,6 +355,38 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
               <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100">
                 <ClipboardCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
                 <span>{prefill.sourceLabel}</span>
+              </div>
+            )}
+            {!isLoading && (templates.length > 0 || savingTemplate) && (
+              <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3 dark:border-violet-900/60 dark:bg-violet-950/20">
+                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-violet-800 dark:text-violet-200">
+                  <Copy size={13} aria-hidden /> Usar plantilla
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <SearchableSelect
+                      value={templateId}
+                      onChange={applyTemplate}
+                      options={templates.map((template) => ({ value: template.id, label: template.name }))}
+                      allowEmpty
+                      emptyLabel="Sin plantilla"
+                      placeholder="Buscar plantilla…"
+                      inputClassName="w-full px-3 py-2 pr-10 bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-900 rounded-lg text-sm text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-violet-500"
+                    />
+                  </div>
+                  {templateId && canDeleteTemplate(templates.find((item) => item.id === templateId)) && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteTemplate()}
+                      title="Borrar esta plantilla"
+                      aria-label="Borrar esta plantilla"
+                      className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] text-violet-700/80 dark:text-violet-300/80">Llena título, datos y pasos; puedes cambiarlos antes de crear.</p>
               </div>
             )}
             <div>
@@ -293,7 +451,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
                       required
                       disabled={!zoneId}
                       value={assetId}
-                      onChange={setAssetId}
+                      onChange={handleAssetChange}
                       options={assets
                         .filter((a) => a.zone_id === zoneId)
                         .map((asset) => ({
@@ -309,6 +467,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
             </div>
 
             <RepeatFailureNotice assetId={assetId} newTab />
+            <WarrantyNotice until={selectedAsset?.warranty_until} notes={selectedAsset?.warranty_notes} />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {f.show('priority') && (
@@ -317,7 +476,10 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
                 <SearchableSelect
                   required
                   value={priority}
-                  onChange={setPriority}
+                  onChange={(value) => {
+                    setPriority(value);
+                    setPriorityTouched(true);
+                  }}
                   options={[
                     { value: 'BAJO', label: 'Bajo' },
                     { value: 'NORMAL', label: 'Normal' },
@@ -326,6 +488,17 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
                   placeholder="Prioridad…"
                   inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
                 />
+                {selectedAsset?.is_critical && (
+                  <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    <Siren size={12} aria-hidden />
+                    Equipo crítico: se sugiere Urgente.
+                    {priority !== 'URGENTE' && (
+                      <button type="button" onClick={() => setPriority('URGENTE')} className="ml-1 underline decoration-dotted underline-offset-2">
+                        Usar Urgente
+                      </button>
+                    )}
+                  </p>
+                )}
               </div>
               )}
 
@@ -424,6 +597,29 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
                 </div>
               </div>
             )}
+
+            <div>
+              {showTasks ? (
+                <>
+                  <label htmlFor="wo-tasks" className="mb-1 flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <ListChecks size={15} aria-hidden /> Pasos a palomear <span className="text-xs font-normal text-slate-400">(uno por renglón)</span>
+                  </label>
+                  <textarea
+                    id="wo-tasks"
+                    rows={4}
+                    className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-emerald-600 focus:border-transparent outline-none transition-all"
+                    placeholder={'Ej.\nBloquear y etiquetar\nCambiar banda\nProbar en vacío'}
+                    value={tasksText}
+                    onChange={(e) => setTasksText(e.target.value)}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-400">El técnico marca cada paso en la orden; no se puede finalizar con pasos pendientes.</p>
+                </>
+              ) : (
+                <button type="button" onClick={() => setShowTasks(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+                  <ListChecks size={14} aria-hidden /> + Agregar pasos a palomear (opcional)
+                </button>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {f.show('requester') && (
@@ -568,7 +764,47 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
           </form>
         </div>
 
-        <div className="px-6 py-5 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
+        {savingTemplate && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-violet-100 bg-violet-50/60 px-6 py-3 dark:border-violet-900/50 dark:bg-violet-950/20">
+            <input
+              type="text"
+              autoFocus
+              maxLength={80}
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void handleSaveTemplate();
+                }
+              }}
+              placeholder="Nombre de la plantilla (ej. Cambio de banda L2)"
+              className="min-w-0 flex-1 rounded-lg border border-violet-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-violet-500 dark:border-violet-900 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <button
+              type="button"
+              disabled={savingTemplate === 'busy'}
+              onClick={() => void handleSaveTemplate()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-60"
+            >
+              {savingTemplate === 'busy' ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Guardar plantilla
+            </button>
+            <button type="button" onClick={() => setSavingTemplate(null)} className="px-2 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400">
+              Cancelar
+            </button>
+          </div>
+        )}
+        <div className="px-6 py-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
+          {!savingTemplate && (
+            <button
+              type="button"
+              onClick={() => setSavingTemplate('form')}
+              title="Guarda título, datos y pasos para crear órdenes iguales después"
+              className="mr-auto inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 rounded-xl dark:text-violet-300 dark:hover:bg-violet-950/30"
+            >
+              <Save size={14} /> Guardar como plantilla
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

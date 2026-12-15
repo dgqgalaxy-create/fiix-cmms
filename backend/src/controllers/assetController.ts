@@ -132,6 +132,16 @@ async function loadZoneForSection(zoneId: string) {
   });
 }
 
+/** «AAAA-MM-DD» → fecha (medianoche UTC, columna DATE). Vacío → null; inválido → undefined (se ignora). */
+function parseWarrantyDate(raw: unknown): Date | null | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw));
+  if (!match) return undefined;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 export const getAssetMetrics = async (req: Request, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
@@ -444,6 +454,8 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
        acquisition_date,
        useful_life_years,
        residual_value,
+       warranty_until,
+       warranty_notes,
        plan_x,
        plan_y,
       is_obsolete,
@@ -529,6 +541,8 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
               acquisition_date: acquisition_date ? new Date(acquisition_date) : null,
               useful_life_years: useful_life_years ? parseInt(String(useful_life_years), 10) : null,
               residual_value: residual_value === undefined || residual_value === null || residual_value === '' ? null : parseFloat(String(residual_value)),
+              warranty_until: parseWarrantyDate(warranty_until) ?? null,
+              warranty_notes: warranty_notes ? String(warranty_notes).trim().slice(0, 500) || null : null,
               plan_x: plan_x === undefined || plan_x === null || plan_x === '' ? null : parseFloat(String(plan_x)),
               plan_y: plan_y === undefined || plan_y === null || plan_y === '' ? null : parseFloat(String(plan_y)),
               section: sectionResult.section,
@@ -611,6 +625,8 @@ export const updateAsset = async (req: AuthRequest, res: Response): Promise<void
        acquisition_date,
        useful_life_years,
        residual_value,
+       warranty_until,
+       warranty_notes,
        plan_x,
        plan_y,
       is_obsolete,
@@ -724,6 +740,13 @@ export const updateAsset = async (req: AuthRequest, res: Response): Promise<void
             }
             if (useful_life_years !== undefined) assetData.useful_life_years = useful_life_years ? parseInt(String(useful_life_years), 10) : null;
             if (residual_value !== undefined) assetData.residual_value = residual_value === null || residual_value === '' ? null : parseFloat(String(residual_value));
+            if (warranty_until !== undefined) {
+              const nextWarranty = parseWarrantyDate(warranty_until) ?? null;
+              assetData.warranty_until = nextWarranty;
+              // Fecha nueva: se vuelve a avisar 30 días antes.
+              if ((nextWarranty?.getTime() ?? null) !== (existing.warranty_until?.getTime() ?? null)) assetData.warranty_notified_at = null;
+            }
+            if (warranty_notes !== undefined) assetData.warranty_notes = warranty_notes ? String(warranty_notes).trim().slice(0, 500) || null : null;
             if (plan_x !== undefined) assetData.plan_x = plan_x === null || plan_x === '' ? null : parseFloat(String(plan_x));
             if (plan_y !== undefined) assetData.plan_y = plan_y === null || plan_y === '' ? null : parseFloat(String(plan_y));
             if (brand) assetData.brand = brand;

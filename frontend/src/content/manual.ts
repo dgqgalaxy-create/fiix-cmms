@@ -131,6 +131,9 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Eliminar una orden definitivamente (permiso + contraseña de desarrollador + escribir ELIMINAR).',
       'Revisar el aviso de falla repetida: al elegir el equipo se muestran sus correctivos de los últimos 30 días.',
       'Ver las compras ligadas a la orden en «Compras de esta orden» y, con permiso de compras, usar «Solicitar compra» para pedir la refacción que falta.',
+      'Usar una plantilla al crear la orden («Usar plantilla») o guardar la actual con «Guardar como plantilla»: guarda título, datos y pasos a palomear.',
+      'Duplicar una orden desde su detalle: abre el formulario con los mismos datos y pasos para crear una nueva.',
+      'Reabrir una orden finalizada con motivo (permiso «Reabrir órdenes»): vuelve a Pendiente con los mismos técnicos y cuenta como retrabajo.',
     ],
     fields: [
       { label: 'Estados', meaning: 'Pendiente → En proceso → En espera ↔ En proceso → Finalizada. Anulada es el archivo de invalidadas.' },
@@ -142,11 +145,15 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Cambios sin revisar', meaning: 'Punto que indica movimientos desde tu última visita; se apaga al abrirla.' },
       { label: 'Falla repetida', meaning: 'Aviso con los correctivos del mismo equipo en los últimos 30 días; en rojo si son 2 o más.' },
       { label: 'Compras de esta orden', meaning: 'Compras ligadas a la orden con su estado, fecha esperada y lo recibido; cuando llega material se avisa a los técnicos.' },
+      { label: 'Pasos a palomear', meaning: 'Lista de pasos que el técnico marca en la orden; no se puede finalizar con pasos pendientes.' },
+      { label: 'Reabierta', meaning: 'Etiqueta naranja de una orden que se volvió a abrir; en el detalle se ve cuándo y por qué.' },
+      { label: 'Prioridad sugerida', meaning: 'Al elegir un equipo crítico la prioridad pasa a Urgente, salvo que ya la hayas cambiado a mano.' },
     ],
     tips: [
       'No cierres una orden solo para quitarla de la lista: genera retrabajo y baja el indicador de resuelto a la primera.',
       'Si la reparación depende de otra área, usa En espera con motivo; el tiempo de espera no cuenta como labor.',
       'Consumir un kit descuenta todos sus repuestos de una vez y los liga a la orden; si falta uno, no descuenta ninguno.',
+      'Si el trabajo no quedó bien, reabre la orden en lugar de crear otra: así se conserva la historia y el retrabajo se mide.',
     ],
     related: ['inventory', 'performance', 'plans', 'rca'],
   },
@@ -455,6 +462,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Consultar su depreciación y vida útil.',
       'Ubicarlo sobre el plano de la zona y abrir su QR.',
       'Registrar paros para alimentar MTBF y disponibilidad.',
+      'Capturar la garantía (fecha y condiciones): se avisa 30 días antes de que venza y al crear una orden del equipo mientras siga vigente.',
     ],
     fields: [
       { label: 'Código MTTO', meaning: 'Se genera solo: MTTO-número-sección-duplicado-tipo.' },
@@ -462,6 +470,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Crítico', meaning: 'Su falla detiene producción o implica riesgo.' },
       { label: 'Zona y sección', meaning: 'Ubicación dentro de la planta.' },
       { label: 'Depreciación', meaning: 'Valor del equipo en el tiempo según vida útil y valor residual.' },
+      { label: 'Garantía', meaning: 'Fecha hasta la que el proveedor cubre fallas; antes de repararlo revisa si la falla la cubre.' },
     ],
     tips: [
       'Marca como crítico solo lo que realmente detiene la operación; si todo es crítico, nada lo es.',

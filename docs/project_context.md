@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.146.0, 15 de diciembre de 2026: Refacciones: en camino en Inventario, compras ligadas a la orden de trabajo y compras atrasadas [Alcance y despliegue](releases/v1.146.0.md). **Canal estable.**
+v1.147.0, 15 de diciembre de 2026: Órdenes y Activos: plantillas de orden con pasos a palomear, duplicar orden, reabrir orden finalizada con motivo (retrabajo, permiso REOPEN_WORK_ORDERS), prioridad Urgente sugerida para equipos críticos y garantía del activo con avisos. [Alcance y despliegue](releases/v1.147.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

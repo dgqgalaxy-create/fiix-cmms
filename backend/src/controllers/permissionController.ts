@@ -40,6 +40,7 @@ export const defaultPermissions: Record<Role, any> = {
     MANAGE_LINE_COSTS: true,
     ASSIGN_CHECKLIST_TECHNICIAN: true,
     APPROVE_WORK_ORDERS: true,
+    REOPEN_WORK_ORDERS: true,
   },
   GESTIONADOR: {
     MANAGE_USERS: false,
@@ -74,6 +75,7 @@ export const defaultPermissions: Record<Role, any> = {
     MANAGE_LINE_COSTS: false,
     ASSIGN_CHECKLIST_TECHNICIAN: false,
     APPROVE_WORK_ORDERS: true,
+    REOPEN_WORK_ORDERS: true,
   },
   TECNICO: {
     MANAGE_USERS: false,
@@ -108,6 +110,7 @@ export const defaultPermissions: Record<Role, any> = {
     MANAGE_LINE_COSTS: false,
     ASSIGN_CHECKLIST_TECHNICIAN: false,
     APPROVE_WORK_ORDERS: false,
+    REOPEN_WORK_ORDERS: false,
   },
   OBSERVADOR: {
     MANAGE_USERS: false,
@@ -142,6 +145,7 @@ export const defaultPermissions: Record<Role, any> = {
     MANAGE_LINE_COSTS: false,
     ASSIGN_CHECKLIST_TECHNICIAN: false,
     APPROVE_WORK_ORDERS: false,
+    REOPEN_WORK_ORDERS: false,
   },
 };
 
