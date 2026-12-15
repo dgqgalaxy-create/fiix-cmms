@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.148.0, 15 de diciembre de 2026: Planeación: preventivos estimados y carga por día contra horas de turno en el Calendario, aviso de cobertura en Horarios, planes que cuentan desde el último cierre y repuestos para los preventivos de los próximos 7 días con avisos diarios. [Alcance y despliegue](releases/v1.148.0.md). **Canal estable.**
+v1.149.0, 15 de diciembre de 2026: mejoras M: protección de arranque, avisos semanales de inventario, botón de compras configurable, historial de cambios, verificación en dos pasos, nombres de campos y campos personalizados en filtros y exportaciones, ficha de orden dividida y menos avisos de lint. [Alcance y despliegue](releases/v1.149.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

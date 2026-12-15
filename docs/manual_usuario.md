@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.148.0 - 15 de Diciembre, 2026)*
+*(Versión 1.149.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,21 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.149.0 — 15 de diciembre de 2026
+
+### Mejoras generales
+
+- **Verificación en dos pasos:** en **Sesiones** (menú lateral) actívala con una app autenticadora. Guarda los 8
+  códigos de respaldo. Si pierdes el celular y los códigos, pide al Administrador **Quitar verificación**.
+- **Contraseñas:** mínimo 6 caracteres.
+- **Pestaña Cambios** en la ficha del repuesto y del activo: quién cambió qué y cuándo.
+- **Campo personalizado** como filtro en Órdenes, Repuestos y Activos; los Excel incluyen esos campos. Activos tiene
+  botón **Excel**.
+- Los **nombres de campos** que cambies en Configuración se usan también en las fichas, el PDF y los Excel.
+- **Compras:** el botón del sistema de compras se configura en **Configuración → Empresa**.
+- **Avisos de los lunes (8:30):** revisión de inventario para Administradores y stock bajo con borradores de OC para
+  quien gestiona compras.
 
 ## Novedades v1.148.0 — 15 de diciembre de 2026
 

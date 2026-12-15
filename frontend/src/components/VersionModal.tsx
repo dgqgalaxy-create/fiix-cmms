@@ -39,6 +39,13 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: verificación en dos pasos opcional (Sesiones → app autenticadora, con 8 códigos de respaldo). El Administrador puede quitarla si alguien pierde el celular. Contraseña mínima de 6 caracteres.",
+    "Nuevo: pestaña «Cambios» en la ficha del repuesto y del activo: quién cambió qué dato, cuándo y de qué valor a cuál.",
+    "Nuevo: filtro por campo personalizado en Órdenes, Repuestos y Activos; los Excel incluyen los campos personalizados y Activos tiene botón Excel.",
+    "Mejora: los nombres de campos configurados se usan también en la ficha de la orden, la tabla, la ficha del activo, el PDF y los Excel.",
+    "Nuevo: el botón del sistema de compras (p. ej. SAP) se configura en Configuración → Empresa.",
+    "Nuevo: cada lunes, aviso de revisión de inventario a los Administradores y resumen de stock bajo con borradores de OC a quien gestiona compras.",
+    "Seguridad: la app no arranca con una base de datos vacía si otra del servidor tiene los datos (evita arrancar en blanco).",
     "Nuevo: el Calendario muestra los preventivos estimados (fechas en que los planes generarán su orden) y la carga de cada día contra las horas de turno.",
     "Nuevo: aviso de cobertura en Horarios: días de los próximos 14 sin técnico de turno, marcados también en el Calendario, con aviso diario y chip en Inicio.",
     "Nuevo: los planes pueden contar la siguiente fecha desde que se cierra la orden anterior, en lugar de fechas fijas.",

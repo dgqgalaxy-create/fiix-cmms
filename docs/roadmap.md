@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.149.0 (15 de diciembre de 2026) — Estable
+
+- **Mejoras M-1 a M-11:** la app **no arranca con una base vacía** si otra del servidor tiene los datos; **avisos semanales** de revisión de inventario y de stock bajo con borradores de OC; **botón del sistema de compras configurable**; pestaña **Cambios** en repuestos y activos; **verificación en dos pasos** opcional y contraseña mínima de 6; **nombres de campos** configurados también en fichas, PDF y Excel; **campos personalizados** en filtros y exportaciones (y Excel de activos); ficha de orden dividida y avisos de lint 225 → 140.
+
+[Detalle de la versión](releases/v1.149.0.md).
+
 ### Novedades en v1.148.0 (15 de diciembre de 2026) — Estable
 
 - **Planeación:** **preventivos estimados** y **carga por día** (horas de trabajo contra horas de turno) en el Calendario, **aviso de cobertura** en Horarios (días sin técnico, con aviso diario), planes que **cuentan desde el último cierre** y **repuestos para los preventivos** de los próximos 7 días (lista, aviso diario y chip en Inicio).

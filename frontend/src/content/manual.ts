@@ -134,6 +134,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Usar una plantilla al crear la orden («Usar plantilla») o guardar la actual con «Guardar como plantilla»: guarda título, datos y pasos a palomear.',
       'Duplicar una orden desde su detalle: abre el formulario con los mismos datos y pasos para crear una nueva.',
       'Reabrir una orden finalizada con motivo (permiso «Reabrir órdenes»): vuelve a Pendiente con los mismos técnicos y cuenta como retrabajo.',
+      'Filtrar por un campo personalizado (elige el campo y el valor) y exportar a Excel: el archivo incluye una columna por campo personalizado.',
     ],
     fields: [
       { label: 'Estados', meaning: 'Pendiente → En proceso → En espera ↔ En proceso → Finalizada. Anulada es el archivo de invalidadas.' },
@@ -272,6 +273,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Imprimir etiquetas QR de repuestos y escanearlas para abrirlos rápido.',
       'Buscar una imagen del repuesto en la web y guardarla como foto.',
       'Ver «En camino»: lo pedido en compras aprobadas o enviadas que aún no llega, con la fecha esperada; en rojo si la compra está atrasada.',
+      'Ver la pestaña «Cambios» del repuesto: quién cambió precio, mínimo, proveedor u otro dato, cuándo y de qué valor a cuál.',
+      'Filtrar por un campo personalizado; la exportación a Excel incluye esos campos.',
     ],
     fields: [
       { label: 'Stock actual', meaning: 'Existencia hoy. Sube con entradas y baja con salidas o consumos de OT.' },
@@ -410,6 +413,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Imprimir o exportar la OC y consultar su historial.',
       'Ligar la compra a la orden de trabajo que la espera; al recibirla se avisa a los técnicos de esa orden y queda en su bitácora.',
       'Filtrar «Atrasadas»: compras aprobadas o enviadas cuya fecha esperada ya pasó. Cada mañana se avisa de las nuevas atrasadas.',
+      'Usar el botón del sistema de compras de la empresa (p. ej. SAP), si el Administrador lo configuró.',
+      'Cada lunes a las 8:30 quien gestiona compras recibe el resumen de stock bajo; el aviso abre Inventario con los borradores de OC listos.',
     ],
     fields: [
       { label: 'Borrador', meaning: 'Compra preparada, aún no aprobada.' },
@@ -442,6 +447,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Capturar la tarifa por hora para el costo de mano de obra.',
       'Dar de baja y reactivar cuentas sin perder su historial.',
       'Administrar el catálogo de solicitantes usado en órdenes y portal.',
+      'Quitar la verificación en dos pasos de una cuenta (si la persona perdió el celular): «Quitar verificación» en su ficha.',
     ],
     fields: [
       { label: 'Administrador', meaning: 'Acceso total, incluida configuración y eliminaciones.' },
@@ -449,10 +455,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Técnico', meaning: 'Ve y atiende sus órdenes; interfaz móvil disponible.' },
       { label: 'Observador', meaning: 'Solo consulta y mensajes; no modifica nada.' },
       { label: 'Tarifa por hora', meaning: 'Se usa para calcular el costo de mano de obra de las órdenes.' },
+      { label: 'Verificación en dos pasos', meaning: 'Además de la contraseña, pide el código de 6 dígitos de la app autenticadora del celular. Es opcional y la activa cada persona.' },
     ],
     tips: [
       'No compartas la cuenta de administrador: cada quien debe tener la suya para que la auditoría sirva.',
       'La contraseña temporal obliga a cambiarla al primer ingreso.',
+      'Las contraseñas deben tener al menos 6 caracteres.',
+      'Cada persona puede activar la verificación en dos pasos en «Sesiones» (menú lateral) con una app autenticadora; recibe 8 códigos de respaldo por si pierde el celular.',
     ],
     related: ['settings', 'roster'],
   },
@@ -471,6 +480,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Ubicarlo sobre el plano de la zona y abrir su QR.',
       'Registrar paros para alimentar MTBF y disponibilidad.',
       'Capturar la garantía (fecha y condiciones): se avisa 30 días antes de que venza y al crear una orden del equipo mientras siga vigente.',
+      'Ver la pestaña «Cambios»: quién modificó marca, modelo, zona u otro dato y cuándo.',
+      'Exportar la lista a Excel con los filtros actuales (incluye los campos personalizados) y filtrar por un campo personalizado.',
     ],
     fields: [
       { label: 'Código MTTO', meaning: 'Se genera solo: MTTO-número-sección-duplicado-tipo.' },
@@ -647,6 +658,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Configurar el portal público y las características visibles.',
       'Administrar roles, permisos y categorías de activos/OT.',
       'Editar los parámetros de Desempeño del equipo (Admin + contraseña).',
+      'Configurar el botón del sistema de compras (dirección y texto) en la pestaña Empresa.',
+      'Renombrar u ocultar campos de Manvik: el nombre nuevo se usa en formularios, fichas, la tabla de órdenes, el PDF y el Excel.',
     ],
     tips: [
       'Si desactivas el SLA desaparecen sus badges y avisos: hazlo solo si no lo usas.',
