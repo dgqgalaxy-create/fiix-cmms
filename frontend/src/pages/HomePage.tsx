@@ -32,6 +32,7 @@ import {
   VolumeX,
   Wrench,
   XCircle,
+  Truck,
 } from 'lucide-react';
 import { PageLoadError } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
@@ -528,6 +529,9 @@ export const HomePage = () => {
   }
   if (overview?.low_stock) {
     attention.push({ key: 'low-stock', label: 'Repuestos bajo mínimo', count: overview.low_stock, tone: 'orange', icon: <Package size={16} />, onClick: () => navigate('/inventory?lowStock=1') });
+  }
+  if (overview?.late_purchases && hasPermission('MANAGE_PURCHASES')) {
+    attention.push({ key: 'late-purchases', label: 'Compras atrasadas', count: overview.late_purchases, tone: 'rose', icon: <Truck size={16} />, onClick: () => navigate('/purchase-orders?late=1') });
   }
   if ((isControlRoomRole || canApprove) && overview && overview.approvals_pending > 0) {
     attention.push({ key: 'approvals', label: 'Esperando aprobación', count: overview.approvals_pending, tone: 'violet', icon: <BadgeCheck size={16} />, onClick: () => setSummaryFilter({ status: 'TOTAL', title: 'Esperando aprobación', approvalPending: true, openOnly: true, startDate: '', endDate: '' }) });

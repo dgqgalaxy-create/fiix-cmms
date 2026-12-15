@@ -448,6 +448,8 @@ model WorkOrder {
   crew                   Crew?                  @relation(fields: [crew_id], references: [id], onDelete: SetNull)
   /// Pasos a palomear (copiados del plan preventivo).
   tasks                  WorkOrderTask[]
+  /// Compras ligadas a esta orden (refacción que espera).
+  purchase_orders        PurchaseOrder[]
   /// Fila del checklist diario donde se detectó la falla (orden creada desde «No OK»).
   checklist_row_id       String?                @db.Uuid
   checklist_row          DailyChecklistRow?     @relation(fields: [checklist_row_id], references: [id], onDelete: SetNull)
@@ -704,9 +706,18 @@ model PurchaseOrder {
   /// Porcentaje de IVA sobre el subtotal (precios de línea sin IVA). Ej. 16 = 16%.
   iva_percent Float @default(0)
 
+  /// Orden de trabajo que necesita esta compra (opcional): al recibirla se avisa a sus técnicos.
+  work_order_id   String?    @db.Uuid
+  work_order      WorkOrder? @relation(fields: [work_order_id], references: [id], onDelete: SetNull)
+  /// Cuándo se avisó que la compra pasó su fecha esperada (una vez por fecha).
+  late_notified_at DateTime?
+
   receipts  PurchaseReceipt[]
   items     PurchaseOrderItem[]
   documents PurchaseOrderDocument[]
+
+  @@index([work_order_id])
+  @@index([status, expected_date])
 }
 
 model PurchaseOrderItem {

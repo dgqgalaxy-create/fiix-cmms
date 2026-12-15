@@ -13,6 +13,8 @@ export type HomeOverview = {
   /** null = módulo de checklist apagado. */
   checklist_today: { exists: boolean; status: 'DRAFT' | 'COMPLETED' | 'REVIEWED' | 'NON_COMPLIANCE' | null; id: string | null } | null;
   approvals_pending: number;
+  /** Compras aprobadas/enviadas cuya fecha esperada ya pasó; null = módulo de compras apagado. */
+  late_purchases: number | null;
 };
 
 export const getHomeOverview = async (signal?: AbortSignal): Promise<HomeOverview> =>

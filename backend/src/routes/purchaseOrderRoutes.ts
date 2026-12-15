@@ -1,3 +1,4 @@
+import { getOnOrder, getPurchaseOrdersForWorkOrder } from '../controllers/purchaseOrderController';
 import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -54,6 +55,8 @@ const uploadPoDoc = multer({
 router.use(authenticate);
 
 router.get('/', getPurchaseOrders);
+router.get('/on-order', getOnOrder);
+router.get('/for-work-order/:id', getPurchaseOrdersForWorkOrder);
 router.post('/', requireWritable, requirePermission('MANAGE_PURCHASES'), createPurchaseOrder);
 router.get('/draft-from-low-stock/preview', requirePermission('MANAGE_PURCHASES'), previewDraftsFromLowStock);
 router.post('/draft-from-low-stock', requireWritable, requirePermission('MANAGE_PURCHASES'), createDraftsFromLowStock);

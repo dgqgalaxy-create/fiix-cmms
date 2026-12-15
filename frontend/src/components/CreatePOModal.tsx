@@ -7,15 +7,18 @@ import { normalizeIvaPercent, poTaxBreakdown } from '../utils/poTax';
 import { useAuth } from '../context/AuthContext';
 import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { WorkOrderPicker } from './purchases/WorkOrderPicker';
 import { asApiError } from '../utils/apiError';
 
 interface CreatePOModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  /** Orden de trabajo que espera esta compra («Solicitar compra» desde la orden). */
+  initialWorkOrderId?: string;
 }
 
-export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps) => {
+export const CreatePOModal = ({ isOpen, onClose, onSuccess, initialWorkOrderId }: CreatePOModalProps) => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMINISTRADOR';
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -25,6 +28,7 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
   const [expectedDate, setExpectedDate] = useState<string>('');
   const [ivaPreset, setIvaPreset] = useState<'0' | '8' | '16' | 'custom'>('16');
   const [ivaPercent, setIvaPercent] = useState<number>(16);
+  const [workOrderId, setWorkOrderId] = useState<string>(initialWorkOrderId ?? '');
   const [orderItems, setOrderItems] = useState<{ item_id: string; quantity: number; unit_cost: number }[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,6 +53,7 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
       setIvaPreset('16');
       setIvaPercent(16);
       setOrderItems([]);
+      setWorkOrderId('');
       setItemSearch('');
       setShowItemDropdown(false);
       setShowAllItems(false);
@@ -117,6 +122,7 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
         expected_date: expectedDate || undefined,
         iva_percent: normalizeIvaPercent(ivaPercent),
         items: orderItems,
+        work_order_id: workOrderId || undefined,
       });
       onSuccess();
     } catch (caught) {
@@ -250,6 +256,20 @@ export const CreatePOModal = ({ isOpen, onClose, onSuccess }: CreatePOModalProps
                   Los precios de línea son sin IVA; el % se suma al total de la orden.
                 </p>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-2">
+                Orden de trabajo (opcional)
+              </label>
+              <WorkOrderPicker
+                value={workOrderId}
+                onChange={setWorkOrderId}
+                inputClassName="w-full px-4 py-3 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Si la compra es para una orden, al recibirla se avisa a sus técnicos y queda en su historial.
+              </p>
             </div>
 
             <div className="border-t border-slate-200 dark:border-slate-700 pt-6">

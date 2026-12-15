@@ -14,7 +14,9 @@ import {
   FileText,
   Trash2,
   Upload,
+  Wrench,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   type PurchaseOrder,
   type PurchaseOrderDocType,
@@ -24,6 +26,7 @@ import {
   updatePurchaseOrder,
   uploadPurchaseOrderDocument,
   deletePurchaseOrderDocument,
+  isPurchaseLate,
 } from '../api/purchaseOrders';
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatDateOnly, parseDateOnly } from '../utils/dateUtils';
@@ -32,6 +35,7 @@ import { normalizeIvaPercent, poTaxBreakdown } from '../utils/poTax';
 import { mediaUrl } from '../utils/mediaUrl';
 import { ItemModal } from './inventory/ItemModal';
 import { SearchableSelect } from './ui/SearchableSelect';
+import { WorkOrderPicker } from './purchases/WorkOrderPicker';
 import {
   getCategories,
   getLocations,
@@ -77,6 +81,8 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
   const [sapSp, setSapSp] = useState('');
   const [sapOc, setSapOc] = useState('');
   const [expectedDate, setExpectedDate] = useState('');
+  const [workOrderId, setWorkOrderId] = useState('');
+  const [linkingWo, setLinkingWo] = useState(false);
   const [ivaPreset, setIvaPreset] = useState<'0' | '8' | '16' | 'custom'>('16');
   const [ivaPercent, setIvaPercent] = useState(16);
   const [docType, setDocType] = useState<PurchaseOrderDocType>('SP');
@@ -104,6 +110,7 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
     setSapSp(order.sap_sp_folio || '');
     setSapOc(order.sap_oc_folio || '');
     setExpectedDate(toDateInputValue(order.expected_date));
+    setWorkOrderId(order.work_order_id || '');
     const pct = normalizeIvaPercent(order.iva_percent ?? 0);
     setIvaPercent(pct);
     if (pct === 0) setIvaPreset('0');
@@ -207,6 +214,23 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
       setError(err.response?.data?.error || 'Error al guardar costos');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleLinkWorkOrder = async (nextId: string) => {
+    const previous = workOrderId;
+    setWorkOrderId(nextId);
+    setLinkingWo(true);
+    setError('');
+    try {
+      await updatePurchaseOrder(order.id, { work_order_id: nextId || null });
+      onUpdate();
+    } catch (caught) {
+      const err = asApiError(caught);
+      setWorkOrderId(previous);
+      setError(err.response?.data?.error || 'No se pudo ligar la orden de trabajo');
+    } finally {
+      setLinkingWo(false);
     }
   };
 
@@ -569,6 +593,7 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
             <p className="text-slate-500 dark:text-slate-400 text-sm flex items-center gap-4">
               <span className="flex items-center gap-1"><Calendar size={14}/> Creada: {formatDate(order.created_at)}</span>
               {order.expected_date && <span className="flex items-center gap-1"><ArrowRight size={14}/> Esperada: {formatDateOnly(order.expected_date)}</span>}
+              {isPurchaseLate(order) && <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">ATRASADA</span>}
             </p>
           </div>
           <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 dark:text-slate-400 hover:bg-white dark:bg-slate-900 rounded-full transition-colors shadow-sm">
@@ -692,6 +717,44 @@ export const PODetailModal = ({ order, isOpen, onClose, onUpdate }: PODetailModa
                 </button>
               </div>
             )}
+            <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <Wrench size={14} /> Orden de trabajo que espera esta compra
+                </span>
+                {order.work_order && (
+                  <Link
+                    to={`/dashboard?wo=${order.work_order.id}`}
+                    onClick={onClose}
+                    className="text-xs font-semibold text-teal-700 hover:underline dark:text-teal-300"
+                  >
+                    {`Abrir FOL-${order.work_order.folio.toString().padStart(4, '0')}`}
+                  </Link>
+                )}
+              </div>
+              {canManagePurchases && !isClosed ? (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <WorkOrderPicker
+                      value={workOrderId}
+                      onChange={(id) => void handleLinkWorkOrder(id)}
+                      disabled={linkingWo}
+                      inputClassName="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 pr-8 text-sm text-slate-800 dark:text-slate-100 disabled:opacity-60"
+                    />
+                  </div>
+                  {linkingWo && <Loader2 size={16} className="animate-spin text-slate-400" />}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">
+                  {order.work_order
+                    ? `FOL-${order.work_order.folio.toString().padStart(4, '0')} · ${order.work_order.title}`
+                    : 'Sin orden de trabajo'}
+                </p>
+              )}
+              <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                Al recibir material se avisa a los técnicos de la orden y queda en su historial.
+              </p>
+            </div>
           </div>
 
           <div className="mb-8 p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm print:hidden">

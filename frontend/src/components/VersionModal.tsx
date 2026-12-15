@@ -39,6 +39,9 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: «En camino» en Inventario: lo pedido en compras aprobadas o enviadas que aún no llega, en rojo si la compra está atrasada.",
+    "Nuevo: liga una compra a la orden de trabajo que la espera. La orden muestra «Compras de esta orden» y «Solicitar compra», y al recibir material se avisa a sus técnicos.",
+    "Nuevo: compras atrasadas. Marca ATRASADA, filtro en Compras, aviso diario a quien gestiona compras y chip «Compras atrasadas» en Inicio.",
     "Nuevo: en el Checklist diario, «Crear orden» en cada fila con falla; la orden sale llena con la actividad, las líneas y la observación, y su folio queda en la fila.",
     "Nuevo: aviso de falla repetida. Al elegir el equipo en una orden nueva, y en el detalle de las correctivas, ves sus correctivos de los últimos 30 días.",
     "Nuevo: al registrar el árbol de fallas, se sugieren la causa y la solución más usadas para el problema elegido (primero las del mismo equipo).",

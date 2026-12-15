@@ -130,6 +130,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Exportar a PDF y, al finalizar, registrar el árbol de fallas (Problema → Causa → Solución).',
       'Eliminar una orden definitivamente (permiso + contraseña de desarrollador + escribir ELIMINAR).',
       'Revisar el aviso de falla repetida: al elegir el equipo se muestran sus correctivos de los últimos 30 días.',
+      'Ver las compras ligadas a la orden en «Compras de esta orden» y, con permiso de compras, usar «Solicitar compra» para pedir la refacción que falta.',
     ],
     fields: [
       { label: 'Estados', meaning: 'Pendiente → En proceso → En espera ↔ En proceso → Finalizada. Anulada es el archivo de invalidadas.' },
@@ -140,6 +141,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Bitácora', meaning: 'Todo lo que pasó en la orden: cambios, fotos, refacciones, kit y quién lo hizo.' },
       { label: 'Cambios sin revisar', meaning: 'Punto que indica movimientos desde tu última visita; se apaga al abrirla.' },
       { label: 'Falla repetida', meaning: 'Aviso con los correctivos del mismo equipo en los últimos 30 días; en rojo si son 2 o más.' },
+      { label: 'Compras de esta orden', meaning: 'Compras ligadas a la orden con su estado, fecha esperada y lo recibido; cuando llega material se avisa a los técnicos.' },
     ],
     tips: [
       'No cierres una orden solo para quitarla de la lista: genera retrabajo y baja el indicador de resuelto a la primera.',
@@ -258,6 +260,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Crear kits: conjuntos de refacciones que se consumen juntos en una OT.',
       'Imprimir etiquetas QR de repuestos y escanearlas para abrirlos rápido.',
       'Buscar una imagen del repuesto en la web y guardarla como foto.',
+      'Ver «En camino»: lo pedido en compras aprobadas o enviadas que aún no llega, con la fecha esperada; en rojo si la compra está atrasada.',
     ],
     fields: [
       { label: 'Stock actual', meaning: 'Existencia hoy. Sube con entradas y baja con salidas o consumos de OT.' },
@@ -267,6 +270,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Entrada / Salida', meaning: 'IN ingresa material; OUT lo consume (por OT o ajuste).' },
       { label: 'Descontinuado', meaning: 'Ya no se compra ni se usa, pero conserva historial.' },
       { label: 'Kit', meaning: 'Grupo de repuestos que se descuentan juntos al consumirlo desde una OT.' },
+      { label: 'En camino', meaning: 'Cantidad pedida y aún no recibida. No suma al stock hasta que se recibe la compra.' },
     ],
     tips: [
       'Un repuesto sin proveedor no puede entrar en una compra automática: el sistema lo marca.',
@@ -389,6 +393,8 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Registrar entregas parciales sin duplicar stock.',
       'Crear un borrador de OC desde Stock bajo, agrupado por proveedor.',
       'Imprimir o exportar la OC y consultar su historial.',
+      'Ligar la compra a la orden de trabajo que la espera; al recibirla se avisa a los técnicos de esa orden y queda en su bitácora.',
+      'Filtrar «Atrasadas»: compras aprobadas o enviadas cuya fecha esperada ya pasó. Cada mañana se avisa de las nuevas atrasadas.',
     ],
     fields: [
       { label: 'Borrador', meaning: 'Compra preparada, aún no aprobada.' },
@@ -398,10 +404,13 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       { label: 'Recibida', meaning: 'Material completo recibido e inventariado.' },
       { label: 'Cancelada', meaning: 'Compra anulada; no se espera material.' },
       { label: 'IVA', meaning: 'Impuesto que se suma al subtotal.' },
+      { label: 'Atrasada', meaning: 'Compra aprobada o enviada cuya fecha esperada ya pasó y aún no se recibe completa.' },
+      { label: 'Orden de trabajo', meaning: 'Orden que espera el material; se muestra como chip FOL en la lista.' },
     ],
     tips: [
       'Recibe solo lo que llegó físicamente: lo demás sigue pendiente y se verá en la OC.',
       'Una OC sin proveedor no se puede enviar; corrígelo antes de aprobar.',
+      'Captura siempre la fecha esperada: sin ella la compra nunca se marca como atrasada.',
     ],
     related: ['inventory', 'orders'],
   },

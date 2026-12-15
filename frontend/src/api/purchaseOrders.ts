@@ -76,6 +76,9 @@ export interface PurchaseOrder {
   };
   items: PurchaseOrderItem[];
   documents?: PurchaseOrderDocument[];
+  /** Orden de trabajo que espera esta compra. */
+  work_order_id?: string | null;
+  work_order?: { id: string; folio: number; title: string; status: string } | null;
 }
 
 export type PurchaseOrderListParams = {
@@ -83,6 +86,8 @@ export type PurchaseOrderListParams = {
   limit?: number;
   status?: string;
   q?: string;
+  /** '1' = solo atrasadas. */
+  late?: string;
 };
 
 export type PaginatedPurchaseOrders = {
@@ -116,6 +121,7 @@ export const createPurchaseOrder = async (orderData: {
   vendor_id: string;
   expected_date?: string;
   iva_percent?: number;
+  work_order_id?: string | null;
   items: { item_id: string; quantity: number; unit_cost: number }[];
 }): Promise<PurchaseOrder> => {
   const { data } = await api.post('/purchase-orders', orderData);
@@ -204,6 +210,7 @@ export const updatePurchaseOrder = async (
     sap_oc_folio?: string | null;
     expected_date?: string | null;
     iva_percent?: number;
+    work_order_id?: string | null;
   }
 ): Promise<PurchaseOrder> => {
   const { data } = await api.patch(`/purchase-orders/${id}`, payload);
@@ -226,4 +233,42 @@ export const uploadPurchaseOrderDocument = async (
 
 export const deletePurchaseOrderDocument = async (id: string, docId: string): Promise<void> => {
   await api.delete(`/purchase-orders/${id}/documents/${docId}`);
+};
+
+/** Compra abierta (aprobada o enviada) cuya fecha esperada ya pasó, en día de planta. */
+export const isPurchaseLate = (po: { status: string; expected_date?: string | null }): boolean => {
+  if (!po.expected_date || (po.status !== 'APROBADA' && po.status !== 'ENVIADA')) return false;
+  const day = (value: Date) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+  return day(new Date(po.expected_date)) < day(new Date());
+};
+
+export interface OnOrderEntry {
+  item_id: string;
+  quantity: number;
+  next_expected_date: string | null;
+  late: boolean;
+  orders: Array<{ id: string; folio: number; status: string; expected_date: string | null; pending: number; late: boolean }>;
+}
+
+/** Lo pedido y aún no recibido, por artículo («En camino»). */
+export const getOnOrder = async (): Promise<OnOrderEntry[]> => {
+  const { data } = await api.get('/purchase-orders/on-order');
+  return data;
+};
+
+export interface WorkOrderPurchase {
+  id: string;
+  folio: number;
+  status: PurchaseOrder['status'];
+  expected_date: string | null;
+  received_at: string | null;
+  vendor: { name: string } | null;
+  items: Array<{ quantity: number; received_quantity: number | null; item: { name: string; uom: string | null } }>;
+}
+
+/** Compras ligadas a una orden de trabajo. */
+export const getPurchasesForWorkOrder = async (workOrderId: string): Promise<WorkOrderPurchase[]> => {
+  const { data } = await api.get(`/purchase-orders/for-work-order/${workOrderId}`);
+  return data;
 };

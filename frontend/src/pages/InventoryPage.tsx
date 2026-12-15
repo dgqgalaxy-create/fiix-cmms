@@ -28,6 +28,8 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
+import { getOnOrder, type OnOrderEntry } from '../api/purchaseOrders';
+import { OnOrderBadge } from '../components/inventory/OnOrderBadge';
 import { copyText } from '../utils/copyText';
 import { CopyTextButton } from '../components/common/CopyTextButton';
 
@@ -66,6 +68,7 @@ export const InventoryPage = () => {
   const { hasPermission, canWriteOps } = useAuth();
   const canManage = hasPermission('MANAGE_INVENTORY');
   const canManagePurchases = hasPermission('MANAGE_PURCHASES');
+  const [onOrder, setOnOrder] = useState<Record<string, OnOrderEntry>>({});
   const canUseScanner = hasPermission('USE_QR_SCANNER');
   const canDeleteItems = hasPermission('DELETE_ITEMS');
   const canDeleteMovements = hasPermission('DELETE_INVENTORY_MOVEMENTS');
@@ -213,6 +216,15 @@ export const InventoryPage = () => {
     }
   };
 
+  const fetchOnOrder = async () => {
+    try {
+      const entries = await getOnOrder();
+      setOnOrder(Object.fromEntries(entries.map((entry) => [entry.item_id, entry])));
+    } catch {
+      /* «En camino» es informativo: si falla no bloquea el inventario */
+    }
+  };
+
   const fetchItemsPage = async (backgroundFetch: boolean = false) => {
     itemsAbortRef.current?.abort();
     const ac = new AbortController();
@@ -287,6 +299,7 @@ export const InventoryPage = () => {
   const refreshInventory = (backgroundFetch: boolean = false) => {
     void fetchCatalogs(backgroundFetch);
     void fetchCriticalBadge();
+    void fetchOnOrder();
     setPickerItems([]);
     if (activeTab === 'items') void fetchItemsPage(backgroundFetch);
     if (activeTab === 'transactions') void fetchTransactionsPage(backgroundFetch);
@@ -295,6 +308,7 @@ export const InventoryPage = () => {
   useEffect(() => {
     void fetchCatalogs();
     void fetchCriticalBadge();
+    void fetchOnOrder();
     // Solo al montar: hasPermission del AuthContext no es estable entre renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1090,6 +1104,11 @@ export const InventoryPage = () => {
                         <span className="text-slate-400 font-medium">{item.uom}</span>
                       </div>
                     </div>
+                    {onOrder[item.id] && (
+                      <div className="col-span-2 flex justify-end">
+                        <OnOrderBadge entry={onOrder[item.id]} uom={item.uom} />
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
@@ -1130,6 +1149,7 @@ export const InventoryPage = () => {
               <div className="hidden sm:block">
                 <ItemsTable
                   items={paginatedItems}
+                  onOrder={onOrder}
                   isLoading={itemsLoading}
                   sortBy={sortBy}
                   sortDirection={sortDirection}

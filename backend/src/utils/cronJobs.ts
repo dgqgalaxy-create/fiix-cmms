@@ -12,6 +12,7 @@ import { runNotesReminders } from './notesReminders';
 import { pruneLoginEvents } from './loginEvents';
 import { pruneErrorEvents } from './errorMonitor';
 import { runPlanGeneration } from './pmGenerator';
+import { runLatePurchaseCheck } from './purchaseInsights';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -64,6 +65,17 @@ export const initCronJobs = () => {
       await scheduledRestoreCheck();
     } catch (error) {
       console.error('Error in scheduled restore check:', error);
+    }
+  }, { timezone: CHECKLIST_TZ });
+
+  // Compras atrasadas (8:40): avisa una vez por compra cuando pasa su fecha esperada.
+  cron.schedule('40 8 * * *', async () => {
+    if ((await getSharedMaintenanceState()).active) return;
+    try {
+      const notified = await runLatePurchaseCheck();
+      if (notified) console.log(`Late purchase orders notified: ${notified}`);
+    } catch (error) {
+      console.error('Error in late purchase check:', error);
     }
   }, { timezone: CHECKLIST_TZ });
 

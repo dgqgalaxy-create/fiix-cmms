@@ -33,6 +33,7 @@ import { WorkOrderRelations } from './workorders/WorkOrderRelations';
 import { WorkOrderCostsSection } from './workorders/WorkOrderCostsSection';
 import { WorkOrderCrewSection } from './workorders/WorkOrderCrewSection';
 import { WorkOrderTasksSection } from './workorders/WorkOrderTasksSection';
+import { WorkOrderPurchasesSection } from './workorders/WorkOrderPurchasesSection';
 import { RepeatFailureNotice } from './workorders/RepeatFailureNotice';
 import { WorkOrderContractorSection } from './workorders/WorkOrderContractorSection';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
@@ -892,6 +893,14 @@ export const WorkOrderDetailModal = ({
               workOrderId={workOrder.id}
               isOpen={isOpen}
               canWrite={!isClosed && canWriteOps && hasPermission('EDIT_WORK_ORDERS') && (user?.role !== 'TECNICO' || isAssignedToMe)}
+            />
+          </div>
+
+          <div className="mb-4 empty:hidden">
+            <WorkOrderPurchasesSection
+              workOrderId={workOrder.id}
+              isOpen={isOpen}
+              canRequest={!isClosed && canWriteOps && hasPermission('MANAGE_PURCHASES')}
             />
           </div>
 

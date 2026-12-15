@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.145.0 - 15 de Diciembre, 2026)*
+*(Versión 1.146.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,20 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.146.0 — 15 de diciembre de 2026
+
+### Refacciones: en camino, compras por orden y atrasadas
+
+- **Inventario:** bajo el stock verás **En camino: N** cuando hay material pedido que aún no llega (en rojo si la
+  compra está atrasada). Pasa el cursor para ver las compras y la fecha esperada.
+- **Compras:** al crear una compra (o en su detalle) elige la **Orden de trabajo** que espera el material. Al
+  recibirla, los técnicos de la orden reciben el aviso y queda en la bitácora. Captura siempre la **fecha
+  esperada**: si pasa sin recibirse, la compra se marca **ATRASADA**, aparece en el filtro **ATRASADAS** y se avisa
+  cada mañana.
+- **Órdenes de trabajo:** la sección **Compras de esta orden** muestra lo pedido y lo recibido; con permiso de
+  compras, **Solicitar compra** abre una compra ya ligada a la orden.
+- **Inicio:** chip **Compras atrasadas** para quien gestiona compras.
 
 ## Novedades v1.145.0 — 15 de diciembre de 2026
 

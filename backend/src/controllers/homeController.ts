@@ -21,7 +21,7 @@ export const getHomeOverview = async (req: AuthRequest, res: Response): Promise<
     const features = await getFeatureFlags();
     const enabled = (key: string) => features[key] !== false;
 
-    const [createdToday, closedToday, oldestOpen, pmDue, lowStock, checklist, approvalsPending] = await Promise.all([
+    const [createdToday, closedToday, oldestOpen, pmDue, lowStock, checklist, approvalsPending, latePurchases] = await Promise.all([
       prisma.workOrder.count({ where: { created_at: { gte: dayStart, lt: nextDayStart }, status: { not: 'ANULADO' } } }),
       prisma.workOrder.count({ where: { status: 'FINALIZADO', completed_at: { gte: dayStart, lt: nextDayStart } } }),
       prisma.workOrder.findFirst({
@@ -46,6 +46,10 @@ export const getHomeOverview = async (req: AuthRequest, res: Response): Promise<
           })
         : Promise.resolve(undefined),
       prisma.workOrder.count({ where: { approval_status: 'PENDIENTE', status: { in: [...OPEN_STATUSES] } } }),
+      // Compras atrasadas: aprobadas o enviadas con fecha esperada anterior a hoy.
+      enabled('purchases')
+        ? prisma.purchaseOrder.count({ where: { status: { in: ['APROBADA', 'ENVIADA'] }, expected_date: { not: null, lt: dayStart } } })
+        : Promise.resolve(null),
     ]);
 
     const pmOverdue = pmDue.filter((plan) => plan.next_due_date < dayStart).length;
@@ -71,6 +75,7 @@ export const getHomeOverview = async (req: AuthRequest, res: Response): Promise<
           ? null
           : { exists: Boolean(checklist), status: checklist?.status ?? null, id: checklist?.id ?? null },
       approvals_pending: approvalsPending,
+      late_purchases: latePurchases,
     });
   } catch (error) {
     console.error('Error en el resumen de Inicio:', error);

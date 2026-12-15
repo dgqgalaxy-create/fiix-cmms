@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
-import { ShoppingCart, Plus, Search, Calendar, PackageOpen, ChevronRight, Filter, ExternalLink, ChevronUp, ChevronDown, Eye, CheckCircle2, Ban } from 'lucide-react';
-import { getPurchaseOrdersPage, updatePurchaseOrderStatus, type PurchaseOrder } from '../api/purchaseOrders';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ShoppingCart, Plus, Search, Calendar, PackageOpen, ChevronRight, Filter, ExternalLink, ChevronUp, ChevronDown, Eye, CheckCircle2, Ban, AlarmClock, Wrench } from 'lucide-react';
+import { getPurchaseOrdersPage, updatePurchaseOrderStatus, isPurchaseLate, type PurchaseOrder } from '../api/purchaseOrders';
 import { CreatePOModal } from '../components/CreatePOModal';
 import { PODetailModal } from '../components/PODetailModal';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
-import { formatDate } from '../utils/dateUtils';
+import { formatDate, formatDateOnly } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/currency';
 import { poTaxBreakdown } from '../utils/poTax';
 import { useAuth } from '../context/AuthContext';
@@ -13,17 +14,100 @@ import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
 
 const ORDERS_PER_PAGE = 20;
+const LATE_FILTER = 'ATRASADAS';
+
+const woFolio = (folio: number) => `FOL-${folio.toString().padStart(4, '0')}`;
+
+/** Chip «Atrasada»: compra aprobada/enviada cuya fecha esperada ya pasó. */
+const LateBadge = ({ order, compact = false }: { order: PurchaseOrder; compact?: boolean }) => {
+  if (!isPurchaseLate(order) || !order.expected_date) return null;
+  const pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]';
+  return (
+    <span
+      title={`Debió llegar el ${formatDateOnly(order.expected_date)}`}
+      className={`${pad} inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300`}
+    >
+      <AlarmClock size={compact ? 11 : 12} />
+      ATRASADA
+    </span>
+  );
+};
+
+/** Chip con la orden de trabajo que espera la compra. */
+const WorkOrderChip = ({ order }: { order: PurchaseOrder }) => {
+  if (!order.work_order) return null;
+  return (
+    <Link
+      to={`/dashboard?wo=${order.work_order.id}`}
+      onClick={(e) => e.stopPropagation()}
+      title={`Orden de trabajo que espera esta compra: ${order.work_order.title}`}
+      className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 hover:bg-teal-100 dark:border-teal-900 dark:bg-teal-950/40 dark:text-teal-300"
+    >
+      <Wrench size={11} />
+      {woFolio(order.work_order.folio)}
+    </Link>
+  );
+};
 
 export const PurchaseOrdersPage = () => {
   const { hasPermission } = useAuth();
   const canManagePurchases = hasPermission('MANAGE_PURCHASES');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlLate = searchParams.get('late') === '1';
+  const urlNewForWo = searchParams.get('new') === '1' ? searchParams.get('wo') || '' : null;
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedQ, setDebouncedQ] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('TODOS');
+  const urlQ = searchParams.get('q') || '';
+  const [searchTerm, setSearchTerm] = useState(urlQ);
+  const [debouncedQ, setDebouncedQ] = useState(urlQ);
+  const [seenUrlQ, setSeenUrlQ] = useState(urlQ);
+  if (urlQ !== seenUrlQ) {
+    // Abrir desde la orden de trabajo (?q=PO-0001) con la página ya abierta.
+    setSeenUrlQ(urlQ);
+    if (urlQ) {
+      setSearchTerm(urlQ);
+      setDebouncedQ(urlQ);
+    }
+  }
+  const [filterStatus, setFilterStatus] = useState<string>(() => (urlLate ? LATE_FILTER : 'TODOS'));
+  const [seenUrlLate, setSeenUrlLate] = useState(urlLate);
+  if (urlLate !== seenUrlLate) {
+    // Llegar desde el aviso o el chip de Inicio (?late=1) con la página ya abierta.
+    setSeenUrlLate(urlLate);
+    if (urlLate) setFilterStatus(LATE_FILTER);
+  }
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(() => urlNewForWo !== null && canManagePurchases);
+  const [createForWo, setCreateForWo] = useState<string | null>(urlNewForWo);
+  const [seenUrlNew, setSeenUrlNew] = useState(urlNewForWo);
+  if (urlNewForWo !== seenUrlNew) {
+    // «Solicitar compra» desde una orden de trabajo (?new=1&wo=…).
+    setSeenUrlNew(urlNewForWo);
+    if (urlNewForWo !== null && canManagePurchases) {
+      setCreateForWo(urlNewForWo);
+      setIsCreateModalOpen(true);
+    }
+  }
+
+  const closeCreateModal = () => {
+    setIsCreateModalOpen(false);
+    setCreateForWo(null);
+    if (searchParams.has('new') || searchParams.has('wo')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('new');
+      next.delete('wo');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const changeFilter = (status: string) => {
+    setFilterStatus(status);
+    if (status !== LATE_FILTER && searchParams.has('late')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('late');
+      setSearchParams(next, { replace: true });
+    }
+  };
   const [selectedOrder, setSelectedOrder] = useState<PurchaseOrder | null>(null);
   const [sortField, setSortField] = useState<'folio' | 'vendor' | 'status' | 'total' | 'date'>('folio');
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc');
@@ -47,7 +131,8 @@ export const PurchaseOrdersPage = () => {
       const res = await getPurchaseOrdersPage({
         page: currentPage,
         limit: ORDERS_PER_PAGE,
-        status: filterStatus === 'TODOS' ? undefined : filterStatus,
+        status: filterStatus === 'TODOS' || filterStatus === LATE_FILTER ? undefined : filterStatus,
+        late: filterStatus === LATE_FILTER ? '1' : undefined,
         q: debouncedQ || undefined,
       });
       setOrders(res.data);
@@ -192,16 +277,17 @@ export const PurchaseOrdersPage = () => {
             >
               <Filter size={16} />
               <span className="hidden sm:inline">Filtros</span>
-              {filterStatus !== 'TODOS' && <span className="w-2 h-2 rounded-full bg-emerald-600"></span>}
+              {filterStatus !== 'TODOS' && <span className={`w-2 h-2 rounded-full ${filterStatus === LATE_FILTER ? 'bg-rose-600' : 'bg-emerald-600'}`}></span>}
             </button>
             {isFilterOpen && (
               <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 z-50 overflow-hidden">
                 <div className="p-2">
                   <div className="text-xs font-bold text-slate-400 uppercase px-3 py-2">Estado de Orden</div>
-                  {['TODOS', 'BORRADOR', 'APROBADA', 'ENVIADA', 'RECIBIDA', 'CANCELADA'].map(status => (
+                  {['TODOS', 'BORRADOR', 'APROBADA', 'ENVIADA', 'RECIBIDA', 'CANCELADA', LATE_FILTER].map(status => (
                     <button
                       key={status}
-                      onClick={() => { setFilterStatus(status); setIsFilterOpen(false); }}
+                      title={status === LATE_FILTER ? 'Aprobadas o enviadas cuya fecha esperada ya pasó.' : undefined}
+                      onClick={() => { changeFilter(status); setIsFilterOpen(false); }}
                       className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${filterStatus === status ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
                     >
                       {status}
@@ -235,6 +321,8 @@ export const PurchaseOrdersPage = () => {
                         PO-{order.folio.toString().padStart(4, '0')}
                       </span>
                       {getStatusBadge(order.status, true)}
+                      <LateBadge order={order} compact />
+                      <WorkOrderChip order={order} />
                       {order.sap_sp_folio && (
                         <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900">
                           SP (SAP): {order.sap_sp_folio}
@@ -314,6 +402,7 @@ export const PurchaseOrdersPage = () => {
                               OC (SAP): {order.sap_oc_folio}
                             </span>
                           )}
+                          <WorkOrderChip order={order} />
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -321,7 +410,10 @@ export const PurchaseOrdersPage = () => {
                         <div className="text-xs text-slate-500 dark:text-slate-400">{order.items.length} ítem(s)</div>
                       </td>
                       <td className="px-6 py-4">
-                        {getStatusBadge(order.status)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {getStatusBadge(order.status)}
+                          <LateBadge order={order} />
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="font-medium text-slate-700 dark:text-slate-300">{formatCurrency(calculateTotal(order))}</div>
@@ -402,7 +494,9 @@ export const PurchaseOrdersPage = () => {
             <PackageOpen className="mx-auto text-slate-300 mb-3 sm:mb-4" size={40} />
             <h3 className="text-base sm:text-lg font-bold text-slate-700 dark:text-slate-200 mb-1">No hay órdenes de compra</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {debouncedQ || filterStatus !== 'TODOS'
+              {filterStatus === LATE_FILTER && !debouncedQ
+                ? 'No hay compras atrasadas.'
+                : debouncedQ || filterStatus !== 'TODOS'
                 ? 'Ninguna orden coincide con el filtro.'
                 : 'Crea una nueva orden para reabastecer tu inventario.'}
             </p>
@@ -413,9 +507,10 @@ export const PurchaseOrdersPage = () => {
       {isCreateModalOpen && (
         <CreatePOModal
           isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
+          initialWorkOrderId={createForWo || undefined}
+          onClose={closeCreateModal}
           onSuccess={() => {
-            setIsCreateModalOpen(false);
+            closeCreateModal();
             void fetchOrders();
           }}
         />

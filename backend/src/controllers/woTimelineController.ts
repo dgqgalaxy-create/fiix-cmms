@@ -105,11 +105,16 @@ export const getWorkOrderTimeline = async (req: Request, res: Response): Promise
 
     for (const audit of audits) {
       const isStatus = /STATUS/i.test(audit.action);
+      const isPurchase = audit.action === 'WO_PURCHASE_LINKED' || audit.action === 'WO_PURCHASE_RECEIVED';
       events.push({
         id: `audit-${audit.id}`,
         at: audit.created_at.toISOString(),
-        kind: isStatus ? 'status' : 'update',
-        title: isStatus ? 'Cambio de estado' : 'Actualización de la orden',
+        kind: isPurchase ? 'part' : isStatus ? 'status' : 'update',
+        title: audit.action === 'WO_PURCHASE_LINKED'
+          ? 'Compra ligada'
+          : audit.action === 'WO_PURCHASE_RECEIVED'
+            ? 'Llegó la compra'
+            : isStatus ? 'Cambio de estado' : 'Actualización de la orden',
         detail: audit.summary,
         actor: audit.user_name ?? null,
       });

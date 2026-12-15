@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.145.0, 15 de diciembre de 2026: Fallas: crear orden desde una falla del checklist, aviso de falla repetida y causa/solución sugeridas; corrige el formulario de plan preventivo. [Alcance y despliegue](releases/v1.145.0.md). **Canal estable.**
+v1.146.0, 15 de diciembre de 2026: Refacciones: en camino en Inventario, compras ligadas a la orden de trabajo y compras atrasadas [Alcance y despliegue](releases/v1.146.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

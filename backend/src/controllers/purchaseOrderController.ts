@@ -9,6 +9,41 @@ import { emitRefresh } from '../utils/socket';
 import { writeAuditLog } from '../utils/auditLog';
 import { parseDateInput } from '../utils/parseDateInput';
 import { buildLowStockDraftPlan } from '../utils/lowStockDraftPlan';
+import { isUuid } from '../middlewares/uuidParams';
+import {
+  OPEN_PURCHASE_STATUSES,
+  getOnOrderByItem,
+  notifyPurchaseReceivedForWorkOrder,
+  plantTodayStart,
+} from '../utils/purchaseInsights';
+
+/**
+ * Valida la orden de trabajo a ligar con la compra. `undefined` = no se envió;
+ * `null` = quitar la liga. Lanza 400 si no existe o está anulada.
+ */
+async function resolveWorkOrderLink(raw: unknown): Promise<{ id: string; folio: number } | null | undefined> {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  if (!isUuid(raw)) throw Object.assign(new Error('Orden de trabajo inválida'), { status: 400 });
+  const wo = await prisma.workOrder.findUnique({ where: { id: String(raw) }, select: { id: true, folio: true, status: true } });
+  if (!wo) throw Object.assign(new Error('La orden de trabajo no existe'), { status: 400 });
+  if (wo.status === 'ANULADO') throw Object.assign(new Error('No se puede ligar una compra a una orden anulada'), { status: 400 });
+  return { id: wo.id, folio: wo.folio };
+}
+
+/** Anota en la bitácora de la orden que se le ligó una compra. */
+async function logWorkOrderLink(workOrderId: string, poFolio: number, actor: { id?: string; name?: string | null }) {
+  await prisma.auditLog.create({
+    data: {
+      user_id: actor.id ?? null,
+      user_name: actor.name ?? null,
+      action: 'WO_PURCHASE_LINKED',
+      entity: 'work_order',
+      entity_id: workOrderId,
+      summary: `Compra PO-${poFolio} ligada a la orden`,
+    },
+  });
+}
 
 const poDetailInclude = {
   vendor: true,
@@ -24,21 +59,31 @@ const poDetailInclude = {
     orderBy: { created_at: 'desc' as const },
     include: { uploaded_by: { select: { id: true, name: true } } },
   },
+  work_order: { select: { id: true, folio: true, title: true, status: true } },
 };
 
 export const getPurchaseOrders = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { page, limit, status, q } = req.query;
+    const { page, limit, status, q, late, work_order_id } = req.query;
     const and: Record<string, unknown>[] = [];
 
     if (status && status !== 'TODOS') and.push({ status: String(status) });
+    // Atrasadas: abiertas con fecha esperada anterior a hoy (día de planta).
+    if (late === '1') {
+      and.push({ status: { in: [...OPEN_PURCHASE_STATUSES] } });
+      and.push({ expected_date: { not: null, lt: plantTodayStart() } });
+    }
+    if (isUuid(work_order_id)) and.push({ work_order_id: String(work_order_id) });
     if (q) {
       const term = String(q).trim();
       if (term) {
-        const folioNum = Number(term.replace(/^po-?/i, ''));
+        const woMatch = /^(?:fol|wo)-?(\d+)$/i.exec(term);
+        const folioNum = woMatch ? NaN : Number(term.replace(/^po-?/i, ''));
         and.push({
           OR: [
             ...(Number.isFinite(folioNum) && folioNum > 0 ? [{ folio: folioNum }] : []),
+            // «FOL-0055»: compras ligadas a esa orden de trabajo.
+            ...(woMatch ? [{ work_order: { folio: Number(woMatch[1]) } }] : []),
             { vendor: { name: { contains: term, mode: 'insensitive' } } },
             { sap_sp_folio: { contains: term, mode: 'insensitive' } },
             { sap_oc_folio: { contains: term, mode: 'insensitive' } },
@@ -104,6 +149,13 @@ export const createPurchaseOrder = async (req: AuthRequest, res: Response): Prom
     const { vendor_id, expected_date, items, iva_percent } = req.body;
     const user_id = req.user?.userId;
     const isAdmin = req.user?.role === 'ADMINISTRADOR';
+    let workOrderLink: { id: string; folio: number } | null | undefined;
+    try {
+      workOrderLink = await resolveWorkOrderLink(req.body.work_order_id);
+    } catch (linkError: any) {
+      res.status(400).json({ error: linkError.message });
+      return;
+    }
 
     if (!user_id || !vendor_id || !items || !Array.isArray(items) || items.length === 0) {
       res.status(400).json({ error: 'Faltan datos obligatorios (proveedor e ítems)' });
@@ -177,6 +229,7 @@ export const createPurchaseOrder = async (req: AuthRequest, res: Response): Prom
           status: isAdmin ? 'APROBADA' : 'BORRADOR',
           expected_date: expected_date ? parseDateInput(expected_date) : null,
           iva_percent: ivaPercent,
+          work_order_id: workOrderLink?.id ?? null,
           items: {
             create: lineData.map(({ item_id, quantity, unit_cost }) => ({
               item_id,
@@ -189,6 +242,11 @@ export const createPurchaseOrder = async (req: AuthRequest, res: Response): Prom
       });
     });
 
+    if (workOrderLink) {
+      const actor = await prisma.user.findUnique({ where: { id: user_id }, select: { name: true } });
+      await logWorkOrderLink(workOrderLink.id, order.folio, { id: user_id, name: actor?.name });
+      emitRefresh('refresh_work_orders');
+    }
     emitRefresh('refresh_purchase_orders');
     emitRefresh('refresh_inventory');
     res.status(201).json(order);
@@ -203,6 +261,13 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
   try {
     const id = req.params.id as string;
     const { sap_sp_folio, sap_oc_folio, expected_date, iva_percent } = req.body ?? {};
+    let workOrderLink: { id: string; folio: number } | null | undefined;
+    try {
+      workOrderLink = await resolveWorkOrderLink(req.body?.work_order_id);
+    } catch (linkError: any) {
+      res.status(400).json({ error: linkError.message });
+      return;
+    }
 
     const existing = await prisma.purchaseOrder.findUnique({ where: { id } });
     if (!existing) {
@@ -215,7 +280,9 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
       sap_oc_folio?: string | null;
       expected_date?: Date | null;
       iva_percent?: number;
+      work_order_id?: string | null;
     } = {};
+    if (workOrderLink !== undefined) data.work_order_id = workOrderLink?.id ?? null;
 
     if (sap_sp_folio !== undefined) {
       const v = sap_sp_folio == null ? '' : String(sap_sp_folio).trim();
@@ -242,7 +309,7 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
     }
 
     if (Object.keys(data).length === 0) {
-      res.status(400).json({ error: 'Indica sap_sp_folio, sap_oc_folio, expected_date o iva_percent' });
+      res.status(400).json({ error: 'Indica sap_sp_folio, sap_oc_folio, expected_date, iva_percent o work_order_id' });
       return;
     }
 
@@ -252,6 +319,11 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
       include: poDetailInclude,
     });
 
+    if (workOrderLink && workOrderLink.id !== existing.work_order_id) {
+      const actor = req.user?.userId ? await prisma.user.findUnique({ where: { id: req.user.userId }, select: { name: true } }) : null;
+      await logWorkOrderLink(workOrderLink.id, existing.folio, { id: req.user?.userId, name: actor?.name });
+    }
+    if (workOrderLink !== undefined) emitRefresh('refresh_work_orders');
     emitRefresh('refresh_purchase_orders');
     res.json(updated);
   } catch (error) {
@@ -591,7 +663,11 @@ export const updatePurchaseOrderStatus = async (req: AuthRequest, res: Response)
         res.status(400).json({ error: 'Identificador de recepción inválido' }); return;
       }
       const requestId = `${id}:${key || randomUUID()}`;
+      // Lo recibido en esta entrega (para avisar a la orden de trabajo ligada).
+      let receivedLines: Array<{ name: string; amount: number; uom: string | null }> = [];
+      let receivedComplete = false;
       const updated = await prisma.$transaction(async tx => {
+        receivedLines = [];
         await tx.$queryRaw`SELECT id FROM "PurchaseOrder" WHERE id = ${id}::uuid FOR UPDATE`;
         const current = await tx.purchaseOrder.findUnique({ where: { id }, include: { items: { include: { item: true } } } });
         if (!current) throw Object.assign(new Error('Orden no encontrada'), { code: 'NOT_FOUND' });
@@ -630,6 +706,7 @@ export const updatePurchaseOrderStatus = async (req: AuthRequest, res: Response)
           if (total < line.quantity - 1e-9) complete = false;
           if (!amount) continue;
           any = true; quantities[line.id] = amount;
+          receivedLines.push({ name: line.item.name, amount, uom: line.item.uom ?? null });
           await tx.purchaseOrderItem.update({ where: { id: line.id }, data: { received_quantity: total } });
           await tx.item.update({ where: { id: line.item_id }, data: { stock: { increment: amount }, purchase_cost: line.unit_cost } });
           await tx.inventoryTransaction.create({ data: {
@@ -638,6 +715,7 @@ export const updatePurchaseOrderStatus = async (req: AuthRequest, res: Response)
           } });
         }
         if (!any) throw Object.assign(new Error('Indica al menos una cantidad a recibir'), { status: 400 });
+        receivedComplete = complete;
         await tx.purchaseReceipt.create({ data: { request_id: requestId, purchase_order_id: id, user_id, quantities } });
         const result = await tx.purchaseOrder.update({ where: { id }, data: {
           status: complete ? 'RECIBIDA' : 'ENVIADA', received_at: complete ? new Date() : null,
@@ -650,6 +728,15 @@ export const updatePurchaseOrderStatus = async (req: AuthRequest, res: Response)
         return result;
       }, { maxWait: 10000, timeout: 30000 });
       emitRefresh('refresh_purchase_orders'); emitRefresh('refresh_inventory');
+      if (receivedLines.length > 0) {
+        try {
+          const actor = await prisma.user.findUnique({ where: { id: user_id }, select: { name: true } });
+          await notifyPurchaseReceivedForWorkOrder(id, receivedComplete, receivedLines, { id: user_id, name: actor?.name });
+          emitRefresh('refresh_work_orders');
+        } catch (noticeError) {
+          console.error('Aviso de compra recibida para la orden:', noticeError);
+        }
+      }
       res.json(updated); return;
     }
 
@@ -737,5 +824,39 @@ export const updatePurchaseOrderStatus = async (req: AuthRequest, res: Response)
     }
     console.error('Error updating purchase order status:', error);
     res.status(500).json({ error: 'Error al actualizar el estado de la orden' });
+  }
+};
+
+/** GET /api/purchase-orders/on-order — lo pedido y aún no recibido, por artículo («En camino»). */
+export const getOnOrder = async (_req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    res.json(await getOnOrderByItem());
+  } catch (error) {
+    console.error('Error fetching on-order quantities:', error);
+    res.status(500).json({ error: 'No se pudo calcular lo que viene en camino' });
+  }
+};
+
+/** GET /api/purchase-orders/for-work-order/:id — compras ligadas a una orden de trabajo. */
+export const getPurchaseOrdersForWorkOrder = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    const orders = await prisma.purchaseOrder.findMany({
+      where: { work_order_id: id },
+      orderBy: { created_at: 'desc' },
+      select: {
+        id: true,
+        folio: true,
+        status: true,
+        expected_date: true,
+        received_at: true,
+        vendor: { select: { name: true } },
+        items: { select: { quantity: true, received_quantity: true, item: { select: { name: true, uom: true } } } },
+      },
+    });
+    res.json(orders);
+  } catch (error) {
+    console.error('Error fetching work order purchases:', error);
+    res.status(500).json({ error: 'No se pudieron cargar las compras de la orden' });
   }
 };

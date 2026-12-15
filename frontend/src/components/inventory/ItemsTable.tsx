@@ -3,6 +3,8 @@ import {
   ChevronUp, ChevronDown, MoreVertical, EyeOff, Columns3, GripVertical, ArrowRightLeft, QrCode, Edit2, Package, MapPin,
 } from 'lucide-react';
 import type { Item } from '../../api/inventory';
+import type { OnOrderEntry } from '../../api/purchaseOrders';
+import { OnOrderBadge } from './OnOrderBadge';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { CopyTextButton } from '../common/CopyTextButton';
 
@@ -61,6 +63,8 @@ interface Props {
   onToggleSelect: (id: string) => void;
   canManage: boolean;
   emptyMessage?: string;
+  /** «En camino» por artículo (compras aprobadas/enviadas sin recibir). */
+  onOrder?: Record<string, OnOrderEntry>;
 }
 
 export const ItemsTable = ({
@@ -79,6 +83,7 @@ export const ItemsTable = ({
   onToggleSelect,
   canManage,
   emptyMessage = 'No se encontraron repuestos.',
+  onOrder,
 }: Props) => {
   const saved = useMemo(() => loadSaved(), []);
   const [widths, setWidths] = useState<Record<ColumnKey, number>>(() => {
@@ -367,6 +372,11 @@ export const ItemsTable = ({
                           </span>
                           <span className="text-xs font-medium text-slate-400">{item.uom}</span>
                         </div>
+                        {onOrder?.[item.id] && (
+                          <div className="mt-0.5">
+                            <OnOrderBadge entry={onOrder[item.id]} compact />
+                          </div>
+                        )}
                       </td>
                     );
                   }
