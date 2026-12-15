@@ -32,6 +32,7 @@ import { ConsumeKitModal } from './workorders/ConsumeKitModal';
 import { WorkOrderRelations } from './workorders/WorkOrderRelations';
 import { WorkOrderCostsSection } from './workorders/WorkOrderCostsSection';
 import { WorkOrderCrewSection } from './workorders/WorkOrderCrewSection';
+import { WorkOrderTasksSection } from './workorders/WorkOrderTasksSection';
 import { WorkOrderContractorSection } from './workorders/WorkOrderContractorSection';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { WorkOrderApprovalSection } from './workorders/WorkOrderApprovalSection';
@@ -868,6 +869,14 @@ export const WorkOrderDetailModal = ({
                </div>
             </div>
           )}
+
+          <div className="mb-4">
+            <WorkOrderTasksSection
+              workOrderId={workOrder.id}
+              isOpen={isOpen}
+              canWrite={!isClosed && canWriteOps && hasPermission('EDIT_WORK_ORDERS') && (user?.role !== 'TECNICO' || isAssignedToMe)}
+            />
+          </div>
 
           <form id="update-wo-form" onSubmit={handleSubmit} className="space-y-4">
             <div className="border-t border-slate-100 dark:border-slate-800 pt-4">

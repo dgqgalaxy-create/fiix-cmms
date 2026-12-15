@@ -5,6 +5,8 @@ import {
   updateMaintenancePlan, 
   deleteMaintenancePlan,
   updateMaintenancePlanEstimate,
+  generatePlanNow,
+  getPlanHistory,
 } from '../controllers/maintenanceController';
 import { authenticate, requirePermission } from '../middlewares/authMiddleware';
 import { guardUuidParams } from '../middlewares/uuidParams';
@@ -19,6 +21,8 @@ router.get('/plans', getMaintenancePlans);
 router.post('/plans', requirePermission('MANAGE_MAINTENANCE_PLANS'), createMaintenancePlan);
 router.patch('/plans/:id', requirePermission('MANAGE_MAINTENANCE_PLANS'), updateMaintenancePlan);
 router.patch('/plans/:id/estimate', requirePermission('MANAGE_MAINTENANCE_PLANS'), updateMaintenancePlanEstimate);
+router.get('/plans/:id/history', getPlanHistory);
+router.post('/plans/:id/generate', requirePermission('MANAGE_MAINTENANCE_PLANS'), generatePlanNow);
 router.delete('/plans/:id', requirePermission('MANAGE_MAINTENANCE_PLANS'), deleteMaintenancePlan);
 
 export default router;

@@ -8,6 +8,7 @@ import { getZones, type Zone } from '../../api/zones';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
+import { PlanResponsibleAndTasks } from './PlanResponsibleAndTasks';
 
 interface Props {
   isOpen: boolean;
@@ -27,7 +28,10 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
     frequency_value: 1,
     days_in_advance: 3,
     is_active: true,
-    required_items: []
+    required_items: [],
+    tasks: [],
+    assigned_user_ids: [],
+    crew_id: null,
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,7 +50,10 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
       setFormData({
         ...plan,
         // Clone items so we can edit
-        required_items: plan.required_items ? [...plan.required_items] : []
+        required_items: plan.required_items ? [...plan.required_items] : [],
+        tasks: plan.tasks ? [...plan.tasks] : [],
+        assigned_user_ids: plan.assigned_user_ids ? [...plan.assigned_user_ids] : [],
+        crew_id: plan.crew_id ?? null,
       });
       setZoneId((plan as any).asset?.zone_id || '');
     } else {
@@ -58,7 +65,10 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
         frequency_value: 1,
         days_in_advance: 3,
         is_active: true,
-        required_items: []
+        required_items: [],
+        tasks: [],
+        assigned_user_ids: [],
+        crew_id: null,
       });
       setZoneId('');
     }
@@ -79,10 +89,26 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
     setError(null);
 
     try {
+      // Solo los campos editables (sin datos de solo lectura como historial o responsables con nombre).
+      const payload: Partial<MaintenancePlan> = {
+        title: formData.title,
+        description: formData.description,
+        asset_id: formData.asset_id,
+        frequency_type: formData.frequency_type,
+        frequency_value: formData.frequency_value,
+        days_in_advance: formData.days_in_advance,
+        is_active: formData.is_active,
+        estimated_hours: formData.estimated_hours,
+        required_items: formData.required_items,
+        tasks: (formData.tasks ?? []).map((task) => task.trim()).filter(Boolean),
+        assigned_user_ids: formData.assigned_user_ids ?? [],
+        crew_id: formData.crew_id ?? null,
+        ...(formData.next_due_date && (!plan || formData.next_due_date !== plan.next_due_date) ? { next_due_date: formData.next_due_date } : {}),
+      };
       if (plan) {
-        await updateMaintenancePlan(plan.id, formData);
+        await updateMaintenancePlan(plan.id, payload);
       } else {
-        await createMaintenancePlan(formData);
+        await createMaintenancePlan(payload);
       }
       onSaved();
       onClose();
@@ -151,7 +177,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-2xl my-8">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-3xl my-8">
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50 sticky top-0 z-10 rounded-t-2xl">
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
             {plan ? 'Editar Plan Preventivo' : 'Nuevo Plan Preventivo'}
@@ -429,6 +455,13 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
               </div>
             </div>
           </div>
+
+          <PlanResponsibleAndTasks
+            assignedUserIds={formData.assigned_user_ids ?? []}
+            crewId={formData.crew_id ?? null}
+            tasks={formData.tasks ?? []}
+            onChange={(next) => setFormData((current) => ({ ...current, ...next }))}
+          />
 
           <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-between gap-3">
             <div>

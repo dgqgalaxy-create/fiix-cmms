@@ -39,6 +39,10 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: los planes preventivos tienen responsables (técnicos y/o cuadrilla): cada orden generada les queda asignada y les llega el aviso.",
+    "Nuevo: pasos del preventivo. El plan lleva su lista de pasos; en la orden el técnico marca cada uno Hecho o N/A y no se puede finalizar con pasos pendientes.",
+    "Nuevo: botón «Generar ahora» e «Historial» por plan, con cumplimiento a tiempo; arriba de Planes ves Cumplimiento, Planes vencidos y Sin responsable.",
+    "Corrección: las órdenes de los planes salen con fecha programada, fecha límite y zona; Pausar / Reactivar un plan ya funciona y el cambio de equipo al editarlo se guarda.",
     "Nuevo: Inicio rediseñado. Arriba, «Requiere atención ahora» reúne solo lo pendiente (SLA, urgentes, sin asignar, preventivos vencidos, checklist de hoy, repuestos bajo mínimo y órdenes esperando aprobación) con un clic a donde se resuelve.",
     "Nuevo: fila «Hoy» en Inicio con creadas, cerradas, en proceso y la orden abierta más antigua; el resumen por periodo es más compacto y se puede plegar.",
     "Mejora: en Inicio, Turno actual muestra encabezados completos y «N en riesgo / N vencidas»; los técnicos ven «Mis órdenes abiertas» en Mi día.",

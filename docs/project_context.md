@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.143.0, 15 de diciembre de 2026: Inicio rediseñado: franja «Requiere atención ahora», fila «Hoy», resumen por periodo plegable y «Mis órdenes abiertas» para técnicos. [Alcance y despliegue](releases/v1.143.0.md). **Canal estable.**
+v1.144.0, 15 de diciembre de 2026: Preventivos: órdenes con fecha y zona, responsables por plan, pasos que se marcan en la orden y bloquean el cierre, «Generar ahora» e historial con cumplimiento. [Alcance y despliegue](releases/v1.144.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

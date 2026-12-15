@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.144.0 (15 de diciembre de 2026) — Estable
+
+- **Preventivos:** las órdenes de los planes salen con fecha programada, fecha límite y zona; responsables (técnicos y/o cuadrilla) asignados con aviso; **pasos del preventivo** que se marcan en la orden y bloquean el cierre si faltan; botón **Generar ahora**; **Historial** por plan con **cumplimiento** a tiempo.
+- Corrección: Pausar / Reactivar un plan ya no da error y el cambio de equipo al editar se guarda.
+
+[Detalle de la versión](releases/v1.144.0.md).
+
 ### Novedades en v1.143.0 (15 de diciembre de 2026) — Estable
 
 - **Inicio rediseñado:** franja **Requiere atención ahora** arriba (SLA, urgentes, sin asignar, preventivos vencidos, checklist de hoy, repuestos bajo mínimo, esperando aprobación), fila **Hoy**, Turno actual con encabezados claros, resumen por periodo compacto y plegable, y **Mis órdenes abiertas** para técnicos.

@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
-import { CalendarClock, Plus, Search, CheckCircle2, Clock, ChevronUp, ChevronDown, ChevronRight, Pencil, Pause, Play, Trash2 } from 'lucide-react';
+import { CalendarClock, Plus, Search, CheckCircle2, Clock, ChevronUp, ChevronDown, ChevronRight, Pencil, Pause, Play, Trash2, History, Zap, Users, ListChecks } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import type { MaintenancePlan } from '../api/maintenance';
-import { getMaintenancePlans, updateMaintenancePlan, deleteMaintenancePlan } from '../api/maintenance';
+import { getMaintenancePlans, updateMaintenancePlan, deleteMaintenancePlan, generatePlanNow } from '../api/maintenance';
+import { PlanHistoryModal } from '../components/maintenance/PlanHistoryModal';
+import { formatWorkOrderFolio } from '../utils/folio';
 import type { Asset } from '../api/assets';
 import { getAssets } from '../api/assets';
 import type { Item } from '../api/inventory';
@@ -15,7 +18,25 @@ import { PlanLaborBadge } from '../components/maintenance/PlanLaborBadge';
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
 
+/** «Cada 2 semanas», «Cada mes»… */
+function frequencyLabel(plan: MaintenancePlan): string {
+  const n = plan.frequency_value;
+  const unit: Record<MaintenancePlan['frequency_type'], [string, string]> = {
+    DIAS: ['día', 'días'],
+    SEMANAS: ['semana', 'semanas'],
+    MESES: ['mes', 'meses'],
+    ANUAL: ['año', 'años'],
+  };
+  const [one, many] = unit[plan.frequency_type] ?? [plan.frequency_type, plan.frequency_type];
+  return n === 1 ? `Cada ${one}` : `Cada ${n} ${many}`;
+}
+
+/** Día civil (YYYY-MM-DD) en hora de planta, para comparar fechas sin la hora. */
+const plantDay = (value: string | number | Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+
 export const MaintenancePlansPage = () => {
+  const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const canManagePlans = hasPermission('MANAGE_MAINTENANCE_PLANS');
   const [plans, setPlans] = useState<MaintenancePlan[]>([]);
@@ -30,6 +51,9 @@ export const MaintenancePlansPage = () => {
   const [sortField, setSortField] = useState<'title' | 'frequency' | 'next_due' | 'status'>('title');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number; plan: MaintenancePlan } | null>(null);
+  const [historyPlan, setHistoryPlan] = useState<MaintenancePlan | null>(null);
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const today = plantDay(now);
 
   const loadData = async () => {
     try {
@@ -86,6 +110,82 @@ export const MaintenancePlansPage = () => {
       notify(error.response?.data?.error || 'No se pudo eliminar el plan.');
     }
   };
+
+  /** Crea ya la OT del plan; si tiene una abierta, pide confirmar antes de generar otra. */
+  const handleGenerateNow = async (plan: MaintenancePlan) => {
+    if (generatingId) return;
+    const ok = await confirmAction(`¿Generar ahora la orden del plan «${plan.title}»? La próxima fecha del plan avanzará una frecuencia.`);
+    if (!ok) return;
+    setGeneratingId(plan.id);
+    try {
+      let result;
+      try {
+        result = await generatePlanNow(plan.id);
+      } catch (caught) {
+        const error = asApiError(caught);
+        const open = (error.response?.data as { open_order?: { folio: number } } | undefined)?.open_order;
+        if (error.response?.status !== 409 || !open) throw caught;
+        const again = await confirmAction(`El plan ya tiene la orden ${formatWorkOrderFolio(open.folio)} abierta. ¿Generar otra de todos modos?`);
+        if (!again) return;
+        result = await generatePlanNow(plan.id, true);
+      }
+      notify(`Orden ${formatWorkOrderFolio(result.folio)} generada. Próxima fecha del plan: ${formatDate(result.next_due_date)}.`);
+      await loadData();
+    } catch (caught) {
+      const error = asApiError(caught);
+      notify(error.response?.data?.error || 'No se pudo generar la orden del plan.');
+    } finally {
+      setGeneratingId(null);
+    }
+  };
+
+  const activePlans = plans.filter((plan) => plan.is_active);
+  const overduePlans = activePlans.filter((plan) => plantDay(plan.next_due_date) < today).length;
+  const withoutOwner = activePlans.filter((plan) => !(plan.assigned_user_ids?.length) && !plan.crew_id).length;
+  const totals = plans.reduce((acc, plan) => ({ onTime: acc.onTime + (plan.compliance?.on_time ?? 0), late: acc.late + (plan.compliance?.late ?? 0) }), { onTime: 0, late: 0 });
+  const globalPct = totals.onTime + totals.late ? Math.round((totals.onTime / (totals.onTime + totals.late)) * 100) : null;
+
+  const ownerText = (plan: MaintenancePlan) => {
+    const names = (plan.assignees ?? []).map((user) => user.name.split(' ')[0]);
+    if (plan.crew?.name) names.push(plan.crew.name);
+    return names.join(', ');
+  };
+
+  const complianceBadge = (plan: MaintenancePlan) => {
+    const pct = plan.compliance?.pct;
+    if (pct === null || pct === undefined) return <span className="text-xs text-slate-400">—</span>;
+    const tone = pct >= 90 ? 'bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/50' : pct >= 70 ? 'bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/50' : 'bg-rose-50 text-rose-700 border-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/50';
+    const measured = (plan.compliance?.on_time ?? 0) + (plan.compliance?.late ?? 0);
+    return (
+      <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-bold ${tone}`} title={`${plan.compliance?.on_time ?? 0} a tiempo de ${measured} cerradas con fecha límite`}>
+        {`${pct}%`}
+      </span>
+    );
+  };
+
+  const dueCell = (plan: MaintenancePlan, compact = false) => {
+    const day = plantDay(plan.next_due_date);
+    const overdue = plan.is_active && day < today;
+    const soon = !overdue && new Date(plan.next_due_date).getTime() <= now + 7 * 24 * 60 * 60 * 1000;
+    return (
+      <span className={`inline-flex items-center gap-1 ${overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : soon ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
+        <Clock size={compact ? 12 : 16} />
+        {overdue ? `${formatDate(plan.next_due_date)} · vencido` : formatDate(plan.next_due_date)}
+      </span>
+    );
+  };
+
+  const openOrderChip = (plan: MaintenancePlan) =>
+    plan.open_order ? (
+      <button
+        type="button"
+        onClick={(event) => { event.stopPropagation(); navigate(`/dashboard?wo=${plan.open_order!.id}`); }}
+        className="inline-flex items-center rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+        title="Abrir la orden abierta de este plan"
+      >
+        {`Abierta: ${formatWorkOrderFolio(plan.open_order.folio)}`}
+      </button>
+    ) : null;
 
   const filteredPlans = plans.filter(p =>
     p.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -152,6 +252,23 @@ export const MaintenancePlansPage = () => {
         </button>
       </div>
 
+      {plans.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900" title="Órdenes de preventivo cerradas a más tardar en su fecha límite">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumplimiento</p>
+            <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${globalPct === null ? 'text-slate-400' : globalPct >= 90 ? 'text-emerald-600' : globalPct >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{globalPct === null ? '—' : `${globalPct}%`}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Planes vencidos</p>
+            <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${overduePlans ? 'text-rose-600' : 'text-slate-800 dark:text-slate-100'}`}>{overduePlans}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900" title="Planes activos sin técnicos ni cuadrilla: sus órdenes salen sin asignar">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sin responsable</p>
+            <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${withoutOwner ? 'text-amber-600' : 'text-slate-800 dark:text-slate-100'}`}>{withoutOwner}</p>
+          </div>
+        </div>
+      )}
+
       <div className="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div className="p-2.5 sm:p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
           <div className="relative">
@@ -174,11 +291,12 @@ export const MaintenancePlansPage = () => {
             </div>
           ) : (
             sortedPlans.map((plan) => {
-              const isDueSoon = new Date(plan.next_due_date).getTime() <= now + 7 * 24 * 60 * 60 * 1000;
               return (
-                <button
+                <div
                   key={plan.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleEdit(plan); }}
                   onClick={() => handleEdit(plan)}
                   onContextMenu={(e) => { if (canManagePlans) { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, plan }); } }}
                   className="w-full text-left px-3 py-2.5 active:bg-slate-50 dark:active:bg-slate-800 flex items-center gap-2"
@@ -196,19 +314,30 @@ export const MaintenancePlansPage = () => {
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
                       <span className="px-1.5 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded font-medium">
-                        Cada {plan.frequency_value} {plan.frequency_type}
+                        {frequencyLabel(plan)}
                       </span>
-                      <span className={`inline-flex items-center gap-1 ${isDueSoon ? 'text-amber-600 dark:text-amber-400 font-semibold' : ''}`}>
-                        <Clock size={12} />
-                        {formatDate(plan.next_due_date)}
-                      </span>
+                      {dueCell(plan, true)}
+                      {openOrderChip(plan)}
                     </div>
-                    <div className="mt-1">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1"><Users size={12} />{ownerText(plan) || 'Sin responsable'}</span>
+                      {(plan.tasks?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1"><ListChecks size={12} />{plan.tasks!.length === 1 ? '1 paso' : `${plan.tasks!.length} pasos`}</span>}
+                      {complianceBadge(plan)}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
                       <PlanLaborBadge plan={plan} canManage={false} onChanged={() => void loadData()} compact />
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setHistoryPlan(plan); }} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                        <History size={12} /> Historial
+                      </button>
+                      {canManagePlans && plan.is_active && (
+                        <button type="button" disabled={generatingId === plan.id} onClick={(e) => { e.stopPropagation(); void handleGenerateNow(plan); }} className="inline-flex items-center gap-1 rounded-md border border-blue-200 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 disabled:opacity-50 dark:border-blue-800 dark:text-blue-300">
+                          <Zap size={12} /> Generar ahora
+                        </button>
+                      )}
                     </div>
                   </div>
                   <ChevronRight size={18} className="text-slate-400 shrink-0" />
-                </button>
+                </div>
               );
             })
           )}
@@ -228,25 +357,26 @@ export const MaintenancePlansPage = () => {
                 <th className="px-6 py-4 cursor-pointer hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group" onClick={() => { setSortField('next_due'); setSortDirection(sortField === 'next_due' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>
                   <div className="flex items-center gap-1.5">Próximo Mantenimiento {sortField === 'next_due' ? (sortDirection === 'asc' ? <ChevronUp size={14} className="text-emerald-500"/> : <ChevronDown size={14} className="text-emerald-500"/>) : <ChevronUp size={14} className="opacity-0 group-hover:opacity-40 transition-opacity" />}</div>
                 </th>
-                <th className="px-6 py-4">
+                <th className="px-4 py-4">Responsables</th>
+                <th className="px-4 py-4">
                   <div className="flex items-center gap-1.5" title="Horas estimadas por ejecución contra lo que de verdad tardan sus OT cerradas">Horas</div>
                 </th>
+                <th className="px-4 py-4" title="Órdenes de este plan cerradas a más tardar en su fecha límite">Cumplimiento</th>
                 <th className="px-6 py-4 cursor-pointer hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors group" onClick={() => { setSortField('status'); setSortDirection(sortField === 'status' && sortDirection === 'asc' ? 'desc' : 'asc'); }}>
                   <div className="flex items-center gap-1.5">Estado {sortField === 'status' ? (sortDirection === 'asc' ? <ChevronUp size={14} className="text-emerald-500"/> : <ChevronDown size={14} className="text-emerald-500"/>) : <ChevronUp size={14} className="opacity-0 group-hover:opacity-40 transition-opacity" />}</div>
                 </th>
+                <th className="px-4 py-4"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
               {sortedPlans.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500">
+                  <td colSpan={8} className="p-8 text-center text-slate-500">
                     No se encontraron planes preventivos.
                   </td>
                 </tr>
               ) : (
                 sortedPlans.map(plan => {
-                  const isDueSoon = new Date(plan.next_due_date).getTime() <= now + 7 * 24 * 60 * 60 * 1000;
-
                   return (
                     <tr
                       key={plan.id}
@@ -257,23 +387,42 @@ export const MaintenancePlansPage = () => {
                       <td className="px-6 py-4">
                         <p className="font-semibold text-slate-800 dark:text-slate-100">{plan.title}</p>
                         <p className="text-xs text-slate-500 font-mono mt-0.5">{plan.asset?.internal_code} - {plan.asset?.name}</p>
+                        {(plan.tasks?.length ?? 0) > 0 && (
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400"><ListChecks size={12} />{plan.tasks!.length === 1 ? '1 paso' : `${plan.tasks!.length} pasos`}</p>
+                        )}
                       </td>
                       <td className="px-6 py-4">
-                        <span className="px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-medium border border-blue-100 dark:border-blue-800/50">
-                          Cada {plan.frequency_value} {plan.frequency_type}
+                        <span className="whitespace-nowrap px-2.5 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-xs font-medium border border-blue-100 dark:border-blue-800/50">
+                          {frequencyLabel(plan)}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <div className={`flex items-center gap-2 ${isDueSoon ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-700 dark:text-slate-300'}`}>
-                          <Clock size={16} />
-                          {formatDate(plan.next_due_date)}
+                        <div className="flex flex-col items-start gap-1">
+                          {dueCell(plan)}
+                          {openOrderChip(plan)}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-300">
+                        {ownerText(plan) || <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">Sin responsable</span>}
+                      </td>
+                      <td className="px-4 py-4">
                         <PlanLaborBadge plan={plan} canManage={canManagePlans} onChanged={() => void loadData()} />
                       </td>
+                      <td className="px-4 py-4">{complianceBadge(plan)}</td>
                       <td className="px-6 py-4">
                         {statusBadge(plan)}
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center justify-end gap-1">
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setHistoryPlan(plan); }} title="Historial y cumplimiento del plan" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-100">
+                            <History size={16} />
+                          </button>
+                          {canManagePlans && plan.is_active && (
+                            <button type="button" disabled={generatingId === plan.id} onClick={(e) => { e.stopPropagation(); void handleGenerateNow(plan); }} title="Generar ahora la orden del plan" className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-950/40">
+                              <Zap size={16} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -293,6 +442,15 @@ export const MaintenancePlansPage = () => {
         items={items}
       />
 
+      {historyPlan && (
+        <PlanHistoryModal
+          planId={historyPlan.id}
+          title={historyPlan.title}
+          onClose={() => setHistoryPlan(null)}
+          onOpenOrder={(id) => navigate(`/dashboard?wo=${id}`)}
+        />
+      )}
+
       {ctxMenu && canManagePlans && (
         <ContextMenu
           x={ctxMenu.x}
@@ -301,6 +459,8 @@ export const MaintenancePlansPage = () => {
           onClose={() => setCtxMenu(null)}
           actions={[
             { key: 'edit', label: 'Editar', icon: <Pencil size={15} />, onClick: () => handleEdit(ctxMenu.plan) },
+            { key: 'history', label: 'Historial', icon: <History size={15} />, onClick: () => setHistoryPlan(ctxMenu.plan) },
+            ...(ctxMenu.plan.is_active ? [{ key: 'generate', label: 'Generar ahora', icon: <Zap size={15} />, onClick: () => void handleGenerateNow(ctxMenu.plan) }] : []),
             { key: 'active', label: ctxMenu.plan.is_active ? 'Pausar' : 'Reactivar', icon: ctxMenu.plan.is_active ? <Pause size={15} /> : <Play size={15} />, onClick: () => void handleToggleActive(ctxMenu.plan) },
             { key: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, danger: true, onClick: () => void handleDelete(ctxMenu.plan) },
           ]}

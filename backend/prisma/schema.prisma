@@ -144,6 +144,7 @@ model User {
   api_keys           ApiKey[]
   approvals_decided  WorkOrderApproval[]
   crew_memberships   CrewMember[]
+  work_order_tasks_done WorkOrderTask[] @relation("WorkOrderTaskDoneBy")
   preferences        Json?                 @default("{}")
 
   inventory_counts_created  InventoryCount[]     @relation("InventoryCountCreator")
@@ -445,6 +446,8 @@ model WorkOrder {
   /// Cuadrilla asignada a la orden (opcional).
   crew_id                String?                @db.Uuid
   crew                   Crew?                  @relation(fields: [crew_id], references: [id], onDelete: SetNull)
+  /// Pasos a palomear (copiados del plan preventivo).
+  tasks                  WorkOrderTask[]
 
   @@index([status, created_at])
   @@index([created_at])
@@ -628,6 +631,14 @@ model MaintenancePlan {
   days_in_advance   Int       @default(3)
   /// Horas estimadas por ejecución; se copia a cada OT generada.
   estimated_hours   Float?
+
+  /// Pasos del preventivo; se copian a cada OT generada para palomearlos.
+  tasks             String[] @default([])
+  /// Responsables (usuarios) que se asignan solos a cada OT generada.
+  assigned_user_ids String[] @default([]) @db.Uuid
+  /// Cuadrilla que se asigna a cada OT generada (opcional).
+  crew_id           String?  @db.Uuid
+  crew              Crew?    @relation(fields: [crew_id], references: [id], onDelete: SetNull)
 
   is_active Boolean @default(true)
 
@@ -1374,6 +1385,7 @@ model Crew {
   updated_at  DateTime     @updatedAt
   members     CrewMember[]
   work_orders WorkOrder[]
+  maintenance_plans MaintenancePlan[]
 }
 
 model CrewMember {
@@ -1712,4 +1724,20 @@ model ErrorEvent {
 
   @@index([resolved, last_seen])
   @@index([last_seen])
+}
+
+/// Paso de una OT (copiado de MaintenancePlan.tasks). status: PENDIENTE | HECHO | NO_APLICA.
+model WorkOrderTask {
+  id            String    @id @default(uuid()) @db.Uuid
+  work_order_id String    @db.Uuid
+  work_order    WorkOrder @relation(fields: [work_order_id], references: [id], onDelete: Cascade)
+  order         Int       @default(0)
+  text          String
+  status        String    @default("PENDIENTE")
+  done_at       DateTime?
+  done_by_id    String?   @db.Uuid
+  done_by       User?     @relation("WorkOrderTaskDoneBy", fields: [done_by_id], references: [id], onDelete: SetNull)
+  created_at    DateTime  @default(now())
+
+  @@index([work_order_id])
 }

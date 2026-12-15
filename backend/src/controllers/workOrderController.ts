@@ -986,6 +986,19 @@ export const updateWorkOrder = async (req: AuthRequest, res: Response): Promise<
 
     // Cierre: transición a FINALIZADO. completed_at y consumo se resuelven bajo bloqueo.
     const closing = status === 'FINALIZADO' && currentWorkOrder.status !== 'FINALIZADO';
+    if (closing) {
+      // Pasos del preventivo: todos deben quedar «Hecho» o «No aplica» antes de cerrar.
+      const pendingTasks = await prisma.workOrderTask.count({ where: { work_order_id: id, status: 'PENDIENTE' } });
+      if (pendingTasks > 0) {
+        res.status(400).json({
+          error: pendingTasks === 1
+            ? 'Falta 1 paso por marcar en la lista de pasos. Márcalo como Hecho o No aplica antes de finalizar.'
+            : `Faltan ${pendingTasks} pasos por marcar en la lista de pasos. Márcalos como Hecho o No aplica antes de finalizar.`,
+          code: 'TASKS_PENDING',
+        });
+        return;
+      }
+    }
 
     let didConsumeInventory = false;
     // Cantidades YA validadas (parseQty) por ítem consumido, para auditar con precisión.

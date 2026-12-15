@@ -38,6 +38,7 @@ import { verifyDevPasswordStrict } from '../middlewares/devPassword';
 import { upload } from '../middlewares/upload';
 import { guardUuidParams } from '../middlewares/uuidParams';
 
+import { listWorkOrderTasks, updateWorkOrderTask } from '../controllers/woTaskController';
 const router = Router();
 guardUuidParams(router);
 
@@ -64,6 +65,8 @@ router.get('/:id/relations', authenticate, getWorkOrderRelations);
 router.get('/:id/relations/search', authenticate, searchWorkOrdersForRelation);
 router.post('/:id/relations', authenticate, requireWritable, createWorkOrderRelation);
 router.delete('/:id/relations/:relationId', authenticate, requireWritable, deleteWorkOrderRelation);
+router.get('/:id/tasks', authenticate, listWorkOrderTasks);
+router.patch('/:id/tasks/:taskId', authenticate, requireWritable, requirePermission('EDIT_WORK_ORDERS'), updateWorkOrderTask);
 router.get('/:id/comments', authenticate, listWorkOrderComments);
 router.post(
   '/:id/comments',

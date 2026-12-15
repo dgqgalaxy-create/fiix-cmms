@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.143.0 - 15 de Diciembre, 2026)*
+*(Versión 1.144.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,29 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.144.0 — 15 de diciembre de 2026
+
+### Planes preventivos: responsables, pasos y cumplimiento
+
+- **Al crear o editar un plan** (Planes Preventivos → Nuevo Plan o clic en el plan), abajo hay dos secciones:
+  - **Responsables:** elige técnicos y/o una cuadrilla. Cada orden que genere el plan les queda asignada y les
+    llega el aviso «Te asignaron la orden». Sin responsables la orden sale sin asignar.
+  - **Pasos del preventivo:** escribe un paso y pulsa Enter (o el botón +). Puedes pegar una lista completa:
+    cada renglón es un paso. Las flechas cambian el orden y el bote lo quita.
+- **Las órdenes generadas** traen fecha programada y fecha límite (el día del mantenimiento), la zona del equipo,
+  los responsables y los pasos. Las generadas antes de esta versión no tienen fecha.
+- **En la orden**, la sección **Pasos del preventivo** muestra el avance «N de M». El técnico asignado toca la
+  casilla para marcar **Hecho** o el botón **N/A** si no aplica; queda registrado quién y cuándo. Para
+  **Finalizar** la orden todos los pasos deben estar Hechos o N/A. Si no estás asignado, usa «Unirme».
+- **Generar ahora** (rayo en la fila, botón en celular o clic derecho): crea la orden en ese momento y la próxima
+  fecha del plan avanza una frecuencia. Si ya hay una orden abierta del plan, te pregunta antes.
+- **Historial** (reloj): las órdenes del plan con su fecha límite, cierre, técnicos, pasos y resultado
+  (A tiempo / Tarde / Vencida / En plazo / Sin fecha / Invalidada). Toca una fila para abrir la orden.
+- **Arriba de la lista:** **Cumplimiento** (órdenes de preventivo cerradas a más tardar en su fecha límite),
+  **Planes vencidos** y **Sin responsable**. En la tabla, la columna Cumplimiento lo muestra por plan y
+  «Abierta: FOL-…» abre la orden pendiente.
+- Correcciones: **Pausar / Reactivar** ya funciona y el cambio de **equipo** al editar el plan se guarda.
 
 ## Novedades v1.143.0 — 15 de diciembre de 2026
 
