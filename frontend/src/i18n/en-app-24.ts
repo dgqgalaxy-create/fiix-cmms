@@ -86,4 +86,16 @@ export const enApp24: Record<string, string> = {
   "No se pudo leer la verificación en dos pasos.": "Two-step verification could not be read.",
   "No se pudo preparar la verificación en dos pasos.": "Two-step verification could not be prepared.",
   "No se pudo activar la verificación en dos pasos.": "Two-step verification could not be enabled.",
+  // Campos personalizados en filtros y exportaciones (M-8)
+  "Campo personalizado…": "Custom field…",
+  "Campo personalizado": "Custom field",
+  "Cualquier valor": "Any value",
+  "Sin capturar": "Not filled in",
+  "Contiene…": "Contains…",
+  "Filtrar por campo personalizado": "Filter by custom field",
+  "Descargar en Excel los activos con los filtros actuales": "Download the assets with the current filters to Excel",
+  "En mantenimiento": "In maintenance",
+  "Fuera de servicio": "Out of service",
+  "Error obteniendo valores de campos en bloque": "Error reading field values in bulk",
+  "Demasiados registros para exportar de una vez.": "Too many records to export at once.",
 };

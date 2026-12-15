@@ -24,6 +24,8 @@ import { parseCmmsQr, formatItemQr, formatLocationQr } from '../utils/cmmsQr';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { uniqueExportHeaders } from '../utils/workOrderListExport';
 import { configuredLabels } from '../api/fieldConfig';
+import { customFieldParams, withCustomFieldColumns, type CustomFieldFilterValue } from '../api/customFields';
+import { CustomFieldFilter } from '../components/common/CustomFieldFilter';
 import { InfoTip } from '../components/common/InfoTip';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
 import { mediaUrl } from '../utils/mediaUrl';
@@ -117,6 +119,7 @@ export const InventoryPage = () => {
   // `?lowStock=1` (alerta de Inicio) abre la lista ya filtrada por stock bajo.
   const [showLowStockOnly, setShowLowStockOnly] = useState(() => searchParams.get('lowStock') === '1');
   const [showNoVendorOnly, setShowNoVendorOnly] = useState(false);
+  const [itemCustomFilter, setItemCustomFilter] = useState<CustomFieldFilterValue>(null);
   const [showCriticalAssetOnly, setShowCriticalAssetOnly] = useState(false);
   // Estado de los repuestos en la lista: por defecto solo activos, salvo que la empresa muestre
   // también los descontinuados (Configuración → Características). El usuario lo cambia con el selector.
@@ -242,6 +245,7 @@ export const InventoryPage = () => {
           noVendor: showNoVendorOnly || undefined,
           criticalAsset: showCriticalAssetOnly || undefined,
           status: itemStatus,
+          ...customFieldParams(itemCustomFilter),
         },
         ac.signal
       );
@@ -334,7 +338,7 @@ export const InventoryPage = () => {
     void fetchItemsPage();
     return () => itemsAbortRef.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, currentPage, itemsSearchQ, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus]);
+  }, [activeTab, currentPage, itemsSearchQ, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus, itemCustomFilter]);
 
   useEffect(() => {
     let alive = true;
@@ -625,7 +629,7 @@ export const InventoryPage = () => {
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus]);
+  }, [searchTerm, showLowStockOnly, showNoVendorOnly, showCriticalAssetOnly, itemStatus, itemCustomFilter]);
 
   useEffect(() => {
     setTxCurrentPage(1);
@@ -730,6 +734,7 @@ export const InventoryPage = () => {
         noVendor: showNoVendorOnly || undefined,
         criticalAsset: showCriticalAssetOnly || undefined,
         status: itemStatus,
+        ...customFieldParams(itemCustomFilter),
       });
       // Backend non-paginated critical only marks is_active; enforce stock filter client-side.
       if (showLowStockOnly || showNoVendorOnly) {
@@ -768,7 +773,9 @@ export const InventoryPage = () => {
         ];
         return Object.fromEntries(headers.map((h, idx) => [h, values[idx]]));
       });
-      downloadWorkbook(`inventario_${excelDateStamp()}.xlsx`, [{ name: 'Repuestos', rows }]);
+      // Columnas de campos personalizados al final (M-8).
+      const rowsWithCustom = await withCustomFieldColumns('ITEM', list, rows);
+      downloadWorkbook(`inventario_${excelDateStamp()}.xlsx`, [{ name: 'Repuestos', rows: rowsWithCustom }]);
     } catch (error) {
       console.error('Error exporting items', error);
       notify('No se pudo exportar el inventario.');
@@ -2180,6 +2187,7 @@ export const InventoryPage = () => {
                     </button>
                   ))}
                 </div>
+                <CustomFieldFilter entity="ITEM" value={itemCustomFilter} onChange={setItemCustomFilter} />
               </div>
               {(showLowStockOnly || showNoVendorOnly) && (
                 <div className="flex flex-wrap items-center gap-2">

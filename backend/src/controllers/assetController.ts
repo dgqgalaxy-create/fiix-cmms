@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { AssetKind, Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
+import { customFieldWhere, withCustomField } from '../utils/customFieldFilter';
 import { missingRequiredField } from '../utils/fieldConfig';
 import { computeDepreciation } from '../utils/depreciation';
 import { emitRefresh } from '../utils/socket';
@@ -377,6 +378,9 @@ export const getAssets = async (req: Request, res: Response): Promise<void> => {
         });
       }
     }
+    // Filtro por campo personalizado (M-8): ?cf=<clave>&cfv=<valor>.
+    const cfWhere = await customFieldWhere(req.query, 'ASSET');
+    if (cfWhere) and.push(cfWhere);
     const where = and.length ? { AND: and } : {};
     const wantsPage = page != null || limit != null;
 

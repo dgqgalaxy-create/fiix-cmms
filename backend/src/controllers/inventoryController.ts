@@ -5,6 +5,7 @@ import path from 'path';
 import { Request, Response } from 'express';
 import type { Prisma } from '@prisma/client';
 import prisma from '../config/prisma';
+import { customFieldWhere, withCustomField } from '../utils/customFieldFilter';
 import { missingRequiredField } from '../utils/fieldConfig';
 import { generateInventoryCode } from '../utils/codeGenerator';
 import { imageSearch } from '@mudbill/duckduckgo-images-api';
@@ -291,6 +292,9 @@ export const getItems = async (req: Request, res: Response): Promise<void> => {
         and.push({ OR: or });
       }
     }
+    // Filtro por campo personalizado (M-8): ?cf=<clave>&cfv=<valor>.
+    const cfWhere = await customFieldWhere(req.query, 'ITEM');
+    if (cfWhere) and.push(cfWhere);
     const where = and.length ? { AND: and } : {};
     const include = { category: true, vendor: true, location: true };
     const wantsPage = page != null || limit != null;

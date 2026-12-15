@@ -131,6 +131,9 @@ export type WorkOrderListParams = {
   includeUnscheduled?: boolean;
   overdue?: boolean;
   sort?: 'newest' | 'oldest' | 'priority';
+  /** Campo personalizado (clave) y valor a filtrar (M-8). */
+  cf?: string;
+  cfv?: string;
 };
 
 export type Paginated<T> = {

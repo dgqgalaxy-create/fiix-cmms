@@ -10,6 +10,7 @@ import { mergePortalConfig } from '../utils/portalConfig';
 import type { Prisma } from '@prisma/client';
 import { isUuid } from '../middlewares/uuidParams';
 import prisma from '../config/prisma';
+import { customFieldWhere, withCustomField } from '../utils/customFieldFilter';
 import { missingRequiredField } from '../utils/fieldConfig';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { emitRefresh, emitWorkOrderUpdated } from '../utils/socket';
@@ -456,7 +457,8 @@ export const getMineOpenCount = async (req: AuthRequest, res: Response): Promise
 
 export const getWorkOrders = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const where = buildWorkOrderWhere(req);
+    // Filtro por campo personalizado (M-8): ?cf=<clave>&cfv=<valor>.
+    const where = withCustomField(buildWorkOrderWhere(req), await customFieldWhere(req.query, 'WORK_ORDER'));
     const { page, limit, sort } = req.query;
     const wantsPage = page != null || limit != null;
 

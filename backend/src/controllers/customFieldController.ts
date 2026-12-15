@@ -291,3 +291,47 @@ export const saveCustomFieldValues = async (req: AuthRequest, res: Response): Pr
     res.status(500).json({ error: 'No se pudieron guardar los campos' });
   }
 };
+
+/**
+ * POST /api/custom-fields/values-bulk/:entity — { ids: string[] }
+ * Valores de muchos registros a la vez, para exportaciones (M-8). Solo campos activos.
+ */
+export const getCustomFieldValuesBulk = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const entity = parseEntity(req.params.entity);
+    if (!entity) {
+      res.status(400).json({ error: 'Entidad no válida' });
+      return;
+    }
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ids: string[] = Array.isArray(req.body?.ids)
+      ? Array.from(new Set((req.body.ids as unknown[]).map(String).filter((id) => uuid.test(id))))
+      : [];
+    if (ids.length > 20000) {
+      res.status(400).json({ error: 'Demasiados registros para exportar de una vez.' });
+      return;
+    }
+    const fields = await prisma.customFieldDefinition.findMany({
+      where: { entity, is_active: true },
+      orderBy: [{ sort_order: 'asc' }, { created_at: 'asc' }],
+      select: { id: true, key: true, label: true, field_type: true, options: true },
+    });
+    const values: Record<string, Record<string, string>> = {};
+    if (fields.length && ids.length) {
+      const keyById = new Map(fields.map((f) => [f.id, f.key]));
+      const rows = await prisma.customFieldValue.findMany({
+        where: { field_id: { in: fields.map((f) => f.id) }, entity_id: { in: ids } },
+        select: { field_id: true, entity_id: true, value: true },
+      });
+      for (const row of rows) {
+        const key = keyById.get(row.field_id);
+        if (!key || row.value == null) continue;
+        (values[row.entity_id] ??= {})[key] = row.value;
+      }
+    }
+    res.json({ fields, values });
+  } catch (error) {
+    console.error('Error obteniendo valores de campos en bloque:', error);
+    res.status(500).json({ error: 'No se pudieron obtener los valores' });
+  }
+};

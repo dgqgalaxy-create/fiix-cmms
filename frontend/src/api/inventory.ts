@@ -160,6 +160,9 @@ export type ItemListParams = {
   /** active = solo activos · discontinued = solo descontinuados · all = todos (por defecto del servidor). */
   status?: ItemStatusFilter;
   noVendor?: boolean;
+  /** Campo personalizado (clave) y valor a filtrar (M-8). */
+  cf?: string;
+  cfv?: string;
 };
 
 export type ItemStatusFilter = 'active' | 'discontinued' | 'all';

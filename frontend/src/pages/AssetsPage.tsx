@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Plus, RefreshCw, Search, QrCode, Printer, MapPin, Filter } from 'lucide-react';
+import { Plus, RefreshCw, Search, QrCode, Printer, MapPin, Filter, FileSpreadsheet } from 'lucide-react';
 import { AssetsTable } from '../components/AssetsTable';
 import { ZonePlanView } from '../components/assets/ZonePlanView';
 import { LineCostsExplorer } from '../components/LineCostsExplorer';
@@ -12,7 +12,18 @@ import { QRDisplayModal } from '../components/common/QRDisplayModal';
 import { QRScannerModal } from '../components/common/QRScannerModal';
 import { BulkQRPrintModal } from '../components/common/BulkQRPrintModal';
 import { formatAssetQr, QR_PREFIX_PATTERN } from '../utils/cmmsQr';
-import { getAssetsPage, getAssetById, createAsset, deleteAsset, updateAsset } from '../api/assets';
+import { getAssets, getAssetsPage, getAssetById, createAsset, deleteAsset, updateAsset } from '../api/assets';
+import { customFieldParams, withCustomFieldColumns, type CustomFieldFilterValue } from '../api/customFields';
+import { CustomFieldFilter } from '../components/common/CustomFieldFilter';
+import { configuredLabels } from '../api/fieldConfig';
+import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
+import { uniqueExportHeaders } from '../utils/workOrderListExport';
+
+const ASSET_STATUS_EXPORT: Record<string, string> = {
+  OPERATIVO: 'Operativo',
+  EN_MANTENIMIENTO: 'En mantenimiento',
+  FUERA_DE_SERVICIO: 'Fuera de servicio',
+};
 import { getAssetCategories, type AssetCategory } from '../api/categories';
 import type { Asset } from '../api/assets';
 import { getZones } from '../api/zones';
@@ -53,6 +64,8 @@ export const AssetsPage = () => {
   const [filterCategoryId, setFilterCategoryId] = useState('');
   const [assetCategories, setAssetCategories] = useState<AssetCategory[]>([]);
   const [showObsolete, setShowObsolete] = useState(false);
+  const [assetCustomFilter, setAssetCustomFilter] = useState<CustomFieldFilterValue>(null);
+  const [exporting, setExporting] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [detailAsset, setDetailAsset] = useState<Asset | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab | undefined>(undefined);
@@ -85,6 +98,7 @@ export const AssetsPage = () => {
         critical: filterCritical || undefined,
         categoryId: filterCategoryId || undefined,
         includeObsolete: showObsolete ? 'true' : undefined,
+        ...customFieldParams(assetCustomFilter),
       }, ac.signal);
       if (ac.signal.aborted) return;
       setAssets(page.data);
@@ -98,6 +112,64 @@ export const AssetsPage = () => {
       if (!background) setLoadError(isLikelyServerUnreachable(error));
     } finally {
       if (!background && !ac.signal.aborted) setIsLoading(false);
+    }
+  };
+
+  /** Excel de los activos con los filtros actuales, nombres configurados y campos personalizados (M-4, M-8). */
+  const handleExportAssets = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const list = await getAssets({
+        q: debouncedSearch || undefined,
+        zoneId: filterZoneId || undefined,
+        zoneSectionId: filterSectionId || undefined,
+        critical: filterCritical || undefined,
+        categoryId: filterCategoryId || undefined,
+        includeObsolete: showObsolete ? 'true' : undefined,
+        ...customFieldParams(assetCustomFilter),
+      });
+      const lbl = await configuredLabels('ASSET');
+      const headers = uniqueExportHeaders([
+        'Código',
+        'Nombre',
+        lbl.category || 'Categoría',
+        'Zona',
+        'Sección',
+        lbl.brand || 'Marca',
+        lbl.model || 'Modelo',
+        lbl.serial_number || 'Número de serie',
+        lbl.vendor || 'Proveedor',
+        lbl.price || 'Precio de compra',
+        'Estado',
+        'Crítico',
+        'Obsoleto',
+      ]);
+      const rows = list.map((a) => {
+        const values: Array<string | number> = [
+          a.internal_code || '',
+          a.name || '',
+          a.category?.name || '',
+          a.zone?.name || '',
+          a.zone_section?.name || a.section || '',
+          a.brand || '',
+          a.model || '',
+          a.serial_number || '',
+          a.vendor?.name || '',
+          a.price ?? '',
+          ASSET_STATUS_EXPORT[a.status] ?? a.status,
+          a.is_critical ? 'Sí' : 'No',
+          a.is_obsolete ? 'Sí' : 'No',
+        ];
+        return Object.fromEntries(headers.map((h, i) => [h, values[i]]));
+      });
+      const withCustom = await withCustomFieldColumns('ASSET', list, rows);
+      downloadWorkbook(`activos_${excelDateStamp()}.xlsx`, [{ name: 'Activos', rows: withCustom }]);
+    } catch (error) {
+      console.error('Error exporting assets', error);
+      notify('No se pudo exportar el Excel.');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -123,13 +195,13 @@ export const AssetsPage = () => {
 
   useEffect(() => {
     setAssetsPage(1);
-  }, [debouncedSearch, filterZoneId, filterSectionId, filterCritical, filterCategoryId, showObsolete]);
+  }, [debouncedSearch, filterZoneId, filterSectionId, filterCritical, filterCategoryId, showObsolete, assetCustomFilter]);
 
   useEffect(() => {
     void fetchAssets();
     return () => assetsAbortRef.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetsPage, debouncedSearch, filterZoneId, filterSectionId, filterCritical, filterCategoryId, showObsolete]);
+  }, [assetsPage, debouncedSearch, filterZoneId, filterSectionId, filterCritical, filterCategoryId, showObsolete, assetCustomFilter]);
 
   useEffect(() => {
     fetchZones();
@@ -224,7 +296,7 @@ export const AssetsPage = () => {
     if (!showSectionFilter) setFilterSectionId('');
   }, [showSectionFilter]);
 
-  const assetsFilterKey = `${debouncedSearch}|${filterZoneId}|${filterSectionId}|${filterCritical}|${filterCategoryId}|${showObsolete}`;
+  const assetsFilterKey = `${debouncedSearch}|${filterZoneId}|${filterSectionId}|${filterCritical}|${filterCategoryId}|${showObsolete}|${assetCustomFilter?.key ?? ''}=${assetCustomFilter?.value ?? ''}`;
 
   const handleScan = async (scanned: string) => {
     const scannedId = scanned.replace(QR_PREFIX_PATTERN, '').trim();
@@ -510,6 +582,17 @@ export const AssetsPage = () => {
               title="Mostrar u ocultar equipos obsoletos"
             >
               {showObsolete ? 'Ocultar obsoletos' : 'Mostrar obsoletos'}
+            </button>
+            <CustomFieldFilter entity="ASSET" value={assetCustomFilter} onChange={setAssetCustomFilter} />
+            <button
+              type="button"
+              onClick={() => void handleExportAssets()}
+              disabled={exporting}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
+              title="Descargar en Excel los activos con los filtros actuales"
+            >
+              <FileSpreadsheet size={15} aria-hidden />
+              {exporting ? 'Exportando…' : 'Excel'}
             </button>
             </>
           }

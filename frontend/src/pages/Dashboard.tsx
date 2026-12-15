@@ -23,6 +23,8 @@ import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { dateFilterRange, workOrdersCsv, workOrdersExcelRows, type ExportFormatters } from '../utils/workOrderListExport';
 import { configuredLabels } from '../api/fieldConfig';
+import { customFieldParams, withCustomFieldColumns, type CustomFieldFilterValue } from '../api/customFields';
+import { CustomFieldFilter } from '../components/common/CustomFieldFilter';
 import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
 import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
@@ -83,6 +85,7 @@ export const Dashboard = () => {
   const [customEndDate, setCustomEndDate] = useState(todayYmd);
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
+  const [customFieldFilter, setCustomFieldFilter] = useState<CustomFieldFilterValue>(null);
   const [orderCategories, setOrderCategories] = useState<WorkOrderCategory[]>([]);
   const [assetFilter, setAssetFilter] = useState<string>('ALL');
   const [requesterFilter, setRequesterFilter] = useState<string>('ALL');
@@ -119,6 +122,7 @@ export const Dashboard = () => {
     setCustomEndDate(todayYmd());
     setPriorityFilter('ALL');
     setCategoryFilter('ALL');
+    setCustomFieldFilter(null);
     setAssetFilter('ALL');
     setRequesterFilter('ALL');
     setZoneIds([]);
@@ -185,6 +189,7 @@ export const Dashboard = () => {
         activeTab === 'MIS_ORDENES' || priorityFilter === 'ALL' ? undefined : priorityFilter,
       categoryId:
         categoryFilter === 'ALL' ? undefined : categoryFilter,
+      ...(activeTab === 'MIS_ORDENES' ? {} : customFieldParams(customFieldFilter)),
       unassigned: activeTab === 'MIS_ORDENES' ? undefined : unassignedFilter || undefined,
       overdue:
         activeTab === 'MIS_ORDENES' ? undefined : overdueFilter || undefined,
@@ -472,7 +477,9 @@ export const Dashboard = () => {
   const handleExportExcel = async () => {
     try {
       const list = applyClientOnlyFilters(await getWorkOrders(buildListParams()));
-      const rows = workOrdersExcelRows(list, EXPORT_FORMATTERS, await configuredLabels('WORK_ORDER'));
+      const base = workOrdersExcelRows(list, EXPORT_FORMATTERS, await configuredLabels('WORK_ORDER'));
+      // Columnas de campos personalizados al final (M-8).
+      const rows = await withCustomFieldColumns('WORK_ORDER', list, base);
       downloadWorkbook(`ordenes_${excelDateStamp()}.xlsx`, [{ name: 'Ordenes', rows }]);
     } catch (err) {
       console.error(err);
@@ -569,6 +576,7 @@ export const Dashboard = () => {
     statusFilter,
     priorityFilter,
     categoryFilter,
+    customFieldFilter,
     unassignedFilter,
     requesterFilter,
     zoneIds,
@@ -668,6 +676,7 @@ export const Dashboard = () => {
     customEndDate,
     priorityFilter,
     categoryFilter,
+    customFieldFilter,
     assetFilter,
     requesterFilter,
     zoneIds,
@@ -1084,7 +1093,9 @@ export const Dashboard = () => {
               inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[220px]"
             />
 
-            {(zoneIds.length > 0 || dateFilter !== 'ALL' || priorityFilter !== 'ALL' || categoryFilter !== 'ALL' || assetFilter !== 'ALL' || requesterFilter !== 'ALL' || searchTerm !== '' || statusFilter !== null || unassignedFilter || slaFilter) && (
+            <CustomFieldFilter entity="WORK_ORDER" value={customFieldFilter} onChange={setCustomFieldFilter} />
+
+            {(zoneIds.length > 0 || dateFilter !== 'ALL' || priorityFilter !== 'ALL' || categoryFilter !== 'ALL' || customFieldFilter !== null || assetFilter !== 'ALL' || requesterFilter !== 'ALL' || searchTerm !== '' || statusFilter !== null || unassignedFilter || slaFilter) && (
               <button 
                 onClick={() => {
                   clearListFilters();

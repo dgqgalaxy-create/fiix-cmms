@@ -110,6 +110,9 @@ export type AssetListParams = {
   includeObsolete?: string;
   parentId?: string;
   rootOnly?: string;
+  /** Campo personalizado (clave) y valor a filtrar (M-8). */
+  cf?: string;
+  cfv?: string;
 };
 
 export type PaginatedAssets = {
