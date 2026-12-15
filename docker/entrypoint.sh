@@ -15,6 +15,17 @@ PRISMA=/app/backend/node_modules/.bin/prisma
 if [ "${SKIP_DB_PUSH}" != "1" ]; then
   # psql no acepta ?schema= de la URI de Prisma (PG 15+).
   PGURL=$(printf '%s' "${DATABASE_URL}" | sed -E 's/([?&])schema=[^&]*//g; s/\?&/?/g; s/[?&]$//')
+
+  # Protección: base vacía o inexistente mientras otra del mismo servidor tiene los datos
+  # (DB_NAME equivocado) → no arrancar con una app vacía.
+  DB_STATE="desconocido"
+  if [ -f /usr/local/bin/manvik-db-guard.sh ]; then
+    . /usr/local/bin/manvik-db-guard.sh
+    if ! DB_STATE=$(manvik_db_guard "$PGURL"); then
+      exit 1
+    fi
+  fi
+
   TABLE_COUNT=$(psql -q "$PGURL" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'" 2>/dev/null || echo "")
 
   apply_additive() {
@@ -59,7 +70,8 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
     fi
   }
 
-  if [ "$TABLE_COUNT" = "0" ]; then
+  if [ "$TABLE_COUNT" = "0" ] || [ "$DB_STATE" = "nueva" ]; then
+    # (Base que aún no existe: prisma db push la crea.)
     # BD nueva/vacía: primero crear el esquema completo y luego los cambios aditivos
     # (que asumen tablas existentes; sobre esquema recién creado son no-op).
     echo "[manvik] BD vacía: creando esquema base primero…"

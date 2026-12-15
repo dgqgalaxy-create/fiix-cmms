@@ -48,7 +48,8 @@ COPY --from=build /app/frontend/dist /app/frontend/dist
 
 # Entrypoint: sincroniza el esquema (db push) y arranca el servidor.
 COPY docker/entrypoint.sh /usr/local/bin/manvik-entrypoint.sh
-RUN chmod +x /usr/local/bin/manvik-entrypoint.sh
+COPY docker/db-guard.sh /usr/local/bin/manvik-db-guard.sh
+RUN chmod +x /usr/local/bin/manvik-entrypoint.sh /usr/local/bin/manvik-db-guard.sh
 
 WORKDIR /app/backend
 EXPOSE 3000
