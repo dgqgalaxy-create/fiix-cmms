@@ -16,6 +16,7 @@ import { qtyStep, isInvalidQty, type QtyMode } from '../../utils/qtyMode';
 import { mediaUrl } from '../../utils/mediaUrl';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { useAuth } from '../../context/AuthContext';
+import { ChangeHistoryPanel } from '../common/ChangeHistoryPanel';
 import { notify, confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
 import { CopyTextButton } from '../common/CopyTextButton';
@@ -104,8 +105,9 @@ export const ItemModal = ({
   // Campos propios que la empresa ocultó, renombró o hizo obligatorios (Configuración).
   const f = useFieldConfig('ITEM');
   const isDrawer = variant === 'drawer';
-  const [tab, setTab] = useState<'detalle' | 'movimientos' | 'equipos' | 'archivos'>('detalle');
+  const [tab, setTab] = useState<'detalle' | 'movimientos' | 'equipos' | 'archivos' | 'cambios'>('detalle');
   const canDeleteItems = hasPermission('DELETE_ITEMS');
+  const canSeeHistory = hasPermission('MANAGE_INVENTORY');
   const [isDeleting, setIsDeleting] = useState(false);
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   const [itemTransactions, setItemTransactions] = useState<InventoryTransaction[]>([]);
@@ -525,6 +527,7 @@ export const ItemModal = ({
               ['movimientos', 'Movimientos'],
               ['equipos', 'Equipos'],
               ['archivos', 'Archivos'],
+              ...(canSeeHistory ? ([['cambios', 'Cambios']] as const) : []),
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -912,6 +915,12 @@ export const ItemModal = ({
           {isDrawer && item && tab === 'equipos' && (
             <div className="p-1">
               <ItemAssetsTab itemId={item.id} />
+            </div>
+          )}
+
+          {isDrawer && item && tab === 'cambios' && canSeeHistory && (
+            <div className="mt-2">
+              <ChangeHistoryPanel kind="item" id={item.id} />
             </div>
           )}
 

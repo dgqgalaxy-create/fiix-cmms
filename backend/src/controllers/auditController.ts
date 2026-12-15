@@ -104,3 +104,84 @@ export const exportAuditLogs = async (req: AuthRequest, res: Response): Promise<
     res.status(500).json({ error: 'Error al exportar la bitácora' });
   }
 };
+
+/**
+ * M-10: historial de cambios de un repuesto o de un activo (quién cambió qué y cuándo).
+ * GET /api/audit/history/item/:id   (permiso MANAGE_INVENTORY)
+ * GET /api/audit/history/asset/:id  (permiso MANAGE_ASSETS)
+ * Las entradas y salidas de stock no se incluyen: ya están en los movimientos del repuesto.
+ */
+const HISTORY_ENTITIES: Record<string, string[]> = {
+  item: ['inventory', 'Item'],
+  asset: ['Asset'],
+};
+const HISTORY_SKIP_ACTIONS = ['INVENTORY_IN', 'INVENTORY_OUT'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type HistoryChange = { campo: string; antes: unknown; despues: unknown };
+
+/** Nombres legibles para los valores que son IDs (categoría, proveedor, ubicación, zona…). */
+async function resolveIdNames(ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (ids.length === 0) return names;
+  const where = { id: { in: ids } };
+  const [cats, assetCats, vendors, locations, zones, sections] = await Promise.all([
+    prisma.itemCategory.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+    prisma.assetCategory.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+    prisma.vendor.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+    prisma.itemLocation.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+    prisma.zone.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+    prisma.zoneSection.findMany({ where, select: { id: true, name: true } }).catch(() => []),
+  ]);
+  for (const r of [...cats, ...assetCats, ...vendors, ...locations, ...zones, ...sections]) names.set(r.id, r.name);
+  return names;
+}
+
+export const entityHistoryHandler = (kind: 'item' | 'asset') => async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const id = String(req.params.id);
+    const entities = HISTORY_ENTITIES[kind];
+    if (!entities || !UUID_RE.test(id)) {
+      res.status(400).json({ error: 'Historial no disponible' });
+      return;
+    }
+    const logs = await prisma.auditLog.findMany({
+      where: { entity: { in: entities }, entity_id: id, action: { notIn: HISTORY_SKIP_ACTIONS } },
+      orderBy: { created_at: 'desc' },
+      take: 200,
+    });
+
+    const userIds = [...new Set(logs.filter((l) => !l.user_name && l.user_id).map((l) => l.user_id as string))];
+    const users = userIds.length
+      ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } })
+      : [];
+    const userName = new Map(users.map((u) => [u.id, u.name]));
+
+    const changesOf = (meta: Prisma.JsonValue | null): HistoryChange[] => {
+      const list = meta && typeof meta === 'object' && !Array.isArray(meta) ? (meta as Record<string, unknown>).changes : null;
+      return Array.isArray(list) ? (list as HistoryChange[]).filter((c) => c && typeof c.campo === 'string') : [];
+    };
+    const idValues = new Set<string>();
+    for (const l of logs) {
+      for (const c of changesOf(l.meta)) {
+        for (const v of [c.antes, c.despues]) if (typeof v === 'string' && UUID_RE.test(v)) idValues.add(v);
+      }
+    }
+    const idNames = await resolveIdNames([...idValues]);
+    const readable = (v: unknown) => (typeof v === 'string' && idNames.has(v) ? idNames.get(v) : v);
+
+    res.json(
+      logs.map((l) => ({
+        id: l.id,
+        created_at: l.created_at,
+        user_name: l.user_name ?? (l.user_id ? userName.get(l.user_id) ?? null : null),
+        action: l.action,
+        summary: l.summary,
+        changes: changesOf(l.meta).map((c) => ({ campo: c.campo, antes: readable(c.antes), despues: readable(c.despues) })),
+      }))
+    );
+  } catch (error) {
+    console.error('getEntityHistory:', error);
+    res.status(500).json({ error: 'No se pudo leer el historial' });
+  }
+};

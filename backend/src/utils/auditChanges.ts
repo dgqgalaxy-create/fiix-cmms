@@ -36,3 +36,48 @@ export function diffRequestedChanges(
 
 /** Recorta la lista de cambios para no inflar la bitácora (JsonB). */
 export const MAX_AUDIT_CHANGES = 25;
+
+/**
+ * Compara dos versiones guardadas de un registro (antes / después de actualizar) en los campos
+ * de `labels`. Útil cuando la actualización deriva valores (código regenerado, zona, etc.).
+ */
+export function diffRecords(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  labels: Record<string, string>
+): FieldChange[] {
+  const changes: FieldChange[] = [];
+  for (const [key, campo] of Object.entries(labels)) {
+    const antes = normalizeAuditValue(before[key]);
+    const despues = normalizeAuditValue(after[key]);
+    if (JSON.stringify(antes) === JSON.stringify(despues)) continue;
+    changes.push({ campo, antes, despues });
+  }
+  return changes.slice(0, MAX_AUDIT_CHANGES);
+}
+
+/** Campos del activo que se registran en su historial (clave → etiqueta legible). */
+export const ASSET_AUDIT_LABELS: Record<string, string> = {
+  name: 'nombre',
+  internal_code: 'código',
+  zone_id: 'zona',
+  section: 'sección',
+  asset_kind: 'tipo de activo',
+  category_id: 'categoría',
+  brand: 'marca',
+  model: 'modelo',
+  serial_number: 'número de serie',
+  description: 'descripción',
+  status: 'estado',
+  is_critical: 'crítico',
+  is_obsolete: 'obsoleto',
+  vendor_id: 'proveedor',
+  price: 'precio',
+  acquisition_date: 'fecha de adquisición',
+  useful_life_years: 'vida útil (años)',
+  residual_value: 'valor residual',
+  warranty_until: 'garantía hasta',
+  warranty_notes: 'notas de garantía',
+  image_url: 'foto',
+  document_url: 'documento',
+};

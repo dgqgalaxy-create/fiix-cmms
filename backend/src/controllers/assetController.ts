@@ -13,6 +13,7 @@ import {
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
 import { parseParentInput, validateParentChange } from '../utils/assetHierarchy';
 import { writeAuditLog } from '../utils/auditLog';
+import { ASSET_AUDIT_LABELS, diffRecords } from '../utils/auditChanges';
 import type { AuthRequest } from '../middlewares/authMiddleware';
 
 const assetInclude = {
@@ -584,6 +585,14 @@ export const createAsset = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    await writeAuditLog({
+      userId: (req as AuthRequest).user?.userId,
+      action: 'ASSET_CREATE',
+      entity: 'Asset',
+      entityId: newAsset.id,
+      summary: `Equipo ${newAsset.internal_code} · ${newAsset.name} creado`,
+    });
+
     // Refacciones del activo
     const partsList = parseParts(parts);
     if (partsList) {
@@ -833,6 +842,23 @@ export const updateAsset = async (req: AuthRequest, res: Response): Promise<void
         entity: 'Asset',
         entityId: id,
         summary: `${existing.internal_code} · ${existing.name}: ${from} → ${to}${moveNote ? ` (${moveNote})` : ''}`,
+      });
+    }
+
+    // Historial del activo: qué campos cambiaron (antes → después).
+    const assetChanges = diffRecords(
+      existing as unknown as Record<string, unknown>,
+      updatedAsset as unknown as Record<string, unknown>,
+      ASSET_AUDIT_LABELS
+    );
+    if (assetChanges.length > 0) {
+      await writeAuditLog({
+        userId: req.user?.userId,
+        action: 'ASSET_UPDATE',
+        entity: 'Asset',
+        entityId: id,
+        summary: `Equipo ${updatedAsset.internal_code} actualizado (${assetChanges.length} campo${assetChanges.length === 1 ? '' : 's'})`,
+        meta: { changes: assetChanges as unknown as Prisma.InputJsonValue },
       });
     }
 

@@ -1,6 +1,6 @@
 import { Router, Response, NextFunction } from 'express';
-import { authenticate, type AuthRequest } from '../middlewares/authMiddleware';
-import { listAuditLogs, exportAuditLogs } from '../controllers/auditController';
+import { authenticate, requirePermission, type AuthRequest } from '../middlewares/authMiddleware';
+import { listAuditLogs, exportAuditLogs, entityHistoryHandler } from '../controllers/auditController';
 import { guardUuidParams } from '../middlewares/uuidParams';
 
 const router = Router();
@@ -16,5 +16,9 @@ const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction): void
 
 router.get('/', authenticate, requireAdmin, listAuditLogs);
 router.get('/export', authenticate, requireAdmin, exportAuditLogs);
+
+// Historial de cambios en la ficha (M-10): quien administra repuestos o activos.
+router.get('/history/item/:id', authenticate, requirePermission('MANAGE_INVENTORY'), entityHistoryHandler('item'));
+router.get('/history/asset/:id', authenticate, requirePermission('MANAGE_ASSETS'), entityHistoryHandler('asset'));
 
 export default router;

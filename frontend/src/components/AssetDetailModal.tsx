@@ -14,6 +14,7 @@ import { formatCurrency } from '../utils/currency';
 import { InfoTip } from './common/InfoTip';
 import { mediaUrl } from '../utils/mediaUrl';
 import { useAuth } from '../context/AuthContext';
+import { ChangeHistoryPanel } from './common/ChangeHistoryPanel';
 import { ItemModal } from './inventory/ItemModal';
 import { getItemById, getCategories, getLocations, getVendors } from '../api/inventory';
 import type { Item, ItemCategory, ItemLocation, Vendor } from '../api/inventory';
@@ -39,7 +40,7 @@ interface Props {
   onChanged?: () => void;
 }
 
-export type DetailTab = 'overview' | 'info' | 'family' | 'metrics' | 'history' | 'meters' | 'downtimes' | 'files';
+export type DetailTab = 'overview' | 'info' | 'family' | 'metrics' | 'history' | 'meters' | 'downtimes' | 'files' | 'changes';
 
 const WO_STATUS_LABELS: Record<string, string> = {
   PENDIENTE: 'Pendiente',
@@ -56,6 +57,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
   const isDrawer = variant === 'drawer';
   const { hasPermission, user } = useAuth();
   const canManageItems = hasPermission('MANAGE_INVENTORY');
+  const canSeeChanges = hasPermission('MANAGE_ASSETS');
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab ?? 'info');
   const [metrics, setMetrics] = useState<any>(null);
   const [assetDetail, setAssetDetail] = useState<Asset | null>(null);
@@ -212,6 +214,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
             ['downtimes', 'Paros'],
             ['files', 'Archivos'],
             ['history', 'Historial'],
+            ...(canSeeChanges ? ([['changes', 'Cambios']] as const) : []),
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -711,6 +714,9 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
               emptyHint="Sube manuales, fichas técnicas o fotos del equipo."
             />
           )}
+
+          {/* TAB: CAMBIOS (quién cambió qué y cuándo) */}
+          {activeTab === 'changes' && canSeeChanges && <ChangeHistoryPanel kind="asset" id={asset.id} />}
 
           {/* TAB: HISTORY */}
           {activeTab === 'history' && (

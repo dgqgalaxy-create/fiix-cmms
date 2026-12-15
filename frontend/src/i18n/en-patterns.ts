@@ -474,6 +474,18 @@ const PATTERNS: Array<[string, string]> = [
   ['Fecha de cierre: {0}', 'Closed on: {0}'],
   ['El enlace admite hasta {0} caracteres.', 'The link allows up to {0} characters.'],
   ['El texto del botón admite hasta {0} caracteres.', 'The button text allows up to {0} characters.'],
+  // Historial de cambios (M-10)
+  ['Repuesto {0} actualizado ({#1} campo)', 'Part {0} updated ({1} field)'],
+  ['Repuesto {0} actualizado ({#1} campos)', 'Part {0} updated ({1} fields)'],
+  ['Equipo {0} actualizado ({#1} campo)', 'Asset {0} updated ({1} field)'],
+  ['Equipo {0} actualizado ({#1} campos)', 'Asset {0} updated ({1} fields)'],
+  ['Repuesto {0} creado', 'Part {0} created'],
+  ['Equipo {0} creado', 'Asset {0} created'],
+  ['Movimiento entrada {0} corregido (efecto sobre stock revertido)', 'Stock-in movement {0} corrected (effect on stock reverted)'],
+  ['Movimiento salida {0} corregido (efecto sobre stock revertido)', 'Stock-out movement {0} corrected (effect on stock reverted)'],
+  ['Movimiento entrada {0} corregido (efecto sobre stock revertido) · {1}', 'Stock-in movement {0} corrected (effect on stock reverted) · {1}'],
+  ['Movimiento salida {0} corregido (efecto sobre stock revertido) · {1}', 'Stock-out movement {0} corrected (effect on stock reverted) · {1}'],
+  ['{0}: {1} → {2}', '{0}: {1} → {2}'],
   // Avisos semanales de inventario (M-3, M-9)
   ['Revisión de inventario: {0} por revisar', 'Inventory review: {0} to check'],
   ['Stock descuadrado: {0} · Copias de importación: {1} · Posibles dobles capturas: {2}. Abre Inventario → Revisión para corregirlo.', 'Stock mismatches: {0} · Import copies: {1} · Possible double entries: {2}. Open Inventory → Review to fix it.'],

@@ -804,6 +804,14 @@ export const createItem = async (req: Request, res: Response): Promise<void> => 
       return created;
     });
 
+    await writeAuditLog({
+      userId: user_id ?? null,
+      action: 'ITEM_CREATE',
+      entity: 'inventory',
+      entityId: newItem.id,
+      summary: `Repuesto ${newItem.internal_code} · ${newItem.name} creado`,
+    });
+
     if (initialStock > 0 && user_id) {
       const actor = await prisma.user.findUnique({ where: { id: user_id }, select: { name: true } });
       await writeAuditLog({
