@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
-import { Link, useNavigate } from 'react-router-dom';
-import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, ClipboardCheck, Copy, RotateCcw } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, Copy, RotateCcw } from 'lucide-react';
 import type { WorkOrder } from '../api/workOrders';
-import { getWorkOrderById, reopenWorkOrder } from '../api/workOrders';
-import { WarrantyNotice } from './assets/WarrantyNotice';
+import { getWorkOrderById } from '../api/workOrders';
 import { useAuth } from '../context/AuthContext';
 import { getUsers } from '../api/users';
 import { useFieldConfig } from '../api/fieldConfig';
@@ -19,12 +18,11 @@ import { createPortal } from 'react-dom';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { ErrorBoundary } from './ErrorBoundary';
 import { generateWorkOrderPDF } from '../utils/pdfGenerator';
-import { SlaBadge } from './SlaBadge';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { useWorkOrderPresence } from '../hooks/useWorkOrderPresence';
 import { socket } from '../api/socket';
 import { useTechnicianMobileShell } from '../hooks/useTechnicianMobileShell';
-import { formatDate, formatDateOnly, formatDateTime } from '../utils/dateUtils';
+import { formatDate } from '../utils/dateUtils';
 import { formatCurrency } from '../utils/currency';
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
 import { InfoTip } from './common/InfoTip';
@@ -36,19 +34,21 @@ import { WorkOrderCostsSection } from './workorders/WorkOrderCostsSection';
 import { WorkOrderCrewSection } from './workorders/WorkOrderCrewSection';
 import { WorkOrderTasksSection } from './workorders/WorkOrderTasksSection';
 import { WorkOrderPurchasesSection } from './workorders/WorkOrderPurchasesSection';
-import { RepeatFailureNotice } from './workorders/RepeatFailureNotice';
 import { WorkOrderContractorSection } from './workorders/WorkOrderContractorSection';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { WorkOrderApprovalSection } from './workorders/WorkOrderApprovalSection';
 import { FilesPanel } from './common/FilesPanel';
-import { mediaUrl } from '../utils/mediaUrl';
 import { SearchableSelect } from './ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
 import { WorkOrderPartsPicker, type UsedItem } from './workOrderDetail/WorkOrderPartsPicker';
-import { EvidenceThumb } from './workOrderDetail/EvidenceThumb';
 import { WorkOrderRcaSection, type RcaProblem } from './workOrderDetail/WorkOrderRcaSection';
-import { statusLabel, initialsOf, workedTimeLabel, pausedTimeLabel } from './workOrderDetail/workOrderTime';
+import { statusLabel, initialsOf, workedTimeLabel } from './workOrderDetail/workOrderTime';
 import { asApiError } from '../utils/apiError';
+import { WorkOrderSummaryCards } from './workOrderDetail/WorkOrderSummaryCards';
+import { WorkOrderContextNotices } from './workOrderDetail/WorkOrderContextNotices';
+import { WorkOrderProblemEvidence } from './workOrderDetail/WorkOrderProblemEvidence';
+import { ReopenWorkOrderDialog } from './workOrderDetail/ReopenWorkOrderDialog';
+import { ImageZoomOverlay } from './workOrderDetail/ImageZoomOverlay';
 
 interface Props {
   workOrder: WorkOrder | null;
@@ -169,9 +169,8 @@ export const WorkOrderDetailModal = ({
   const [partsCostTotal, setPartsCostTotal] = useState(0);
   const [isKitModalOpen, setIsKitModalOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
-  const [reopenReason, setReopenReason] = useState('');
-  const [reopenBusy, setReopenBusy] = useState(false);
-  const [reopenError, setReopenError] = useState('');
+  /** Sube en cada apertura del diálogo de reapertura (limpia el error anterior). */
+  const [reopenOpenKey, setReopenOpenKey] = useState(0);
   const [kitNotice, setKitNotice] = useState<string | null>(null);
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
 
@@ -568,30 +567,6 @@ export const WorkOrderDetailModal = ({
     }
   };
 
-  /** Reabrir una orden finalizada: vuelve a Pendiente con sus técnicos (con motivo). */
-  const handleReopen = async () => {
-    const reason = reopenReason.trim();
-    if (reason.length < 5) {
-      setReopenError('Escribe el motivo de la reapertura (mínimo 5 caracteres).');
-      return;
-    }
-    setReopenBusy(true);
-    setReopenError('');
-    try {
-      await reopenWorkOrder(workOrder.id, reason);
-      setReopenOpen(false);
-      setReopenReason('');
-      try {
-        setLiveWorkOrder(await getWorkOrderById(workOrder.id));
-      } catch {
-        /* el socket refresca la orden */
-      }
-    } catch (caught) {
-      setReopenError(asApiError(caught).response?.data?.error || 'No se pudo reabrir la orden');
-    } finally {
-      setReopenBusy(false);
-    }
-  };
 
   /** Duplicar: abre «Nueva orden» con los datos y pasos de esta orden. */
   const handleDuplicate = () => {
@@ -750,212 +725,16 @@ export const WorkOrderDetailModal = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-3">
-              <div>
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Activo Asociado</span>
-                <div className="font-medium text-slate-800 dark:text-slate-100 break-words">{workOrder.asset?.name || 'Desconocido'}</div>
-                {workOrder.asset?.parent && (
-                  <div className="text-[11.5px] text-slate-500 dark:text-slate-400 break-words">Componente de {workOrder.asset.parent.name}</div>
-                )}
-              </div>
-              <div className="sm:border-l sm:pl-3 md:border-l-0 md:pl-0 lg:border-l lg:pl-3 border-slate-200 dark:border-slate-700/60">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Zona</span>
-                <div className="font-medium text-slate-800 dark:text-slate-100 break-words">{workOrder.zone?.name || 'Sin Zona'}</div>
-              </div>
-            </div>
+          <WorkOrderSummaryCards workOrder={workOrder} fields={fields} />
 
-            {workOrder.status === 'FINALIZADO' && workOrder.started_at && workOrder.completed_at ? (
-              <div className="bg-blue-50/50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900/50">
-                <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider block mb-2 flex items-center gap-1">
-                  <Clock size={14} /> Registro de Tiempos
-                </span>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400 block text-xs">Inicio:</span>
-                    <span className="font-medium text-slate-800 dark:text-slate-100">{formatDateTime(workOrder.started_at)}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 dark:text-slate-400 block text-xs">Fin:</span>
-                    <span className="font-medium text-slate-800 dark:text-slate-100">{formatDateTime(workOrder.completed_at)}</span>
-                  </div>
-                  <div className="col-span-2 mt-1">
-                    <span className="text-slate-500 dark:text-slate-400 block text-xs">Tiempo Neto Trabajado:</span>
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300">{workedTimeLabel(workOrder)}</span>
-                  </div>
-                  {pausedTimeLabel(workOrder) && (
-                    <div className="col-span-2">
-                      <span className="text-slate-500 dark:text-slate-400 block text-xs">Tiempo en Pausa (Espera):</span>
-                      <span className="font-medium text-amber-600">{pausedTimeLabel(workOrder)}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">Estado Actual</span>
-                <div className="font-medium text-slate-800 dark:text-slate-100">{statusLabel(workOrder.status)}</div>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-4">
-            {fields.show('priority') && (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('priority', 'Prioridad')}</span>
-                <div className={`text-sm font-bold ${
-                  workOrder.priority === 'URGENTE' ? 'text-red-600' :
-                  workOrder.priority === 'BAJO' ? 'text-slate-500 dark:text-slate-400' : 'text-blue-600'
-                }`}>{workOrder.priority}</div>
-              </div>
-            )}
-            <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">SLA</span>
-              <div className="mt-0.5">
-                <SlaBadge sla={workOrder.sla} />
-              </div>
-            </div>
-            {fields.show('maintenance_type') && (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('maintenance_type', 'Tipo')}</span>
-                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.maintenance_type}</div>
-              </div>
-            )}
-            {workOrder.category?.name && fields.show('category') && (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('category', 'Categoría')}</span>
-                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.category.name}</div>
-              </div>
-            )}
-            {(fields.show('requester') || workOrder.requester_name) && (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('requester', 'Solicitante')}</span>
-                <div className="text-sm font-medium text-slate-700 dark:text-slate-200 break-words">{workOrder.requester_name || '-'}</div>
-              </div>
-            )}
-            {fields.show('production_group') && (
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('production_group', 'Grupo')}</span>
-                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{workOrder.production_group}</div>
-              </div>
-            )}
-          </div>
-
-          {workOrder.checklist_row && (
-            <Link
-              to={`/checklists/${workOrder.checklist_row.checklist.id}`}
-              className="mb-4 flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 hover:bg-sky-100 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100 dark:hover:bg-sky-950/50"
-            >
-              <ClipboardCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-sky-600" />
-              <span>{`Detectada en el checklist del ${formatDateOnly(workOrder.checklist_row.checklist.date)}: ${workOrder.checklist_row.activity_name}`}</span>
-            </Link>
-          )}
-
-          {(displayWO.reopen_count ?? 0) > 0 && (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-sm text-orange-900 dark:border-orange-900/60 dark:bg-orange-950/30 dark:text-orange-100">
-              <RotateCcw size={16} aria-hidden className="mt-0.5 shrink-0 text-orange-600" />
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {displayWO.reopen_count === 1
-                    ? `Orden reabierta${displayWO.reopened_at ? ` el ${formatDateTime(displayWO.reopened_at)}` : ''}`
-                    : `Orden reabierta ${displayWO.reopen_count} veces${displayWO.reopened_at ? ` (última: ${formatDateTime(displayWO.reopened_at)})` : ''}`}
-                </p>
-                {displayWO.reopen_reason && <p className="text-xs opacity-90">{`Motivo: ${displayWO.reopen_reason}`}</p>}
-              </div>
-            </div>
-          )}
-
-          {!isClosed && (
-            <div className="mb-4 empty:hidden">
-              <WarrantyNotice until={displayWO.asset?.warranty_until} notes={displayWO.asset?.warranty_notes} compact={displayWO.maintenance_type !== 'CORRECTIVO'} />
-            </div>
-          )}
-
-          {workOrder.maintenance_type === 'CORRECTIVO' && (
-            <div className="mb-4">
-              <RepeatFailureNotice assetId={workOrder.asset_id} excludeId={workOrder.id} compact />
-            </div>
-          )}
+          <WorkOrderContextNotices workOrder={workOrder} displayWO={displayWO} isClosed={isClosed} />
 
           <WorkOrderEstimate
             workOrder={workOrder}
             canEdit={user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR'}
           />
 
-          {workOrder.machine_stopped && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-100 rounded-xl flex items-center gap-2 text-red-700 font-medium text-sm">
-              <Ban size={16} />{' '}
-              {fields.label('machine_stopped', '') ? `${fields.label('machine_stopped', '')}: Sí` : '¡Esta falla reporta paro de máquina!'}
-            </div>
-          )}
-
-          <div className="bg-slate-50 dark:bg-slate-950 p-3 sm:p-4 rounded-xl border border-slate-100 dark:border-slate-800 mb-4">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-1">{fields.label('description', 'Descripción del Problema')}</span>
-            <div className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
-              {workOrder.description || <span className="italic text-slate-400">Sin descripción...</span>}
-            </div>
-
-            {(displayWO.request_image_url && displayWO.request_image_url !== displayWO.before_image_url) ||
-            displayWO.before_image_url ||
-            displayWO.after_image_url ? (
-              <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-3">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block mb-2">
-                  <span title="Fotos de la falla reportada, del estado antes y del resultado después del trabajo.">Evidencias fotográficas</span>
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {displayWO.request_image_url &&
-                    displayWO.request_image_url !== displayWO.before_image_url && (
-                      <EvidenceThumb
-                        src={mediaUrl(displayWO.request_image_url)}
-                        alt="Falla reportada"
-                        label="Al reportar"
-                        onZoom={() => setZoomSrc(mediaUrl(displayWO.request_image_url))}
-                      />
-                    )}
-                  {displayWO.before_image_url && (
-                    <EvidenceThumb
-                      src={mediaUrl(displayWO.before_image_url)}
-                      alt="Antes"
-                      label="Antes de reparar"
-                      onZoom={() => setZoomSrc(mediaUrl(displayWO.before_image_url))}
-                    />
-                  )}
-                  {displayWO.after_image_url && (
-                    <EvidenceThumb
-                      src={mediaUrl(displayWO.after_image_url)}
-                      alt="Después"
-                      label="Después"
-                      onZoom={() => setZoomSrc(mediaUrl(displayWO.after_image_url))}
-                    />
-                  )}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {displayWO.after_image_url && displayWO.signature_clean_area && displayWO.signature_delivery && (
-            <div className="mb-4 bg-emerald-50 dark:bg-emerald-950/20 p-3 sm:p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/50">
-               <span className="text-xs font-semibold text-emerald-600 uppercase tracking-wider block mb-2">Firmas de cierre</span>
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                   <div>
-                     <span className="text-xs font-semibold text-emerald-700 block mb-1"><span title="Firma de quien confirma que la zona quedó limpia y sin riesgos.">Firma Liberación de Área:</span></span>
-                     {typeof displayWO.signature_clean_area === 'string' && displayWO.signature_clean_area.startsWith('data:image') ? (
-                       <img src={displayWO.signature_clean_area} alt="Firma" className="h-16 object-contain bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 p-1 block" />
-                     ) : (
-                       <span className="text-sm font-medium text-emerald-900 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-emerald-100 block">{displayWO.signature_clean_area}</span>
-                     )}
-                   </div>
-                   <div>
-                     <span className="text-xs font-semibold text-emerald-700 block mb-1"><span title="Firma del solicitante confirmando que el equipo quedó funcionando.">Firma Entrega de Trabajo:</span></span>
-                     {typeof displayWO.signature_delivery === 'string' && displayWO.signature_delivery.startsWith('data:image') ? (
-                       <img src={displayWO.signature_delivery} alt="Firma" className="h-16 object-contain bg-white dark:bg-slate-900 rounded-lg border border-emerald-100 p-1 block" />
-                     ) : (
-                       <span className="text-sm font-medium text-emerald-900 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-emerald-100 block">{displayWO.signature_delivery}</span>
-                     )}
-                   </div>
-               </div>
-            </div>
-          )}
+          <WorkOrderProblemEvidence workOrder={workOrder} displayWO={displayWO} fields={fields} setZoomSrc={setZoomSrc} />
 
           <div className="mb-4">
             <WorkOrderTasksSection
@@ -1638,7 +1417,7 @@ export const WorkOrderDetailModal = ({
             {displayWO.status === 'FINALIZADO' && canWriteOps && hasPermission('REOPEN_WORK_ORDERS') && (
               <button
                 type="button"
-                onClick={() => { setReopenError(''); setReopenOpen(true); }}
+                onClick={() => { setReopenOpenKey((k) => k + 1); setReopenOpen(true); }}
                 title="Vuelve a abrir la orden (Pendiente, mismos técnicos) si el trabajo no quedó bien"
                 className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors dark:bg-orange-950/40 dark:text-orange-300"
               >
@@ -1688,43 +1467,13 @@ export const WorkOrderDetailModal = ({
         </div>
       </div>
     </div>
-    {reopenOpen && (
-      <div className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reopen-title">
-        <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
-          <h3 id="reopen-title" className="flex items-center gap-2 text-base font-bold text-slate-800 dark:text-slate-100">
-            <RotateCcw size={18} className="text-orange-600" /> {`Reabrir ${formatWorkOrderFolio(workOrder.folio)}`}
-          </h3>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            La orden vuelve a Pendiente con los mismos técnicos, que reciben el aviso. Se piden de nuevo las firmas al cerrarla; lo consumido y el tiempo se conservan. Cuenta como retrabajo.
-          </p>
-          <label htmlFor="reopen-reason" className="mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">Motivo</label>
-          <textarea
-            id="reopen-reason"
-            autoFocus
-            rows={3}
-            maxLength={500}
-            value={reopenReason}
-            onChange={(e) => setReopenReason(e.target.value)}
-            placeholder="Ej. La fuga regresó al arrancar la línea"
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
-          {reopenError && <p className="mt-2 text-xs font-medium text-rose-600">{reopenError}</p>}
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setReopenOpen(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={reopenBusy}
-              onClick={() => void handleReopen()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-4 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-60"
-            >
-              {reopenBusy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Reabrir orden
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
+    <ReopenWorkOrderDialog
+      workOrder={workOrder}
+      open={reopenOpen}
+      openKey={reopenOpenKey}
+      onClose={() => setReopenOpen(false)}
+      onReopened={setLiveWorkOrder}
+    />
     {isKitModalOpen && (
       <ConsumeKitModal
         isOpen={isKitModalOpen}
@@ -1740,30 +1489,7 @@ export const WorkOrderDetailModal = ({
         }}
       />
     )}
-    {zoomSrc && (
-      <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4"
-        onClick={() => setZoomSrc(null)}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Vista ampliada de evidencia"
-      >
-        <button
-          type="button"
-          onClick={() => setZoomSrc(null)}
-          className="absolute top-4 right-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
-          aria-label="Cerrar zoom"
-        >
-          <X size={22} />
-        </button>
-        <img
-          src={zoomSrc}
-          alt="Evidencia ampliada"
-          className="max-h-[92vh] max-w-[96vw] object-contain rounded-lg shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        />
-      </div>
-    )}
+    <ImageZoomOverlay zoomSrc={zoomSrc} setZoomSrc={setZoomSrc} />
     </ErrorBoundary>,
     document.body
   );
