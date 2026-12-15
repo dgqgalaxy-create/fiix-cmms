@@ -49,6 +49,8 @@ chown "${RUN_USER}:" "${U}"
 chmod 0775 "${U}"
 # Archivos que hubiera dejado Docker como root antes de instalar.
 find "${U}" -maxdepth 1 -type f -exec chown "${RUN_USER}:" {} + 2>/dev/null || true
+# Archivos de Git que hubiera dejado un «sudo git pull»: sin esto el agente no puede descargar.
+chown -R "${RUN_USER}:" "${APP_DIR}/.git"
 chmod +x "${APP_DIR}/scripts/manvik-updater.sh" "${APP_DIR}/update.sh" 2>/dev/null || true
 ok "Carpeta compartida con la app: ${U} (usuario ${RUN_USER})"
 

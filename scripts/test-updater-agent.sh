@@ -119,6 +119,26 @@ run_agent
 status_has '"state":"success"' && status_has '"version_to":"1.2.0"' \
   && pass "reintento correcto tras la falla" || fail "el reintento falló: $(cat "${W}/.updater/status.json" 2>/dev/null)"
 
+# 9. Archivos de .git de otro usuario (quedó un «sudo git pull»): dice cómo arreglarlo.
+publish 1.3.0
+OBJ="$(find "${W}/.git/objects" -type f | head -n1)"
+if [ "$(id -u)" -eq 0 ] && id nobody >/dev/null 2>&1 && chown nobody "${OBJ}" 2>/dev/null; then
+  request 88888888-8888-4888-8888-888888888888 1.3.0
+  run_agent
+  if status_has '"state":"failed"' && status_has 'sudo chown -R' && status_has 'v1.2.0 sigue funcionando'; then
+    pass "detecta archivos de Git de otro usuario y dice cómo arreglarlo"
+  else
+    fail "no detectó los archivos de otro usuario: $(cat "${W}/.updater/status.json" 2>/dev/null)"
+  fi
+  chown "$(id -un)" "${OBJ}"
+  request 99999999-9999-4999-8999-999999999999 1.3.0
+  run_agent
+  status_has '"state":"success"' && status_has '"version_to":"1.3.0"' \
+    && pass "tras arreglar los permisos, actualiza" || fail "no actualizó tras arreglar permisos: $(cat "${W}/.updater/status.json" 2>/dev/null)"
+else
+  echo "  [--] prueba de permisos de .git omitida (requiere root)"
+fi
+
 if [ "${FAILS}" -gt 0 ]; then
   echo "  ${FAILS} prueba(s) del agente fallaron." >&2
   exit 1

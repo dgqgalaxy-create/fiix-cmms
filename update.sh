@@ -18,6 +18,14 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${APP_DIR}"
+# Si se corre con sudo, git deja archivos de root en .git y después el actualizador de la
+# app (que corre con el usuario dueño de la carpeta) ya no puede descargar. Al terminar se
+# devuelven al dueño.
+APP_OWNER="$(stat -c %U "${APP_DIR}" 2>/dev/null || true)"
+if [ "$(id -u)" -eq 0 ] && [ -n "${APP_OWNER}" ] && [ "${APP_OWNER}" != "root" ]; then
+  trap 'chown -R "${APP_OWNER}:" "${APP_DIR}/.git" 2>/dev/null || true' EXIT
+  chown -R "${APP_OWNER}:" "${APP_DIR}/.git" 2>/dev/null || true
+fi
 # Huella de este script: si la versión que se instala trae otro update.sh, se sigue con
 # ese (ver «Continuar con el update.sh nuevo» más abajo).
 SELF_SUM="$(sha256sum < "${APP_DIR}/update.sh" 2>/dev/null || true)"

@@ -73,7 +73,20 @@ main() {
   write_status running "Preparando la actualización"
   log "Solicitud ${ID}: actualizar de v${FROM:-?} a v${TO}"
 
+  # Si alguien usó «sudo git pull» o «sudo ./update.sh», quedan archivos de .git de root y
+  # este usuario ya no puede guardar lo que descarga. Se detecta antes y se dice cómo arreglarlo.
+  local ME FOREIGN
+  ME="$(id -un)"
+  FOREIGN="$(find "${APP_DIR}/.git" ! -user "${ME}" -print -quit 2>/dev/null)"
+  if [ -n "${FOREIGN}" ]; then
+    log "Archivo de Git que no es de ${ME}: ${FOREIGN} (dueño: $(stat -c %U "${FOREIGN}" 2>/dev/null || echo '?'))"
+    finish failed "$(perm_fix_message)"
+  fi
+
   if ! GIT_TERMINAL_PROMPT=0 git fetch --quiet origin main >>"${LOG}" 2>&1; then
+    if grep -qi "insufficient permission\|permission denied" "${LOG}"; then
+      finish failed "$(perm_fix_message)"
+    fi
     finish failed "No se pudo descargar la versión nueva de GitHub. La versión v${FROM:-actual} sigue funcionando."
   fi
   local TARGET_SHA MAIN_VERSION
@@ -111,6 +124,10 @@ main() {
     finish failed "No se pudo construir la v${TO}; la v${FROM:-actual} sigue funcionando."
   fi
   finish failed "No se pudo completar la actualización a la v${TO} (versión en uso: v${NOW_VERSION:-?}). Revisa el detalle."
+}
+
+perm_fix_message() {
+  printf '%s' "Hay archivos de Git en el servidor que no son del usuario $(id -un) (alguien usó sudo con git o update.sh), así que no se pudo descargar la versión nueva. En el servidor, dentro de la carpeta de la app, ejecuta: sudo chown -R $(id -un): .git — y vuelve a intentarlo. La versión v${FROM:-actual} sigue funcionando."
 }
 
 now() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
