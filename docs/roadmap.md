@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.150.0 (16 de diciembre de 2026) — Estable
+
+- **Órdenes de trabajo y móvil:** lista con indicadores compactos, filtros principales a la vista y **Más filtros**, menú **Exportar**, **prioridad visible** (franja y etiqueta) y **tarjeta móvil compacta**; ficha con **Más acciones** y secciones vacías plegadas; **Calendario**, **Horarios** y **Checklist diario** adaptados al celular; reloj a.m./p.m. sin segundos.
+
+[Detalle de la versión](releases/v1.150.0.md).
+
 ### Novedades en v1.149.0 (15 de diciembre de 2026) — Estable
 
 - **Mejoras M-1 a M-11:** la app **no arranca con una base vacía** si otra del servidor tiene los datos; **avisos semanales** de revisión de inventario y de stock bajo con borradores de OC; **botón del sistema de compras configurable**; pestaña **Cambios** en repuestos y activos; **verificación en dos pasos** opcional y contraseña mínima de 6; **nombres de campos** configurados también en fichas, PDF y Excel; **campos personalizados** en filtros y exportaciones (y Excel de activos); ficha de orden dividida y avisos de lint 225 → 140.

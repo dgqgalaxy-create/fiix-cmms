@@ -1,6 +1,6 @@
 ﻿import React, { useState, useMemo } from 'react';
 import type { WorkOrder } from '../api/workOrders';
-import { Clock, CheckCircle2, AlertCircle, Wrench, Calendar, MapPin, Tag, User, ChevronUp, ChevronDown, Camera, MessageSquare, Eye, Trash2, MoreVertical, EyeOff, GripVertical, Columns3, Table2, LayoutGrid } from 'lucide-react';
+import { Clock, CheckCircle2, AlertCircle, Wrench, Calendar, MapPin, User, ChevronUp, ChevronDown, Camera, MessageSquare, Eye, Trash2, MoreVertical, EyeOff, GripVertical, Columns3, Table2, LayoutGrid } from 'lucide-react';
 import { SlaBadge } from './SlaBadge';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { formatTime } from '../utils/dateUtils';
@@ -23,6 +23,30 @@ interface Props {
   /** Eliminar orden (permiso DELETE_WORK_ORDERS). */
   onDelete?: (wo: WorkOrder) => void;
 }
+
+/** Color de la franja izquierda y etiqueta de prioridad (rojo = urgente). */
+const PRIORITY_META: Record<string, { label: string; stripe: string; pill: string; rowShadow: string }> = {
+  URGENTE: {
+    label: 'Urgente',
+    stripe: 'border-l-red-500',
+    pill: 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300',
+    rowShadow: 'shadow-[inset_4px_0_0_0_#ef4444]',
+  },
+  NORMAL: {
+    label: 'Normal',
+    stripe: 'border-l-sky-200 dark:border-l-sky-800',
+    pill: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300',
+    rowShadow: 'shadow-[inset_4px_0_0_0_#bae6fd]',
+  },
+  BAJO: {
+    label: 'Bajo',
+    stripe: 'border-l-slate-300 dark:border-l-slate-600',
+    pill: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    rowShadow: 'shadow-[inset_4px_0_0_0_#cbd5e1]',
+  },
+};
+
+const CLOSED_STATUSES = ['FINALIZADO', 'ANULADO'];
 
 const getInitials = (name: string) => {
   return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -90,6 +114,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
 
   // Nombre configurado en «Campos de Manvik» (M-4).
   const fields = useFieldConfig('WORK_ORDER');
+  const showPriority = fields.show('priority');
 
   /* ---- Preferencias de tabla: anchos, columnas ocultas y vista ---- */
   const WO_COLUMNS: { key: WoCol; label: string; defaultWidth: number; sort?: 'folio' | 'asset' | 'date' | 'status'; align?: 'left' | 'right' }[] = [
@@ -280,10 +305,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
   return (
     <div className="wo-print-list">
       {/* Barra de la tabla: columnas visibles y vista tabla/tarjetas */}
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2 print:hidden">
-        <span className="mr-auto text-[11px] text-slate-400 dark:text-slate-500">
-          Arrastra el borde de un encabezado para cambiar el ancho · ⋮ para opciones
-        </span>
+      <div className="mb-2 hidden flex-wrap items-center justify-end gap-2 print:hidden xl:flex">
         <div className="flex overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
           <button
             type="button"
@@ -309,6 +331,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
             type="button"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={() => setOpenMenu(openMenu === 'columns' ? null : 'columns')}
+            title="Elige columnas. Arrastra el borde de un encabezado para cambiar su ancho."
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <Columns3 size={14} /> Columnas
@@ -356,219 +379,155 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
       <div
         className={
           view === 'cards'
-            ? 'wo-print-cards grid gap-3 sm:grid-cols-2 xl:grid-cols-3 print:hidden'
-            : 'wo-print-cards block xl:hidden print:hidden flex flex-col gap-3'
+            ? 'wo-print-cards grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3 print:hidden'
+            : 'wo-print-cards xl:hidden print:hidden flex flex-col gap-2.5'
         }
       >
         {sortedWorkOrders.map((wo) => {
           const cardPhotoUrl = wo.request_image_url || wo.before_image_url;
           const comment = commentPreview(wo);
+          const priority = PRIORITY_META[wo.priority] ?? null;
+          const requester = wo.requester_name || wo.created_by?.name || '';
+          const techs = wo.assigned_technicians ?? [];
+          const overdue = !!wo.due_date && new Date(wo.due_date) < new Date() && !CLOSED_STATUSES.includes(wo.status);
           return (
-        <div 
-          key={wo.id} 
+        <div
+          key={wo.id}
           onClick={() => onRowClick && onRowClick(wo)}
           onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, wo }); }}
-          className="group bg-white dark:bg-slate-900 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-500 transition-all cursor-pointer overflow-hidden flex flex-col md:flex-row"
+          className={`group relative isolate overflow-hidden rounded-xl border border-slate-200 border-l-4 bg-white p-3 shadow-sm transition-all cursor-pointer hover:border-blue-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-500 ${
+            priority && showPriority ? priority.stripe : 'border-l-slate-200 dark:border-l-slate-700'
+          }`}
         >
-          {/* Main Content Area */}
-          <div className="relative isolate overflow-hidden p-4 md:p-5 flex-1 flex flex-col">
-            {cardPhotoUrl && (
-              <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-                <img
-                  src={mediaUrl(cardPhotoUrl)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover object-right opacity-[0.49] blur-[1px] dark:opacity-[0.43]"
-                />
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.96)_28%,rgba(255,255,255,0.84)_52%,rgba(255,255,255,0.58)_74%,rgba(255,255,255,0.28)_100%)] dark:bg-[linear-gradient(to_right,rgba(30,41,59,0.99)_0%,rgba(30,41,59,0.96)_28%,rgba(30,41,59,0.86)_52%,rgba(15,23,42,0.62)_74%,rgba(15,23,42,0.38)_100%)]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-white/45 via-transparent to-white/25 dark:from-slate-900/60 dark:to-slate-800/30" />
-              </div>
-            )}
+          {cardPhotoUrl && (
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-0 w-1/2" aria-hidden="true">
+              <img
+                src={mediaUrl(cardPhotoUrl)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover opacity-30 dark:opacity-25"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white/20 dark:from-slate-900 dark:via-slate-900/80 dark:to-slate-900/30" />
+            </div>
+          )}
 
-            <div className="relative z-10 flex justify-between items-start mb-2 gap-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-slate-800 text-white px-2 py-0.5 rounded text-xs font-bold tracking-wide">
-                  {formatWorkOrderFolio(wo.folio)}
+          {/* Renglón 1: folio, avisos y estado */}
+          <div className="relative z-10 flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white dark:bg-slate-700">
+                {formatWorkOrderFolio(wo.folio)}
+              </span>
+              {priority && showPriority && wo.priority !== 'NORMAL' && (
+                <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${priority.pill}`}>
+                  {wo.priority === 'URGENTE' && <AlertCircle size={10} />} {priority.label}
                 </span>
-
-                {(wo.reopen_count ?? 0) > 0 && (
-                  <span
-                    className="rounded-full border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200"
-                    title={wo.reopen_reason ? `Reabierta. Motivo: ${wo.reopen_reason}` : 'Reabierta'}
-                  >
-                    Reabierta
-                  </span>
-                )}
-
-                {cardPhotoUrl && (
-                  <span
-                    className="inline-flex items-center justify-center rounded-full border border-emerald-200/80 bg-white/85 p-1 text-emerald-700 shadow-sm backdrop-blur-sm dark:border-emerald-800 dark:bg-slate-900/80 dark:text-emerald-300"
-                    title="Incluye foto de la solicitud"
-                    aria-label="Incluye foto de la solicitud"
-                  >
-                    <Camera size={12} />
-                  </span>
-                )}
-
-                {comment && (
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full border border-sky-200/90 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-200"
-                    title={`${comment.n} comentario${comment.n === 1 ? '' : 's'}`}
-                  >
-                    <MessageSquare size={11} />
-                    {comment.n}
-                  </span>
-                )}
-                
-                {wo.priority === 'URGENTE' && (
-                  <span className="bg-red-50 text-red-600 px-2 py-0.5 rounded text-[10px] font-bold border border-red-100 uppercase tracking-widest flex items-center gap-1">
-                    <AlertCircle size={10} /> Urgente
-                  </span>
-                )}
-                
-                {wo.maintenance_plan_id && (
-                  <span className="bg-purple-50 text-purple-600 px-2 py-0.5 rounded text-[10px] font-bold border border-purple-100 uppercase tracking-widest flex items-center gap-1" title="Generado por Plan Preventivo">
-                    <Clock size={10} /> Auto
-                  </span>
-                )}
-                <SlaBadge sla={wo.sla} compact />
-              </div>
-              <div className="md:hidden">
-                {getStatusBadge(wo.status)}
-              </div>
-            </div>
-            
-            <h3 className="relative z-10 font-bold text-slate-900 dark:text-slate-100 text-base mb-1 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
-              <User size={16} className="text-slate-400 dark:text-slate-400" />
-              {wo.requester_name || wo.created_by?.name || 'Solicitante desconocido'}
-            </h3>
-            
-            <div className="relative z-10 mb-4">
-              <p className="text-slate-700 dark:text-slate-200 dark:text-slate-300 font-medium text-sm leading-relaxed">
-                {wo.title}
-              </p>
-              {wo.description && wo.description !== wo.title && (
-                <p className="text-slate-500 dark:text-slate-400 dark:text-slate-300 text-sm line-clamp-2 leading-relaxed mt-0.5">
-                  {wo.description}
-                </p>
               )}
-              {comment && (
-                <div className="mt-1.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700/80 dark:text-sky-400/80">
-                    Comentarios ({comment.n})…
-                  </p>
-                  <p className="mt-0.5 flex items-start gap-1.5 text-[11px] text-sky-800/90 dark:text-sky-300/90 line-clamp-2">
-                    <MessageSquare size={12} className="mt-0.5 shrink-0 opacity-70" />
-                    <span>
-                      <span className="font-semibold">{comment.author}:</span> {comment.text}
-                    </span>
-                  </p>
-                </div>
+              {wo.approval_status === 'PENDIENTE' && (
+                <span className="rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                  Por aprobar
+                </span>
               )}
-            </div>
-
-            <div className="relative z-10 mt-auto flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400 dark:text-slate-300">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-md border border-slate-100 dark:border-slate-800">
-                <div className="w-4 h-4 rounded bg-emerald-100 dark:bg-emerald-900/40 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 dark:text-emerald-400 flex items-center justify-center font-bold text-[8px] shrink-0">
-                  {wo.asset.name.substring(0, 2).toUpperCase()}
-                </div>
-                <span className="font-semibold truncate max-w-[120px]" title={wo.asset.name}>{wo.asset.name}</span>
-              </div>
-              
-              {wo.zone?.name && (
-                <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                  <MapPin size={14} className="text-slate-400" />
-                  <span className="truncate max-w-[100px]">{wo.zone.name}</span>
-                </div>
+              {(wo.reopen_count ?? 0) > 0 && (
+                <span
+                  className="rounded-full border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200"
+                  title={wo.reopen_reason ? `Reabierta. Motivo: ${wo.reopen_reason}` : 'Reabierta'}
+                >
+                  Reabierta
+                </span>
               )}
-
-              <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                <Tag size={14} className="text-slate-400" />
-                <span className="font-medium">{wo.maintenance_type}</span>
-              </div>
+              {wo.maintenance_plan_id && (
+                <span className="inline-flex items-center gap-1 rounded border border-purple-100 bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-600 dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-300" title="Generado por Plan Preventivo">
+                  <Clock size={10} /> Auto
+                </span>
+              )}
+              <SlaBadge sla={wo.sla} compact />
             </div>
+            <div className="shrink-0">{getStatusBadge(wo.status)}</div>
           </div>
 
-          {/* Right Sidebar Area (Status, Techs, Times) */}
-          <div className="bg-slate-50/80 dark:bg-slate-900/50 p-4 md:p-5 border-t md:border-t-0 md:border-l border-slate-100 dark:border-slate-800 dark:border-slate-700 flex flex-col md:w-64 shrink-0 gap-4">
-            
-            <div className="hidden md:flex justify-end">
-              {getStatusBadge(wo.status)}
-            </div>
+          {/* Renglón 2: qué hay que hacer */}
+          <h3 className="relative z-10 mt-2 line-clamp-2 text-[15px] font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-700 dark:text-slate-100 dark:group-hover:text-blue-400">
+            {wo.title}
+          </h3>
 
-            <div className="flex flex-col gap-3">
-              {/* Technicians */}
-              <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-400 tracking-wider mb-1.5 block">Asignado A</span>
-                {wo.assigned_technicians && wo.assigned_technicians.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {wo.assigned_technicians.map((t) => (
-                      <div key={t.id} className="flex items-center gap-1.5 bg-white dark:bg-slate-900 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 dark:border-slate-600 px-2 py-1 rounded-full shadow-sm" title={t.name}>
-                        <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 flex items-center justify-center text-[9px] font-bold shrink-0">
-                          {getInitials(t.name)}
-                        </div>
-                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 dark:text-slate-300">{t.name.split(' ')[0]}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : onAssignClick ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAssignClick(wo);
-                    }}
-                    className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-xs font-medium italic hover:underline print:pointer-events-none"
-                  >
-                    <User size={14} /> Sin asignar
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-400 text-xs italic">
-                    <User size={14} /> Sin asignar
-                  </div>
-                )}
-              </div>
+          {/* Renglón 3: dónde */}
+          <div className="relative z-10 mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+            <Wrench size={12} className="shrink-0 text-slate-400" />
+            <span className="truncate font-semibold" title={wo.asset.name}>{wo.asset.name}</span>
+            {wo.zone?.name && (
+              <>
+                <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
+                <MapPin size={12} className="shrink-0 text-slate-400" />
+                <span className="truncate">{wo.zone.name}</span>
+              </>
+            )}
+          </div>
 
-              {/* Timing */}
-              <div
-                className={`space-y-1.5 bg-white dark:bg-slate-900 dark:bg-slate-800 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700 shadow-sm ${
-                  onScheduleClick
-                    ? 'cursor-pointer hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors print:pointer-events-none'
-                    : ''
-                }`}
-                onClick={onScheduleClick ? (e) => {
-                  e.stopPropagation();
-                  onScheduleClick(wo);
-                } : undefined}
-                role={onScheduleClick ? 'button' : undefined}
-                tabIndex={onScheduleClick ? 0 : undefined}
-                onKeyDown={onScheduleClick ? (e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onScheduleClick(wo);
-                  }
-                } : undefined}
-                title={onScheduleClick ? 'Agendar en calendario' : undefined}
+          {/* Renglón 4: quién y cuándo (solo lo que existe) */}
+          <div className="relative z-10 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {techs.length > 0 ? (
+              <span className="inline-flex items-center gap-1" title={techs.map((t) => t.name).join(', ')}>
+                <span className="flex -space-x-1">
+                  {techs.slice(0, 3).map((t) => (
+                    <span key={t.id} className="flex h-5 w-5 items-center justify-center rounded-full border border-white bg-blue-100 text-[8px] font-bold text-blue-700 dark:border-slate-900 dark:bg-blue-900/50 dark:text-blue-300">
+                      {getInitials(t.name)}
+                    </span>
+                  ))}
+                </span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {techs[0].name.split(' ')[0]}{techs.length > 1 ? ` +${techs.length - 1}` : ''}
+                </span>
+              </span>
+            ) : onAssignClick ? (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onAssignClick(wo); }}
+                className="inline-flex items-center gap-1 font-semibold italic text-amber-600 hover:underline dark:text-amber-400"
               >
-                <div className="flex justify-between items-center text-xs">
-                  <span className={`font-medium flex items-center gap-1 ${onScheduleClick ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-400'}`}>
-                    <Calendar size={12}/> Inicio
-                  </span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 dark:text-slate-300">
-                    {wo.scheduled_date ? formatFriendlyDate(wo.scheduled_date) : <span className="text-slate-300 dark:text-slate-600 dark:text-slate-400">-</span>}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400 dark:text-slate-400 font-medium flex items-center gap-1"><AlertCircle size={12}/> Límite</span>
-                  <span className={`font-semibold ${wo.due_date && new Date(wo.due_date) < new Date() && wo.status !== 'FINALIZADO' ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-slate-200 dark:text-slate-300'}`}>
-                    {wo.due_date ? formatFriendlyDate(wo.due_date) : <span className="text-slate-300 dark:text-slate-600 dark:text-slate-400">-</span>}
-                  </span>
-                </div>
-              </div>
-
-            </div>
+                <User size={12} /> Sin asignar
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1 italic"><User size={12} /> Sin asignar</span>
+            )}
+            {wo.scheduled_date && (
+              <span
+                className={`inline-flex items-center gap-1 ${onScheduleClick ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+                onClick={onScheduleClick ? (e) => { e.stopPropagation(); onScheduleClick(wo); } : undefined}
+                title={onScheduleClick ? 'Agendar en calendario' : 'Inicio'}
+              >
+                <Calendar size={12} /> {formatFriendlyDate(wo.scheduled_date)}
+              </span>
+            )}
+            {!wo.scheduled_date && onScheduleClick && !CLOSED_STATUSES.includes(wo.status) && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onScheduleClick(wo); }}
+                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                <Calendar size={12} /> Agendar
+              </button>
+            )}
+            {wo.due_date && (
+              <span className={`inline-flex items-center gap-1 ${overdue ? 'font-semibold text-red-600 dark:text-red-400' : ''}`} title="Límite">
+                <AlertCircle size={12} /> Límite {formatFriendlyDate(wo.due_date)}
+              </span>
+            )}
+            {cardPhotoUrl && (
+              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300" title="Incluye foto de la solicitud">
+                <Camera size={12} />
+              </span>
+            )}
+            {comment && (
+              <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300" title={`${comment.author}: ${comment.text}`}>
+                <MessageSquare size={12} /> {comment.n}
+              </span>
+            )}
+            {requester && (
+              <span className="inline-flex max-w-full items-center gap-1 truncate" title={`Solicitó: ${requester}`}>
+                <User size={11} className="shrink-0" /> <span className="truncate">{requester}</span>
+              </span>
+            )}
           </div>
         </div>
           );
@@ -692,16 +651,16 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                   key={wo.id} 
                   onClick={() => { setOpeningId(wo.id); onRowClick?.(wo); }}
                   onContextMenu={(e) => { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, wo }); }}
-                  className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group print:break-inside-avoid ${
+                  className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer group print:break-inside-avoid print:shadow-none ${
                     rowPhotoUrl ? 'wo-photo-row' : ''
-                  }`}
+                  } ${showPriority && PRIORITY_META[wo.priority] ? PRIORITY_META[wo.priority].rowShadow : ''}`}
                   style={rowPhotoUrl
                     ? ({ '--wo-photo-url': `url("${mediaUrl(rowPhotoUrl)}")` } as React.CSSProperties)
                     : undefined}
                 >
-                  <td className={`${colClass('folio')} wo-print-col-orden px-6 py-4 print:px-0.5 print:py-0.5 align-top print:align-top whitespace-nowrap`}>
+                  <td className={`${colClass('folio')} wo-print-col-orden px-6 py-4 print:px-0.5 print:py-0.5 align-top print:align-top`}>
                     <div className="flex flex-col gap-1.5 print:gap-0 items-start">
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap">
                         <span className="bg-slate-800 dark:bg-slate-700 text-white px-2.5 py-1 print:px-0.5 print:py-0 rounded-md print:rounded-sm text-xs print:text-[7.5px] font-bold tracking-wide print:tracking-normal">
                           {formatWorkOrderFolio(wo.folio)}
                         </span>
@@ -748,11 +707,6 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                         >
                           <MessageSquare size={11} />
                           {comment.n}
-                        </span>
-                      )}
-                      {wo.priority === 'URGENTE' && (
-                        <span className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded text-[10px] font-bold border border-red-100 dark:border-red-800 uppercase tracking-widest flex items-center gap-1 print:hidden">
-                          <AlertCircle size={10} /> Urgente
                         </span>
                       )}
                       <span className="print:hidden"><SlaBadge sla={wo.sla} compact /></span>
@@ -863,7 +817,15 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
                     {formatPrintDate(wo.completed_at)}
                   </td>
                   <td className={`${colClass('status')} wo-print-col-status px-6 py-4 print:px-0.5 print:py-0.5 align-top text-right print:text-left whitespace-nowrap`}>
-                    {getStatusBadge(wo.status)}
+                    <div className="flex flex-col items-end gap-1.5 print:items-start print:gap-0">
+                      {getStatusBadge(wo.status)}
+                      {showPriority && PRIORITY_META[wo.priority] && wo.priority !== 'NORMAL' && (
+                        <span className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide print:hidden ${PRIORITY_META[wo.priority].pill}`}>
+                          {wo.priority === 'URGENTE' && <AlertCircle size={10} />}
+                          {PRIORITY_META[wo.priority].label}
+                        </span>
+                      )}
+                    </div>
                   </td>
                 </tr>
                 );

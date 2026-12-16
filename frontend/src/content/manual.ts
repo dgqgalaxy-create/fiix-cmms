@@ -132,7 +132,7 @@ export const MANUAL_SECTIONS: ManualSection[] = [
       'Revisar el aviso de falla repetida: al elegir el equipo se muestran sus correctivos de los últimos 30 días.',
       'Ver las compras ligadas a la orden en «Compras de esta orden» y, con permiso de compras, usar «Solicitar compra» para pedir la refacción que falta.',
       'Usar una plantilla al crear la orden («Usar plantilla») o guardar la actual con «Guardar como plantilla»: guarda título, datos y pasos a palomear.',
-      'Duplicar una orden desde su detalle: abre el formulario con los mismos datos y pasos para crear una nueva.',
+      'Duplicar una orden desde su detalle (botón «Más acciones» del pie): abre el formulario con los mismos datos y pasos para crear una nueva.',
       'Reabrir una orden finalizada con motivo (permiso «Reabrir órdenes»): vuelve a Pendiente con los mismos técnicos y cuenta como retrabajo.',
       'Filtrar por un campo personalizado (elige el campo y el valor) y exportar a Excel: el archivo incluye una columna por campo personalizado.',
     ],

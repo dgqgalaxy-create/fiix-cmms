@@ -7,8 +7,8 @@ import { appLocale } from '../i18n/locale';
 export const PLANT_TZ = 'America/Mexico_City';
 
 /**
- * Reloj de la hora que usa la aplicación. Respeta Configuración → Fecha y hora:
- * zona horaria y formato de 12 o 24 horas.
+ * Reloj de la hora que usa la aplicación. Respeta la zona horaria de
+ * Configuración → Fecha y hora y siempre muestra hora:minutos con a.m./p.m.
  */
 export function PlantClock({
   className = '',
@@ -22,29 +22,20 @@ export function PlantClock({
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
+    const id = window.setInterval(() => setNow(new Date()), 5000);
     return () => window.clearInterval(id);
   }, []);
 
   const prefs = getDateTimePreferences();
   const timeZone = prefs.time_zone || PLANT_TZ;
 
+  // Reloj compacto: horas y minutos con a.m./p.m. (sin segundos).
+  const clockFormat: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', hour12: true };
   let time: string;
   try {
-    time = new Intl.DateTimeFormat(appLocale(), {
-      timeZone,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: prefs.time_format === '12',
-    }).format(now);
+    time = new Intl.DateTimeFormat(appLocale(), { ...clockFormat, timeZone }).format(now);
   } catch {
-    time = new Intl.DateTimeFormat(appLocale(), {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: prefs.time_format === '12',
-    }).format(now);
+    time = new Intl.DateTimeFormat(appLocale(), clockFormat).format(now);
   }
 
   const date = formatDate(now);

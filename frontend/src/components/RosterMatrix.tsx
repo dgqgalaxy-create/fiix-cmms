@@ -120,17 +120,17 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
 
   return (
     <div className="h-full min-h-0 overflow-auto print:overflow-visible">
-      <table className="min-w-full border-separate border-spacing-0 text-left">
+      <table className="w-full min-w-full table-fixed border-separate border-spacing-0 text-left sm:table-auto">
         <thead className="sticky top-0 z-20">
           <tr>
-            <th className="sticky left-0 z-30 w-[190px] min-w-[190px] border-b border-slate-200 bg-white px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500">
-              Personal
+            <th className="sticky left-0 z-30 w-14 min-w-14 sm:w-[190px] sm:min-w-[190px] border-b border-slate-200 bg-white px-1.5 sm:px-3 py-2 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500">
+              <span className="hidden sm:inline">Personal</span>
             </th>
             {days.map((day) => (
               <th
                 key={day.iso}
                 title={day.holiday ? `Día festivo: ${day.holiday}` : undefined}
-                className={`min-w-[92px] border-b border-slate-200 px-1 py-1.5 text-center align-top dark:border-slate-700 ${
+                className={`sm:min-w-[72px] 2xl:min-w-[92px] border-b border-slate-200 px-0.5 sm:px-1 py-1.5 text-center align-top dark:border-slate-700 ${
                   day.isToday
                     ? 'bg-emerald-50 dark:bg-emerald-950/30'
                     : day.isWeekend
@@ -141,7 +141,7 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
                 <div className={`text-[10px] font-semibold uppercase ${day.isToday ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400 dark:text-slate-500'}`}>
                   {day.weekday}
                 </div>
-                <div className={`text-base font-bold ${day.isToday ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}`}>
+                <div className={`text-sm sm:text-base font-bold ${day.isToday ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}`}>
                   {day.dayNumber}
                 </div>
                 {day.holiday && <div className="mx-auto mt-0.5 h-1 w-1 rounded-full bg-fuchsia-500" />}
@@ -155,17 +155,23 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
             <tr key={person.id} className={person.is_active ? undefined : 'opacity-60'}>
               <th
                 scope="row"
-                className="sticky left-0 z-10 max-w-[190px] border-b border-slate-100 bg-white px-3 py-1 text-left align-middle dark:border-slate-800 dark:bg-slate-900"
+                className="sticky left-0 z-10 w-14 max-w-14 sm:w-auto sm:max-w-[190px] border-b border-slate-100 bg-white px-1.5 sm:px-3 py-1 text-left align-middle dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col items-center gap-0.5 sm:flex-row sm:gap-2" title={person.name}>
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-400 text-[9px] font-bold text-white dark:bg-slate-600">
                     {initials(person.name) || '?'}
                   </span>
-                  <span
-                    className="line-clamp-2 break-words text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-200"
-                    title={person.name}
-                  >
-                    {person.name}
+                  <span className="hidden min-w-0 sm:block">
+                    <span
+                      className="line-clamp-2 break-words text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-200"
+                      title={person.name}
+                    >
+                      {person.name}
+                    </span>
+                  </span>
+                  {/* Celular: solo el primer nombre, para que quepan los 7 días */}
+                  <span className="w-full truncate text-center text-[9px] font-medium leading-tight text-slate-600 dark:text-slate-300 sm:hidden">
+                    {person.name.split(' ')[0]}
                   </span>
                 </div>
               </th>
@@ -200,7 +206,7 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
                             : ''
                     }`}
                   >
-                    <div className="flex min-h-[30px] flex-col items-center justify-center gap-0.5 px-1 py-1">
+                    <div className="flex min-h-[30px] flex-col items-center justify-center gap-0.5 px-0.5 py-1 sm:px-1">
                       {cellEvents.length === 0 ? (
                         <span className="text-[11px] text-slate-300 dark:text-slate-600">·</span>
                       ) : (
@@ -216,7 +222,7 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
                                 onSelectEvent(cellEvent);
                               }}
                               title={`${person.name} — ${cellEvent.title}${cellEvent.hoursLabel ? ` · ${cellEvent.hoursLabel}` : ''}`}
-                              className={`w-full truncate rounded px-1.5 py-[2px] text-center text-[10px] font-bold leading-tight transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-500 ${
+                              className={`w-full truncate rounded px-0.5 sm:px-1.5 py-[2px] text-center text-[9px] sm:text-[10px] font-bold leading-tight transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-500 ${
                                 light ? 'text-slate-600' : 'text-white'
                               }`}
                               style={{ backgroundColor: color }}
@@ -238,7 +244,7 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
           <tr>
             <th
               scope="row"
-              className="sticky bottom-0 left-0 z-30 border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+              className="sticky bottom-0 left-0 z-30 border-t border-slate-200 bg-slate-50 px-1.5 sm:px-3 py-1.5 text-left text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
             >
               Cobertura
             </th>
@@ -249,7 +255,7 @@ export function RosterMatrix<T extends RosterMatrixEvent>({
                   day.isToday ? 'bg-emerald-50 dark:bg-emerald-950/30' : ''
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9px] leading-tight text-slate-500 dark:text-slate-400">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[9px] leading-tight text-slate-500 dark:text-slate-400">
                   {orderedCoverage(coverage[index]).map(({ key, count }) => (
                     <span key={key} className="inline-flex items-center gap-0.5 whitespace-nowrap">
                       <span

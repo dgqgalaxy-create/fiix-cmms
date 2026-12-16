@@ -107,8 +107,8 @@ export const Layout = ({ children }: { children: ReactNode }) => {
         ></div>
       )}
 
-      <header className="print:hidden fixed top-0 left-0 right-0 h-14 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between px-4 z-30 md:hidden border-b border-slate-800 dark:border-slate-900 transition-colors duration-200">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="print:hidden fixed top-0 left-0 right-0 h-14 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between gap-2 px-3 z-30 md:hidden border-b border-slate-800 dark:border-slate-900 transition-colors duration-200">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setIsSidebarOpen(true)}
             className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0"
@@ -116,13 +116,14 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           >
             <Menu size={20} />
           </button>
-          <span className="font-bold text-lg tracking-tight truncate">
+          <span className="font-bold text-lg tracking-tight whitespace-nowrap">
             {isTechMobileShell && user?.role === 'TECNICO' ? 'Mis tareas' : 'Manvik'}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 min-w-0">
           <PlantClock
             className="rounded-full bg-slate-800/80 px-2 py-1 text-[11px] font-semibold text-emerald-200"
+            withIcon={false}
             hideLabel
           />
           <button
@@ -137,12 +138,12 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           <button
             type="button"
             onClick={() => setIsVersionModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-300 bg-emerald-400/10 hover:bg-emerald-400/20 transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-xs font-bold text-emerald-300 bg-emerald-400/10 hover:bg-emerald-400/20 transition-colors"
             title="Versión, novedades y manual"
             aria-label="Abrir información de versión"
           >
             <Info size={14} />
-            v{APP_VERSION}
+            <span className="hidden sm:inline">v{APP_VERSION}</span>
           </button>
           <NotificationsBell />
           {isOnline ? (
@@ -205,13 +206,12 @@ export const Layout = ({ children }: { children: ReactNode }) => {
         <button
           type="button"
           onClick={() => setIsAIOpen(true)}
-          className={`fixed ${isTechMobileShell ? 'bottom-24' : 'bottom-5'} right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 md:bottom-6 md:right-6 print:hidden`}
+          className={`fixed ${isTechMobileShell ? 'bottom-24' : 'bottom-5'} right-3 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 p-2.5 opacity-90 sm:px-4 sm:py-3 sm:opacity-100 text-sm font-black text-white shadow-lg shadow-emerald-900/25 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 md:bottom-6 md:right-6 print:hidden`}
           aria-label="Abrir asistente Manvik AI"
           title="Abrir asistente Manvik AI"
         >
           <Sparkles size={18} />
           <span className="hidden sm:inline">Asistente IA</span>
-          <span className="sm:hidden">IA</span>
         </button>
       )}
       {isAIOpen && (

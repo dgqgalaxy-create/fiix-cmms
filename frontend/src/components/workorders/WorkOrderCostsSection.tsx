@@ -12,13 +12,15 @@ interface Props {
   workOrderId: string;
   isOpen?: boolean;
   canWrite: boolean;
+  /** Avisa cuántos costos hay (la ficha abre el panel si hay alguno). */
+  onCount?: (count: number) => void;
 }
 
 const money = (value: number) =>
   value.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 2 });
 
 /** Costos adicionales de la orden: servicios externos, fletes, refacciones compradas fuera. */
-export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite }: Props) {
+export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite, onCount }: Props) {
   const [costs, setCosts] = useState<WorkOrderCost[]>([]);
   const [total, setTotal] = useState(0);
   const [categories, setCategories] = useState<CostCategory[]>([]);
@@ -37,6 +39,7 @@ export function WorkOrderCostsSection({ workOrderId, isOpen = true, canWrite }: 
       const [data, cats] = await Promise.all([getWorkOrderCosts(workOrderId), getCostCategories()]);
       setCosts(data.costs);
       setTotal(data.total);
+      onCount?.(data.costs.length);
       setCategories(cats);
     } catch {
       setError('No se pudieron cargar los costos.');

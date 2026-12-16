@@ -25,10 +25,13 @@ export const WorkOrderRelations = ({
   workOrderId,
   isOpen,
   canWrite,
+  onCount,
 }: {
   workOrderId: string;
   isOpen: boolean;
   canWrite: boolean;
+  /** Avisa cuántas relaciones hay (la ficha abre el panel si hay alguna). */
+  onCount?: (count: number) => void;
 }) => {
   const [rows, setRows] = useState<WorkOrderRelationRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,14 +58,16 @@ export const WorkOrderRelations = ({
   const load = useCallback(async () => {
     setIsLoading(true);
     try {
-      setRows(await getWorkOrderRelations(workOrderId));
+      const next = await getWorkOrderRelations(workOrderId);
+      setRows(next);
+      onCount?.(next.length);
       setError(null);
     } catch {
       setError('No se pudieron cargar las relaciones.');
     } finally {
       setIsLoading(false);
     }
-  }, [workOrderId]);
+  }, [workOrderId, onCount]);
 
   useEffect(() => {
     if (!isOpen) return;

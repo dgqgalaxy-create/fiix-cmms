@@ -39,6 +39,11 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: Órdenes de trabajo más limpia: indicadores compactos, filtros principales a la vista y el resto en «Más filtros» (en celular, botón Filtros), y Excel, CSV y PDF en el menú Exportar.",
+    "Mejora: la prioridad se ve en cada orden (franja de color y etiqueta Urgente o Bajo) y la tarjeta en celular es más compacta: folio, estado, título, equipo, técnico y fechas.",
+    "Mejora: ficha de la orden con Duplicar, Consumir kit, Anular y Eliminar en «Más acciones», y relaciones, contratista, cuadrilla y costos plegados cuando están vacíos.",
+    "Mejora: Calendario, Horarios y Checklist diario adaptados al celular (barra de navegación propia, semana completa visible y tarjetas por actividad con «Todo bien» y avance).",
+    "Mejora: el reloj del encabezado muestra la hora en a.m./p.m. sin segundos y el nombre Manvik ya no queda tapado en celular.",
     "Nuevo: verificación en dos pasos opcional (Sesiones → app autenticadora, con 8 códigos de respaldo). El Administrador puede quitarla si alguien pierde el celular. Contraseña mínima de 6 caracteres.",
     "Nuevo: pestaña «Cambios» en la ficha del repuesto y del activo: quién cambió qué dato, cuándo y de qué valor a cuál.",
     "Nuevo: filtro por campo personalizado en Órdenes, Repuestos y Activos; los Excel incluyen los campos personalizados y Activos tiene botón Excel.",

@@ -18,8 +18,8 @@ export type WorkOrderSla = {
 
 const LABELS: Record<SlaLevel, string> = {
   OK: 'Dentro de SLA',
-  RISK: 'En riesgo',
-  BREACHED: 'Vencido',
+  RISK: 'SLA en riesgo',
+  BREACHED: 'SLA vencido',
   'N/A': 'SLA N/A',
 };
 

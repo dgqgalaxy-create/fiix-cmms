@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.149.0 - 15 de Diciembre, 2026)*
+*(Versión 1.150.0 - 15 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,30 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.150.0 — 16 de diciembre de 2026
+
+### Órdenes de trabajo
+
+- **Lista más limpia:** los indicadores (Abiertas, En progreso…) son compactos. Estado, prioridad y zonas quedan a la
+  vista; el resto de filtros está en **Más filtros**. En celular, el botón **Filtros** abre todos los filtros en una
+  hoja inferior y **Ver resultados** la cierra.
+- **Exportar:** Excel (.xlsx), CSV y PDF están en un solo menú **Exportar**.
+- **Prioridad visible:** franja de color a la izquierda (roja urgente, azul normal, gris baja) y etiqueta **Urgente** o
+  **Bajo**. El SLA dice **SLA vencido** o **SLA en riesgo**.
+- **Tarjeta en celular:** folio, estado, título, equipo y zona, técnico, fecha de inicio y límite (en rojo si ya
+  venció). Si no tiene técnico aparece **Sin asignar**; si no tiene fecha, **Agendar**.
+- **Ficha de la orden:** Duplicar, Consumir kit, Anular y Eliminar están en **Más acciones** (botón «⋯» del pie).
+  Relaciones, contratista, cuadrilla y costos se agrupan en un panel que se pliega cuando no tiene datos.
+
+### Celular
+
+- **Calendario:** barra propia (‹ Hoy › y Mes / Semana / Día / Agenda). En vista mes cada día muestra un punto de color
+  según su carga y los eventos se ven por folio.
+- **Horarios:** la semana completa cabe en la pantalla; cada persona aparece con sus iniciales y nombre.
+- **Checklist diario:** cada actividad es una tarjeta con sus líneas (L1, L2…) y su observación. **Todo bien** marca
+  con palomita las líneas vacías de esa actividad y la barra **Avance** muestra cuántas van completas.
+- **Encabezado:** el reloj muestra la hora en a.m./p.m. sin segundos y el nombre Manvik siempre se ve.
 
 ## Novedades v1.149.0 — 15 de diciembre de 2026
 

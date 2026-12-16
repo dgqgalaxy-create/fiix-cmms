@@ -302,6 +302,11 @@ const PATTERNS: Array<[string, string]> = [
   ['Zona: {0}', 'Zone: {0}'],
   ['Prioridad: {0}', 'Priority: {0}'],
   ['Solicitante: {0}', 'Requester: {0}'],
+  ['Solicitó: {0}', 'Requested by: {0}'],
+  ['{#0} relacionada(s)', '{0} related'],
+  ['Contratista: {0}', 'Contractor: {0}'],
+  ['Cuadrilla: {0}', 'Crew: {0}'],
+  ['{#0} costo(s)', '{0} cost(s)'],
   ['Inicio: {0}', 'Start: {0}'],
   ['Fin: {0}', 'End: {0}'],
   // Pantallas (huecos encontrados al recorrer la app en inglés)

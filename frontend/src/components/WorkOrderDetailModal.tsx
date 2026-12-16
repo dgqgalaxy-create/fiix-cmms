@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { WorkOrderEstimate } from './workorders/WorkOrderEstimate';
 import { useNavigate } from 'react-router-dom';
-import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, StickyNote, Boxes, Copy, RotateCcw } from 'lucide-react';
+import { X, Loader2, Save, Trash2, Ban, Clock, Package, CheckCircle2, Users, UserPlus, PauseCircle, PlayCircle, ChevronLeft, ChevronRight, ChevronDown, StickyNote, Boxes, Copy, RotateCcw, MoreHorizontal } from 'lucide-react';
 import type { WorkOrder, WorkOrderUpdatePayload } from '../api/workOrders';
 import { getWorkOrderById } from '../api/workOrders';
 import { useAuth } from '../context/AuthContext';
@@ -140,6 +140,20 @@ export const WorkOrderDetailModal = ({
 
   const [liveWorkOrder, setLiveWorkOrder] = useState<WorkOrder | null>(workOrder);
   const [status, setStatus] = useState<string>('');
+  // Panel «Relaciones, contratista, cuadrilla y costos»: abierto solo si hay datos o si el usuario lo abre.
+  const [resourcesToggle, setResourcesToggle] = useState<{ id: string; open: boolean } | null>(null);
+  const [relationsCount, setRelationsCount] = useState(0);
+  const [costsCount, setCostsCount] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!moreMenuRef.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [moreOpen]);
   const [holdReason, setHoldReason] = useState<string>('');
   const [resolutionNotes, setResolutionNotes] = useState<string>('');
   const [signatureCleanArea, setSignatureCleanArea] = useState<string>('');
@@ -367,6 +381,30 @@ export const WorkOrderDetailModal = ({
   const myUserId = user?.userId || user?.id || '';
   const assigneeList = displayWO.assigned_technicians || workOrder.assigned_technicians || [];
   const isAssignedToMe = !!myUserId && assigneeList.some((t) => t.id === myUserId);
+  const resourcesHasData = relationsCount > 0 || costsCount > 0 || !!displayWO.contractor || !!displayWO.crew;
+  const resourcesExpanded = resourcesToggle?.id === workOrder.id ? resourcesToggle.open : resourcesHasData;
+  const resourcesSummary = [
+    relationsCount > 0 ? `${relationsCount} relacionada(s)` : null,
+    displayWO.contractor?.name ? `Contratista: ${displayWO.contractor.name}` : null,
+    displayWO.crew?.name ? `Cuadrilla: ${displayWO.crew.name}` : null,
+    costsCount > 0 ? `${costsCount} costo(s)` : null,
+  ].filter((part): part is string => !!part);
+
+  // Acciones secundarias del pie (menú «Más acciones»): no compiten con Guardar.
+  const moreActions: Array<{ key: string; label: string; icon: React.ReactNode; run: () => void; title?: string; danger?: boolean; warning?: boolean; disabled?: boolean }> = [
+    ...(!isReadOnly && !isClosed && hasPermission('EDIT_WORK_ORDERS')
+      ? [{ key: 'kit', label: 'Consumir kit', icon: <Boxes size={15} />, title: 'Descuenta de una vez todos los repuestos de un kit y los liga a esta orden', run: () => { setKitNotice(null); setIsKitModalOpen(true); } }]
+      : []),
+    ...(canWriteOps && hasPermission('CREATE_WORK_ORDERS')
+      ? [{ key: 'duplicate', label: 'Duplicar', icon: <Copy size={15} />, title: 'Crea una orden nueva con los mismos datos y pasos', run: () => { void handleDuplicate(); } }]
+      : []),
+    ...(hasPermission('DELETE_WORK_ORDERS') && onDelete && canEdit && workOrder.status !== 'ANULADO' && workOrder.status !== 'FINALIZADO'
+      ? [{ key: 'void', label: 'Anular', icon: <Ban size={15} />, warning: true, disabled: isSubmitting, run: () => { void handleVoid(); } }]
+      : []),
+    ...(hasPermission('DELETE_WORK_ORDERS') && onDelete && canEdit
+      ? [{ key: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, danger: true, run: () => onDelete(workOrder.id) }]
+      : []),
+  ];
   /** En proceso/espera sin estar asignado: no pausar/finalizar/reanudar; primero Colaborar. */
   const needsJoinToOperate =
     !isClosed &&
@@ -1148,14 +1186,6 @@ export const WorkOrderDetailModal = ({
               </div>
 
               <div className="mt-4">
-                <WorkOrderRelations
-                  workOrderId={workOrder.id}
-                  isOpen={isOpen}
-                  canWrite={canWriteOps}
-                />
-              </div>
-
-              <div className="mt-4">
                 <WorkOrderApprovalSection
                   workOrderId={workOrder.id}
                   approvalStatus={workOrder.approval_status ?? 'NONE'}
@@ -1181,22 +1211,52 @@ export const WorkOrderDetailModal = ({
                 />
               </div>
 
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <WorkOrderContractorSection
-                  workOrderId={workOrder.id}
-                  currentContractorId={workOrder.contractor?.id ?? null}
-                  canWrite={canWriteOps}
-                />
-                <WorkOrderCrewSection
-                  workOrderId={workOrder.id}
-                  currentCrewId={workOrder.crew?.id ?? null}
-                  canWrite={canWriteOps}
-                />
-                <WorkOrderCostsSection
-                  workOrderId={workOrder.id}
-                  isOpen={isOpen}
-                  canWrite={canWriteOps}
-                />
+              {/* Recursos y vínculos: casi siempre vacíos, así que van plegados salvo que tengan datos. */}
+              <div className="mt-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={() => setResourcesToggle({ id: workOrder.id, open: !resourcesExpanded })}
+                  aria-expanded={resourcesExpanded}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">Relaciones, contratista, cuadrilla y costos</span>
+                    <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {resourcesSummary.length === 0
+                        ? <span>Sin datos todavía</span>
+                        : resourcesSummary.map((part, index) => (
+                            <span key={index}>{index > 0 ? ' · ' : ''}<span>{part}</span></span>
+                          ))}
+                    </span>
+                  </span>
+                  <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${resourcesExpanded ? 'rotate-180' : ''}`} />
+                </button>
+                <div className={resourcesExpanded ? 'space-y-4 border-t border-slate-100 p-3 sm:p-4 dark:border-slate-800' : 'hidden'}>
+                  <WorkOrderRelations
+                    workOrderId={workOrder.id}
+                    isOpen={isOpen}
+                    canWrite={canWriteOps}
+                    onCount={setRelationsCount}
+                  />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <WorkOrderContractorSection
+                      workOrderId={workOrder.id}
+                      currentContractorId={workOrder.contractor?.id ?? null}
+                      canWrite={canWriteOps}
+                    />
+                    <WorkOrderCrewSection
+                      workOrderId={workOrder.id}
+                      currentCrewId={workOrder.crew?.id ?? null}
+                      canWrite={canWriteOps}
+                    />
+                    <WorkOrderCostsSection
+                      workOrderId={workOrder.id}
+                      isOpen={isOpen}
+                      canWrite={canWriteOps}
+                      onCount={setCostsCount}
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
@@ -1221,9 +1281,11 @@ export const WorkOrderDetailModal = ({
           </form>
         </div>
 
-        {isTechMobileShell && !isClosed && (needsJoinToOperate || !isReadOnly) && (
+        {/* Acción principal según el estado (Aceptar / Pausar / Finalizar / Reanudar): siempre a la vista
+            para quien está asignado, no solo en la interfaz móvil de técnico. */}
+        {(isTechMobileShell || isAssignedToMe) && !isClosed && (needsJoinToOperate || !isReadOnly) && (
           <div className="px-3 pt-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Acción rápida</p>
+            <p className="hidden sm:block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-1">Acción rápida</p>
             {needsJoinToOperate ? (
               <div className="space-y-2">
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1">
@@ -1388,35 +1450,47 @@ export const WorkOrderDetailModal = ({
           </div>
         )}
 
-        <div className="px-4 py-4 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center bg-slate-50/50 dark:bg-slate-900/50 mt-auto">
-          <div className="flex gap-2 justify-stretch sm:justify-start [&>button]:flex-1 [&>button]:sm:flex-initial">
-            {!isReadOnly && !isClosed && hasPermission('EDIT_WORK_ORDERS') && (
+        <div className="px-3 py-3 sm:px-6 sm:py-4 border-t border-slate-100 dark:border-slate-800 flex flex-row gap-2 sm:gap-3 justify-between items-stretch sm:items-center bg-slate-50/50 dark:bg-slate-900/50 mt-auto">
+          {moreActions.length > 0 ? (
+            <div className="relative" ref={moreMenuRef}>
               <button
                 type="button"
-                onClick={() => {
-                  setKitNotice(null);
-                  setIsKitModalOpen(true);
-                }}
-                className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl transition-colors dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
-                title="Descuenta de una vez todos los repuestos de un kit y los liga a esta orden"
+                onClick={() => setMoreOpen((open) => !open)}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                aria-label="Más acciones"
+                title="Más acciones"
+                className="h-full min-h-11 px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors"
               >
-                <Boxes size={15} /> Consumir kit
+                <MoreHorizontal size={16} /> <span className="hidden sm:inline">Más acciones</span>
               </button>
-            )}
-            {hasPermission('DELETE_WORK_ORDERS') && onDelete && canEdit && (
-              <>
-                <button type="button" onClick={() => onDelete(workOrder.id)} className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors">
-                  <Trash2 size={15} /> Eliminar
-                </button>
-                {workOrder.status !== 'ANULADO' && workOrder.status !== 'FINALIZADO' && (
-                  <button type="button" onClick={handleVoid} disabled={isSubmitting} className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-amber-600 bg-amber-50 hover:bg-amber-100 rounded-xl transition-colors disabled:opacity-70">
-                    <Ban size={15} /> Anular
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-          <div className="flex flex-wrap sm:flex-nowrap gap-2 justify-stretch sm:justify-end [&>button]:flex-1 [&>button]:sm:flex-initial">
+              {moreOpen && (
+                <div role="menu" className="absolute bottom-full left-0 z-50 mb-2 w-60 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  {moreActions.map((action) => (
+                    <button
+                      key={action.key}
+                      type="button"
+                      role="menuitem"
+                      disabled={action.disabled}
+                      title={action.title}
+                      onClick={() => { setMoreOpen(false); action.run(); }}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium disabled:opacity-60 ${
+                        action.danger
+                          ? 'text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40'
+                          : action.warning
+                            ? 'text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40'
+                            : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {action.icon}
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : <span className="hidden sm:block" />}
+          <div className="flex flex-1 sm:flex-initial flex-wrap sm:flex-nowrap gap-2 justify-stretch sm:justify-end [&>button]:flex-1 [&>button]:sm:flex-initial">
             {displayWO.status === 'FINALIZADO' && canWriteOps && hasPermission('REOPEN_WORK_ORDERS') && (
               <button
                 type="button"
@@ -1425,16 +1499,6 @@ export const WorkOrderDetailModal = ({
                 className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-xl transition-colors dark:bg-orange-950/40 dark:text-orange-300"
               >
                 <RotateCcw size={14} /> Reabrir
-              </button>
-            )}
-            {canWriteOps && hasPermission('CREATE_WORK_ORDERS') && (
-              <button
-                type="button"
-                onClick={handleDuplicate}
-                title="Crea una orden nueva con los mismos datos y pasos"
-                className="px-3 sm:px-4 py-2.5 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-xl transition-colors dark:bg-violet-950/40 dark:text-violet-300"
-              >
-                <Copy size={14} /> Duplicar
               </button>
             )}
             {canDownloadPDF && (

@@ -7,10 +7,10 @@ import { enGB } from 'date-fns/locale/en-GB';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import withDragAndDropRaw from 'react-big-calendar/lib/addons/dragAndDrop';
 import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
-import type { Event as BigCalendarEvent, View } from 'react-big-calendar';
+import type { Event as BigCalendarEvent, View, ToolbarProps, EventProps } from 'react-big-calendar';
 import type { DragFromOutsideItemArgs, EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop';
 import { useAuth } from '../context/AuthContext';
-import { Calendar, LayoutList, CheckCircle2, X, GripVertical, CalendarClock, AlertTriangle } from 'lucide-react';
+import { Calendar, LayoutList, CheckCircle2, X, GripVertical, CalendarClock, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getPlanningForecast } from '../api/maintenance';
 import type { PlanningDay, PlanningForecast, ProjectedPreventive } from '../api/maintenance';
 import { formatDayKey, localDayKey } from '../utils/dayKey';
@@ -23,6 +23,7 @@ import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { formatDateTime } from '../utils/dateUtils';
 import { resolveCalendarDropDate } from '../utils/calendarDropDate';
 import { InfoTip } from '../components/common/InfoTip';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 const withDragAndDrop = (withDragAndDropRaw as any).default || withDragAndDropRaw;
@@ -72,6 +73,59 @@ function loadTitle(day: PlanningDay): string {
   return parts.map(tx).join(' · ');
 }
 
+/** Punto de color de la carga del día (celular: no cabe el texto «3/54 h»). */
+function loadDot(day: PlanningDay): string {
+  if (day.load_pct === null) return day.load_hours > 0 ? 'bg-rose-500' : 'bg-slate-300 dark:bg-slate-600';
+  if (day.load_pct > 100) return 'bg-rose-500';
+  if (day.load_pct >= 80) return 'bg-amber-500';
+  return 'bg-emerald-500';
+}
+
+const VIEW_LABELS: Array<[View, string]> = [
+  [Views.MONTH, 'Mes'],
+  [Views.WEEK, 'Semana'],
+  [Views.DAY, 'Día'],
+  [Views.AGENDA, 'Agenda'],
+];
+
+/** Barra del calendario compacta: ‹ Hoy › + mes, y las vistas como control segmentado. */
+function CalendarToolbar({ label, view, onNavigate, onView }: ToolbarProps<BigCalendarEvent, object>) {
+  const navBtn = 'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800';
+  return (
+    <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={() => onNavigate('PREV')} className={navBtn} aria-label="Anterior" title="Anterior">
+          <ChevronLeft size={18} />
+        </button>
+        <button type="button" onClick={() => onNavigate('TODAY')} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+          Hoy
+        </button>
+        <button type="button" onClick={() => onNavigate('NEXT')} className={navBtn} aria-label="Siguiente" title="Siguiente">
+          <ChevronRight size={18} />
+        </button>
+        <span className="ml-2 truncate text-base font-bold capitalize text-slate-800 dark:text-slate-100 sm:text-lg">{label}</span>
+      </div>
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800 sm:flex">
+        {VIEW_LABELS.map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onView(key)}
+            aria-pressed={view === key}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              view === key
+                ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
+                : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function loadTone(day: PlanningDay): string {
   if (day.load_pct === null) return day.load_hours > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
   if (day.load_pct > 100) return 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
@@ -104,6 +158,7 @@ export const CalendarPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const canManageCalendar = hasPermission('MANAGE_CALENDAR');
+  const isMobile = useIsMobile();
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
   const [events, setEvents] = useState<CustomEvent[]>([]);
   const [forecast, setForecast] = useState<PlanningForecast | null>(null);
@@ -284,19 +339,28 @@ export const CalendarPage = () => {
     );
   };
 
+  // En celular la celda del mes es angosta: solo el folio (el detalle se ve al tocar).
+  const MonthEventMobile = ({ event }: EventProps<BigCalendarEvent>) => {
+    const e = event as CustomEvent;
+    if (e.projected) return <span className="block truncate text-[9px]">PM</span>;
+    return <span className="block truncate text-[10px] font-semibold">{e.order ? `#${e.order.folio}` : String(e.title ?? '')}</span>;
+  };
+
   const MonthDateHeader = ({ date, label, onDrillDown }: { date: Date; label: string; onDrillDown: () => void }) => {
     const day = showLoad ? planningByDay.get(localDayKey(date)) : undefined;
     const showBadge = day && (day.capacity_hours > 0 || day.load_hours > 0);
     const gap = day && COVERAGE_TEXT[day.coverage];
     return (
       <div className="flex items-center justify-between gap-1 px-1">
-        <span className="flex items-center gap-0.5">
-          {gap && <AlertTriangle size={12} className="text-rose-600" aria-label={COVERAGE_TEXT[day.coverage]} />}
-          {showBadge && (
+        <span className="flex min-w-0 items-center gap-0.5">
+          {gap && <AlertTriangle size={isMobile ? 10 : 12} className="shrink-0 text-rose-600" aria-label={COVERAGE_TEXT[day.coverage]} />}
+          {showBadge && (isMobile ? (
+            <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${loadDot(day)}`} title={loadTitle(day)} aria-label={loadTitle(day)} />
+          ) : (
             <span className={`rounded px-1 text-[10px] font-semibold leading-4 tabular-nums ${loadTone(day)}`} title={loadTitle(day)}>
               {`${day.load_hours}/${day.capacity_hours} h`}
             </span>
-          )}
+          ))}
         </span>
         <button type="button" onClick={onDrillDown} className="rbc-button-link">{label}</button>
       </div>
@@ -484,14 +548,15 @@ export const CalendarPage = () => {
   }, []);
 
   return (
-    <div className="h-full flex flex-col space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="h-full flex flex-col space-y-3 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <Calendar className="text-blue-600 dark:text-blue-400" size={28} />
-            Calendario de Mantenimiento
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <Calendar className="text-blue-600 dark:text-blue-400 shrink-0" size={24} />
+            <span className="sm:hidden">Calendario</span>
+            <span className="hidden sm:inline">Calendario de Mantenimiento</span>
           </h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">Programa y visualiza las órdenes de trabajo.</p>
+          <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1">Programa y visualiza las órdenes de trabajo.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -501,7 +566,8 @@ export const CalendarPage = () => {
           </label>
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" checked={showLoad} onChange={(e) => setShowLoad(e.target.checked)} />
-            Carga del día (h de trabajo / h de turno)
+            <span className="sm:hidden">Carga del día</span>
+            <span className="hidden sm:inline">Carga del día (h de trabajo / h de turno)</span>
           </label>
           <InfoTip
             text="Preventivos estimados: fechas en que los planes activos generarán su orden. Carga del día: horas estimadas de las órdenes programadas ese día más las de los preventivos estimados, contra las horas de turno de Horarios (verde < 80 %, ámbar 80–100 %, rojo > 100 %). El triángulo rojo marca días sin técnico."
@@ -510,9 +576,9 @@ export const CalendarPage = () => {
         </div>
       </div>
 
-      <div className="w-full min-h-[480px] h-[calc(100dvh-14rem)] md:h-[calc(100vh-160px)] bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-4 md:gap-6">
+      <div className="w-full md:h-[calc(100vh-160px)] bg-white dark:bg-slate-900 p-2.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-4 md:gap-6">
 
-        <div className="flex-1 min-h-[420px] md:min-h-0 md:h-full overflow-x-auto overflow-y-hidden">
+        <div className={`${currentView === Views.AGENDA ? 'h-[70dvh]' : 'h-[560px]'} md:h-full md:flex-1 md:min-h-0 overflow-x-auto overflow-y-hidden`}>
           <div className="h-full min-w-[280px] md:min-w-0">
           {loading ? (
             <div className="h-full flex items-center justify-center">
@@ -599,7 +665,11 @@ export const CalendarPage = () => {
               }}
               draggableAccessor={(event: BigCalendarEvent) => canManageCalendar && !(event as CustomEvent).projected}
               resizableAccessor={(event: BigCalendarEvent) => canManageCalendar && !(event as CustomEvent).projected}
-              components={{ month: { dateHeader: MonthDateHeader }, week: { header: WeekHeader } }}
+              components={{
+                toolbar: CalendarToolbar,
+                month: { dateHeader: MonthDateHeader, ...(isMobile ? { event: MonthEventMobile } : {}) },
+                week: { header: WeekHeader },
+              }}
               dayPropGetter={(date: Date) => {
                 const day = showLoad ? planningByDay.get(localDayKey(date)) : undefined;
                 return day && COVERAGE_TEXT[day.coverage] ? { style: { backgroundColor: 'rgba(244, 63, 94, 0.07)' } } : {};
@@ -637,8 +707,8 @@ export const CalendarPage = () => {
         </div>
 
         {canManageCalendar && (
-          <div className="w-full md:w-80 flex flex-col gap-4 max-h-64 md:max-h-none md:h-full shrink-0">
-            <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 h-full flex flex-col overflow-hidden">
+          <div className="w-full md:w-80 flex flex-col gap-4 max-h-80 md:max-h-none md:h-full shrink-0">
+            <div className="bg-slate-50 dark:bg-slate-800 p-3 sm:p-4 rounded-lg border border-slate-200 dark:border-slate-700 h-full flex flex-col overflow-hidden">
               <h3 className="font-bold text-slate-800 dark:text-slate-200 mb-3 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
                   <LayoutList size={18} />
@@ -669,7 +739,7 @@ export const CalendarPage = () => {
                     Todo está programado.
                   </p>
                 ) : (
-                  <div className={`space-y-3 ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <div className={`space-y-2 ${isUpdating ? 'opacity-50 pointer-events-none' : ''}`}>
                     {unscheduled.map(order => (
                       <div
                         key={order.id}
@@ -696,7 +766,7 @@ export const CalendarPage = () => {
                           </button>
                         )}
                         <div
-                          className={`min-w-0 flex-1 p-3 ${useHtml5OutsideDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                          className={`min-w-0 flex-1 px-3 py-2 ${useHtml5OutsideDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                           onClick={() => {
                             if (suppressClickRef.current) {
                               suppressClickRef.current = false;
@@ -706,16 +776,13 @@ export const CalendarPage = () => {
                             setIsModalOpen(true);
                           }}
                         >
-                          <div className="font-bold text-slate-800 dark:text-slate-200">#{order.folio}</div>
-                          <div className="text-slate-600 dark:text-slate-400 line-clamp-2 mt-1">{order.title}</div>
-                          <div className="mt-2 flex items-center justify-between">
-                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                              order.priority === 'URGENTE' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                              'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                            }`}>
-                              {order.priority}
-                            </span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-800 dark:text-slate-200">#{order.folio}</span>
+                            {order.priority === 'URGENTE' && (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700 dark:bg-red-900/30 dark:text-red-400">Urgente</span>
+                            )}
                           </div>
+                          <div className="text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5 text-[13px] leading-snug">{order.title}</div>
                         </div>
                       </div>
                     ))}

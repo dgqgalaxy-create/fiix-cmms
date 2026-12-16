@@ -481,15 +481,16 @@ export const RosterPage = () => {
 
   return (
     <div className="h-full flex flex-col space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 print:hidden">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <CalendarIcon className="text-blue-500" />
-            Horarios y Turnos (Roster)
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <CalendarIcon className="text-blue-500 shrink-0" />
+            <span className="sm:hidden">Horarios</span>
+            <span className="hidden sm:inline">Horarios y Turnos (Roster)</span>
           </h1>
-          <p className="flex flex-wrap items-center gap-1.5 text-slate-500 dark:text-slate-400 text-sm">Gestiona los patrones 4x4 y mixtos, y asigna excepciones arrastrando los bloques.<InfoTip label="Ayuda: patrones y códigos de turno" text="Patrones: Mixto (lun-vie 07:00-16:00, sábado 07:00-12:00), 4x4 fijo (4 días de día y 4 de descanso) y 4x4 rotatorio (2 días, 2 noches y 4 descansos). Códigos: D día, N noche, M mixto, TXT tiempo por tiempo, PSG permiso, V vacaciones, I incapacidad, F falta, X baja." /></p>
+          <p className="flex flex-wrap items-center gap-1.5 text-slate-500 dark:text-slate-400 text-sm"><span className="hidden sm:inline">Gestiona los patrones 4x4 y mixtos, y asigna excepciones arrastrando los bloques.</span><span className="sm:hidden text-xs">Patrones y códigos de turno</span><InfoTip label="Ayuda: patrones y códigos de turno" text="Patrones: Mixto (lun-vie 07:00-16:00, sábado 07:00-12:00), 4x4 fijo (4 días de día y 4 de descanso) y 4x4 rotatorio (2 días, 2 noches y 4 descansos). Códigos: D día, N noche, M mixto, TXT tiempo por tiempo, PSG permiso, V vacaciones, I incapacidad, F falta, X baja." /></p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:justify-end">
           {/* Selector de vista: Semana (matriz, por defecto) o Mes (calendario clásico) */}
           <div className="flex overflow-hidden rounded-xl border border-slate-300 text-sm dark:border-slate-600 print:hidden">
             <button
@@ -523,7 +524,7 @@ export const RosterPage = () => {
           {canManageShifts && (
             <button
               onClick={() => setShowWeeklySummary(true)}
-              className="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+              className="bg-teal-600 hover:bg-teal-700 text-white px-3 sm:px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
               title="Resumen de horas extra, faltas, tiempos y deudas de la semana"
             >
               <BarChart3 size={18} />
@@ -533,7 +534,7 @@ export const RosterPage = () => {
 
           <button
             onClick={() => window.print()}
-            className="bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+            className="bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 px-3 sm:px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
           >
             <Printer size={18} />
             <span className="hidden sm:inline">Imprimir / PDF</span>
@@ -548,7 +549,8 @@ export const RosterPage = () => {
                 ...(data?.technicians || []).map((t) => ({ value: t.id, label: t.name })),
               ]}
               placeholder="Filtrar personal..."
-              inputClassName="w-full min-w-[220px] px-3 py-2 pr-8 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
+              className="order-last w-full sm:order-none sm:w-auto"
+              inputClassName="w-full sm:min-w-[220px] px-3 py-2 pr-8 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
             />
           )}
 
@@ -561,7 +563,7 @@ export const RosterPage = () => {
           {isAdmin && (
             <button
               onClick={openImportModal}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
             >
               <FileSpreadsheet size={18} />
               <span className="hidden sm:inline">Importar Calendario</span>
@@ -571,7 +573,7 @@ export const RosterPage = () => {
           {isAdmin && (
             <button
               onClick={() => setShowPatternModal(true)}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-xl flex items-center gap-2 transition-colors shadow-sm"
             >
               <UserPlus size={18} />
               <span className="hidden sm:inline">Asignar / Editar Patrón</span>
@@ -584,7 +586,7 @@ export const RosterPage = () => {
 
       <div className="flex-1 flex flex-col lg:flex-row gap-4 lg:gap-6 min-h-0 lg:min-h-[700px] print:block print:min-h-[auto]">
         {/* Calendar Area */}
-        <div className="flex-1 bg-white dark:bg-slate-800 rounded-3xl p-3 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col h-[60vh] min-h-[420px] lg:h-auto lg:min-h-[700px] print:h-[650px] print:border-none print:shadow-none print:p-0">
+        <div className="flex-1 bg-white dark:bg-slate-800 rounded-2xl sm:rounded-3xl p-2 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col h-[65dvh] min-h-[420px] lg:h-auto lg:min-h-[700px] print:h-[650px] print:border-none print:shadow-none print:p-0">
           {loading && !data ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>

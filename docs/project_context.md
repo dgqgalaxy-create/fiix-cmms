@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.149.0, 15 de diciembre de 2026: mejoras M: protección de arranque, avisos semanales de inventario, botón de compras configurable, historial de cambios, verificación en dos pasos, nombres de campos y campos personalizados en filtros y exportaciones, ficha de orden dividida y menos avisos de lint. [Alcance y despliegue](releases/v1.149.0.md). **Canal estable.**
+v1.150.0, 16 de diciembre de 2026: Órdenes de trabajo más claras (encabezado compacto, prioridad visible, filtros y exportar en menú, tarjeta móvil compacta, ficha con «Más acciones» y secciones vacías plegadas); Calendario, Horarios y Checklist diario optimizados para celular; reloj a.m./p.m. sin segundos. [Alcance y despliegue](releases/v1.150.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

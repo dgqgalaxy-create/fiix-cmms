@@ -708,6 +708,95 @@ export default function ChecklistFormPage() {
   };
   const missingCellCount = incompleteMissing.reduce((n, m) => n + m.missingLines.length, 0);
   const missingObsCount = incompleteMissing.filter((m) => m.missingObservation).length;
+  const completedRowCount = (checklist.rows ?? []).filter((row) => {
+    const full = lineNumbers.every((line) => !!getRowLineStatus(row, line));
+    return full && (!rowHasFailAnomaly(row, columnCount) || !!(row.observations || '').trim());
+  }).length;
+
+  /** Observación de la fila (+ órdenes ligadas): la misma en la tabla y en las tarjetas del celular. */
+  const renderObservationField = (row: ChecklistRow, needsObs: boolean, obsMissing: boolean) => (
+    <>
+      <input
+        type="text"
+        className={`w-full text-sm p-2 border rounded-lg transition-colors placeholder:text-slate-300 dark:placeholder:text-slate-600 text-slate-900 dark:text-slate-100 print:p-0 print:text-[7px] print:leading-tight print:bg-transparent print:text-black print:border-0 ${
+          obsMissing
+            ? 'border-rose-400 ring-2 ring-rose-500 bg-white dark:bg-slate-900'
+            : needsObs
+              ? 'border-amber-300 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-amber-500'
+              : 'border-0 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500'
+        }`}
+        placeholder={needsObs ? 'Describe la falla (obligatorio)…' : 'Sin observaciones…'}
+        value={row.observations || ''}
+        onChange={(e) => handleObservationChange(row.id, e.target.value)}
+        onBlur={(e) => handleObservationBlur(row.id, e.target.value)}
+        disabled={!isEditable}
+        required={needsObs}
+        aria-required={needsObs || undefined}
+        aria-invalid={obsMissing || undefined}
+      />
+      {needsObs && isEditable && (
+        <p className={`mt-1 text-[11px] font-medium print:hidden ${obsMissing ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
+          Obligatorio: hay cruz (falla) en esta fila
+        </p>
+      )}
+      {needsObs && (() => {
+        const orders = rowOrders.filter((order) => order.checklist_row_id === row.id);
+        const canCreate = canWriteOps && hasPermission('CREATE_WORK_ORDERS');
+        if (orders.length === 0 && !canCreate) return null;
+        return (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 print:hidden">
+            {orders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => navigate(`/dashboard?wo=${order.id}`)}
+                title="Abrir la orden de esta falla"
+                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${order.status === 'FINALIZADO'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300'}`}
+              >
+                <Wrench size={11} aria-hidden />
+                {formatWorkOrderFolio(order.folio)}
+              </button>
+            ))}
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => openOrderForRow(row)}
+                className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+              >
+                <Wrench size={11} aria-hidden />
+                {orders.length === 0 ? 'Crear orden' : 'Otra orden'}
+              </button>
+            )}
+          </div>
+        );
+      })()}
+    </>
+  );
+
+  /** Celular: marca con palomita las líneas vacías de una fila (las ya marcadas no se tocan). */
+  const handleRowAllOk = async (rowId: string) => {
+    if (!checklist || checklist.status !== 'DRAFT' || checklist.technician_id !== userId) return;
+    const row = checklist.rows?.find((r) => r.id === rowId);
+    if (!row || (row.field_type || 'CHECKBOX') !== 'CHECKBOX') return;
+    const cols = checklist.column_count || 5;
+    const emptyLines = Array.from({ length: cols }, (_, i) => i + 1).filter((line) => !getRowLineStatus(row, line));
+    if (emptyLines.length === 0) return;
+    const nextStatuses = { ...(row.line_statuses || {}) };
+    emptyLines.forEach((line) => { nextStatuses[String(line)] = 'OK'; });
+    const updatedRows = checklist.rows?.map((r) => (r.id === rowId ? { ...r, line_statuses: nextStatuses } : r));
+    setChecklist({ ...checklist, rows: updatedRows });
+    if (showIncompleteFeedback) applyIncompleteFeedback(updatedRows || [], cols);
+    for (const line of emptyLines) {
+      try {
+        await updateChecklistRow(rowId, { line, status: 'OK' });
+      } catch (error) {
+        console.error('Error updating row', error);
+      }
+    }
+  };
+
 
   return (
     <div className="checklist-print-sheet space-y-6 animate-in fade-in zoom-in-95 duration-300 print:space-y-1 print:p-0 print:m-0 print:w-full print:max-w-none">
@@ -720,8 +809,8 @@ export default function ChecklistFormPage() {
             <ArrowLeft size={24} />
           </button>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 print:text-[11px] print:leading-tight">Check List Diario de Mantenimiento</h1>
-            <p className="text-slate-500 dark:text-slate-400 font-medium mt-1 print:mt-0 print:text-[8px] print:leading-tight">
+            <h1 className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 print:text-[11px] print:leading-tight">Check List Diario de Mantenimiento</h1>
+            <p className="text-xs sm:text-base text-slate-500 dark:text-slate-400 font-medium mt-1 print:mt-0 print:text-[8px] print:leading-tight">
               {format(parseDateOnly(checklist.date), dateFnsPattern("EEEE, d 'de' MMMM 'de' yyyy"), { locale: dateFnsLocale() }).toUpperCase()}
             </p>
           </div>
@@ -1056,7 +1145,22 @@ export default function ChecklistFormPage() {
         </div>
       )}
 
-      <div className="bg-sky-50 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 p-4 rounded-xl mb-6 flex gap-3 text-sm print:hidden border border-sky-100 dark:border-sky-900/50">
+      {/* Celular: leyenda corta; el texto completo se abre si hace falta. */}
+      <details className="md:hidden print:hidden rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-300">
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+          <CheckCircle size={15} className="shrink-0" />
+          Toca:
+          <span className="inline-flex items-center text-emerald-700"><Check size={13} className="mr-0.5" />Bien</span>
+          <span className="inline-flex items-center text-rose-700"><XIcon size={13} className="mr-0.5" />Falla</span>
+          <span className="inline-flex items-center text-slate-600 dark:text-slate-400"><Minus size={13} className="mr-0.5" />N/A</span>
+          <span className="ml-auto text-[11px] font-medium underline">Más</span>
+        </summary>
+        <p className="mt-2 text-sky-700 dark:text-sky-400">
+          Antes de enviar completa todos los checks y lecturas. Si marcas una <strong>cruz (falla)</strong>, la observación de esa fila es <strong>obligatoria</strong>. Con palomita o N/A, la observación vacía se guarda como N/A. «Todo bien» marca con palomita las líneas vacías de la actividad.
+        </p>
+      </details>
+
+      <div className="hidden md:flex bg-sky-50 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 p-4 rounded-xl mb-6 gap-3 text-sm print:hidden border border-sky-100 dark:border-sky-900/50">
         <CheckCircle className="shrink-0 mt-0.5" size={18} />
         <div>
           <strong>Instrucciones:</strong> Toca los recuadros para alternar entre los estados:
@@ -1069,7 +1173,67 @@ export default function ChecklistFormPage() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden print:border-none print:shadow-none print:rounded-none">
+      {/* Celular: una tarjeta por actividad, con sus líneas a la vista (sin desplazamiento lateral). */}
+      <div className="md:hidden print:hidden space-y-2.5">
+        <div className="sticky top-0 z-10 -mx-1 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span>Avance</span>
+            <span className="tabular-nums">{completedRowCount}/{checklist.rows?.length ?? 0}</span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all"
+              style={{ width: `${checklist.rows?.length ? Math.round((completedRowCount / checklist.rows.length) * 100) : 0}%` }}
+            />
+          </div>
+        </div>
+        {checklist.rows?.map((row, index) => {
+          const needsObs = rowHasFailAnomaly(row, columnCount);
+          const obsMissing = highlightedObsRows.has(row.id);
+          const isCheckboxRow = (row.field_type || 'CHECKBOX') === 'CHECKBOX';
+          const hasEmptyLine = lineNumbers.some((line) => !getRowLineStatus(row, line));
+          const rowDone = !hasEmptyLine && (!needsObs || !!(row.observations || '').trim());
+          return (
+            <div
+              key={row.id}
+              className={`rounded-xl border bg-white p-3 shadow-sm dark:bg-slate-900 ${
+                obsMissing ? 'border-rose-300 dark:border-rose-800' : needsObs ? 'border-amber-300 dark:border-amber-800' : rowDone ? 'border-emerald-200 dark:border-emerald-900' : 'border-slate-200 dark:border-slate-800'
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                <span className={`mt-0.5 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold ${rowDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>
+                  {rowDone ? <Check size={11} strokeWidth={3} /> : index + 1}
+                </span>
+                <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">{row.activity_name}</p>
+                {isEditable && isCheckboxRow && hasEmptyLine && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRowAllOk(row.id)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 active:scale-95 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  >
+                    <Check size={12} strokeWidth={3} /> Todo bien
+                  </button>
+                )}
+              </div>
+              <div className="mt-2.5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(columnCount, 6)}, minmax(0, 1fr))` }}>
+                {lineNumbers.map((line) => (
+                  <div key={line} className="flex flex-col items-center gap-0.5">
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">L{line}</span>
+                    {renderStatusButton(row, line)}
+                  </div>
+                ))}
+              </div>
+              {(isEditable || (row.observations || '').trim() || needsObs) && (
+                <div className={`mt-2.5 rounded-lg ${obsMissing ? 'bg-rose-50/80 p-1.5 dark:bg-rose-950/30' : needsObs ? 'bg-amber-50/60 p-1.5 dark:bg-amber-950/20' : ''}`}>
+                  {renderObservationField(row, needsObs, obsMissing)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="hidden md:block print:block bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden print:border-none print:shadow-none print:rounded-none">
         <div className="overflow-x-auto print:overflow-visible">
           <table className="w-full text-left border-collapse print:text-[7px] print:leading-tight">
             <thead>
@@ -1105,62 +1269,7 @@ export default function ChecklistFormPage() {
                     </td>
                   ))}
                   <td className={`px-4 py-3 print:py-0 print:px-1 border print:border-slate-800 ${obsMissing ? 'bg-rose-50/80 dark:bg-rose-950/30' : needsObs ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''}`}>
-                    <input
-                      type="text"
-                      className={`w-full text-sm p-2 border rounded-lg transition-colors placeholder:text-slate-300 dark:placeholder:text-slate-600 text-slate-900 dark:text-slate-100 print:p-0 print:text-[7px] print:leading-tight print:bg-transparent print:text-black print:border-0 ${
-                        obsMissing
-                          ? 'border-rose-400 ring-2 ring-rose-500 bg-white dark:bg-slate-900'
-                          : needsObs
-                            ? 'border-amber-300 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-amber-500'
-                            : 'border-0 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500'
-                      }`}
-                      placeholder={needsObs ? 'Describe la falla (obligatorio)…' : 'Sin observaciones…'}
-                      value={row.observations || ''}
-                      onChange={(e) => handleObservationChange(row.id, e.target.value)}
-                      onBlur={(e) => handleObservationBlur(row.id, e.target.value)}
-                      disabled={!isEditable}
-                      required={needsObs}
-                      aria-required={needsObs || undefined}
-                      aria-invalid={obsMissing || undefined}
-                    />
-                    {needsObs && isEditable && (
-                      <p className={`mt-1 text-[11px] font-medium print:hidden ${obsMissing ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
-                        Obligatorio: hay cruz (falla) en esta fila
-                      </p>
-                    )}
-                    {needsObs && (() => {
-                      const orders = rowOrders.filter((order) => order.checklist_row_id === row.id);
-                      const canCreate = canWriteOps && hasPermission('CREATE_WORK_ORDERS');
-                      if (orders.length === 0 && !canCreate) return null;
-                      return (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 print:hidden">
-                          {orders.map((order) => (
-                            <button
-                              key={order.id}
-                              type="button"
-                              onClick={() => navigate(`/dashboard?wo=${order.id}`)}
-                              title="Abrir la orden de esta falla"
-                              className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${order.status === 'FINALIZADO'
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                : 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300'}`}
-                            >
-                              <Wrench size={11} aria-hidden />
-                              {formatWorkOrderFolio(order.folio)}
-                            </button>
-                          ))}
-                          {canCreate && (
-                            <button
-                              type="button"
-                              onClick={() => openOrderForRow(row)}
-                              className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white px-1.5 py-0.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
-                            >
-                              <Wrench size={11} aria-hidden />
-                              {orders.length === 0 ? 'Crear orden' : 'Otra orden'}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })()}
+                    {renderObservationField(row, needsObs, obsMissing)}
                   </td>
                 </tr>
                 );

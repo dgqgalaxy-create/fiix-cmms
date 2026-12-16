@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Select from 'react-select';
 import { getZones, type Zone } from '../api/zones';
 import { useAuth } from '../context/AuthContext';
-import { Plus, RefreshCw, Search, Download, XCircle, Users, Filter } from 'lucide-react';
+import { Plus, RefreshCw, Search, Download, XCircle, Users, SlidersHorizontal, ChevronDown, X } from 'lucide-react';
 import { WorkOrdersTable } from '../components/WorkOrdersTable';
 import { CreateWorkOrderModal, type WorkOrderPrefill } from '../components/CreateWorkOrderModal';
 import { getWorkOrderTasks } from '../api/woTasks';
@@ -29,7 +29,7 @@ import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
 import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
 import { firstDayOfMonthYmd, todayYmd } from '../utils/dateRange';
-import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
@@ -104,6 +104,18 @@ export const Dashboard = () => {
   const [exportList, setExportList] = useState<WorkOrder[] | null>(null);
   const [statusSummary, setStatusSummary] = useState<Record<string, number>>({});
   const [overdueFilter, setOverdueFilter] = useState(false);
+  const isMobile = useIsMobile();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!exportOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!exportMenuRef.current?.contains(event.target as Node)) setExportOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [exportOpen]);
   // Igual que la descarga para trabajar sin señal (offlineWarmup): misma petición, misma copia.
   const HISTORY_PER_PAGE = MINE_LIST_PARAMS.limit;
 
@@ -696,6 +708,211 @@ export const Dashboard = () => {
     new Set(workOrders.map((wo) => wo.asset?.name).filter(Boolean))
   ) as string[];
 
+
+  const secondaryFilterCount =
+    (dateFilter !== 'ALL' ? 1 : 0) +
+    (assetFilter !== 'ALL' ? 1 : 0) +
+    (requesterFilter !== 'ALL' ? 1 : 0) +
+    (categoryFilter !== 'ALL' ? 1 : 0) +
+    (customFieldFilter !== null ? 1 : 0) +
+    (sortOrder !== 'NEWEST' ? 1 : 0);
+  const activeFilterCount =
+    secondaryFilterCount + (statusFilter !== null ? 1 : 0) + (priorityFilter !== 'ALL' ? 1 : 0) + (zoneIds.length > 0 ? 1 : 0);
+  const hasActiveFilters =
+    zoneIds.length > 0 || dateFilter !== 'ALL' || priorityFilter !== 'ALL' || categoryFilter !== 'ALL' || customFieldFilter !== null ||
+    assetFilter !== 'ALL' || requesterFilter !== 'ALL' || searchTerm !== '' || statusFilter !== null || unassignedFilter || slaFilter;
+
+  // Controles de filtro: se muestran en la barra (escritorio) o en el panel inferior (celular).
+  const dateFilterEl = (
+    <SearchableSelect
+      value={dateFilter}
+      onChange={(next) => {
+        setDateFilter(next);
+        if (next === 'CUSTOM') {
+          if (!customStartDate) setCustomStartDate(firstDayOfMonthYmd());
+          if (!customEndDate) setCustomEndDate(todayYmd());
+        }
+      }}
+      options={[
+        { value: 'ALL', label: 'Cualquier fecha' },
+        { value: 'TODAY', label: 'Hoy' },
+        { value: 'THIS_WEEK', label: 'Esta Semana' },
+        { value: 'LAST_WEEK', label: 'Semana Pasada' },
+        { value: 'THIS_MONTH', label: 'Este Mes' },
+        { value: 'LAST_MONTH', label: 'Mes Pasado' },
+        { value: 'CUSTOM', label: 'Periodo (inicio — fin)' },
+      ]}
+      placeholder="Buscar…"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
+    />
+  );
+
+  const periodFilterEl = (
+    dateFilter === 'CUSTOM' && (
+      <PeriodRangeFilter
+        startDate={customStartDate}
+        endDate={customEndDate}
+        onStartChange={setCustomStartDate}
+        onEndChange={setCustomEndDate}
+        size="sm"
+      />
+    )
+  );
+
+  const priorityFilterEl = (
+    <SearchableSelect
+      value={priorityFilter}
+      onChange={setPriorityFilter}
+      options={[
+        { value: 'ALL', label: 'Todas las prioridades' },
+        { value: 'URGENTE', label: 'Urgente' },
+        { value: 'NORMAL', label: 'Normal' },
+        { value: 'BAJO', label: 'Bajo' },
+      ]}
+      placeholder="Buscar…"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
+    />
+  );
+
+  const zonesFilterEl = (
+    <div className="min-w-[230px] max-w-full text-sm">
+      <Select
+        isMulti
+        isClearable
+        closeMenuOnSelect={false}
+        aria-label="Filtrar por zonas"
+        placeholder={zonesError ? 'No se pudieron cargar las zonas' : 'Todas las zonas'}
+        noOptionsMessage={() => 'Sin zonas disponibles'}
+        options={zones.map((zone) => ({ value: zone.id, label: zone.name }))}
+        value={zones.filter((zone) => zoneIds.includes(zone.id)).map((zone) => ({ value: zone.id, label: zone.name }))}
+        onChange={(selected) => setZoneIds(selected.map((zone) => zone.value))}
+        menuPortalTarget={document.body}
+        menuPosition="fixed"
+        unstyled
+        classNames={{
+          control: () => 'min-h-10 px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-200 shadow-sm',
+          valueContainer: () => 'gap-1',
+          multiValue: () => 'bg-emerald-100 dark:bg-emerald-950 rounded px-1 text-emerald-800 dark:text-emerald-200',
+          multiValueRemove: () => 'ml-1 hover:text-red-600',
+          menu: () => 'mt-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg',
+          option: ({ isFocused }) => `px-3 py-2 cursor-pointer ${isFocused ? 'bg-emerald-50 dark:bg-slate-800' : ''}`,
+          clearIndicator: () => 'px-1 cursor-pointer',
+          dropdownIndicator: () => 'pl-1',
+        }}
+        styles={{ menuPortal: (base) => ({ ...base, zIndex: 200 }) }}
+      />
+    </div>
+  );
+
+  const assetFilterEl = (
+    <SearchableSelect
+      value={assetFilter}
+      onChange={setAssetFilter}
+      options={[
+        { value: 'ALL', label: 'Todos los equipos' },
+        ...uniqueAssets.map((asset) => ({ value: asset, label: asset })),
+      ]}
+      placeholder="Buscar…"
+      className="max-w-[200px]"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[200px]"
+    />
+  );
+
+  const requesterFilterEl = (
+    <SearchableSelect
+      value={requesterFilter}
+      onChange={setRequesterFilter}
+      options={[
+        { value: 'ALL', label: 'Todos los solicitantes' },
+        ...requesterOptions.map((name) => ({ value: name, label: name })),
+      ]}
+      placeholder="Buscar…"
+      title="Filtrar por solicitante"
+      className="max-w-[220px]"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[220px]"
+    />
+  );
+
+  const sortFilterEl = (
+    <SearchableSelect
+      value={sortOrder}
+      onChange={(v) => setSortOrder(v as typeof sortOrder)}
+      options={[
+        { value: 'NEWEST', label: 'Más recientes primero' },
+        { value: 'OLDEST', label: 'Más antiguos primero' },
+        { value: 'PRIORITY', label: 'Por prioridad (Urgentes)' },
+      ]}
+      placeholder="Buscar…"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
+    />
+  );
+
+  const statusFilterEl = (
+    <SearchableSelect
+      value={statusFilter || 'ALL'}
+      onChange={(next) => {
+        const value = next === 'ALL' ? null : next;
+        setStatusFilter(value);
+        const params = new URLSearchParams(searchParams);
+        if (value) {
+          params.set('status', value);
+        } else {
+          params.delete('status');
+        }
+        setSearchParams(params, { replace: true });
+      }}
+      options={
+        activeTab === 'HISTORIAL'
+          ? [
+              { value: 'ALL', label: 'Todos (finalizadas y anuladas)' },
+              { value: 'FINALIZADO', label: 'Finalizado' },
+              { value: 'ANULADO', label: 'Anulado' },
+            ]
+          : [
+              { value: 'ALL', label: 'Todos (pendiente, proceso, espera)' },
+              { value: 'ALL_STATUSES', label: 'Todos (incluyendo finalizados y anulados)' },
+              { value: 'PENDIENTE', label: 'Pendiente' },
+              { value: 'EN_PROCESO', label: 'En proceso' },
+              { value: 'EN_ESPERA', label: 'En espera' },
+              { value: 'FINALIZADO', label: 'Finalizado' },
+              { value: 'ANULADO', label: 'Anulado' },
+            ]
+      }
+      placeholder="Buscar…"
+      title="Filtrar por estado"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm min-w-[17.5rem]"
+    />
+  );
+
+  const categoryFilterEl = (
+    <SearchableSelect
+      value={categoryFilter}
+      onChange={setCategoryFilter}
+      options={[
+        { value: 'ALL', label: 'Todas las categorías' },
+        ...orderCategories.map((category) => ({ value: category.id, label: category.name })),
+      ]}
+      placeholder="Buscar…"
+      title="Filtrar por categoría de orden"
+      inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[220px]"
+    />
+  );
+
+  const customFieldFilterEl = (
+    <CustomFieldFilter entity="WORK_ORDER" value={customFieldFilter} onChange={setCustomFieldFilter} />
+  );
+
+  const clearAllFilters = () => {
+    clearListFilters();
+    const next = new URLSearchParams(searchParams);
+    next.delete('status');
+    next.delete('q');
+    next.delete('priority');
+    next.delete('unassigned');
+    next.delete('sla');
+    setSearchParams(next, { replace: true });
+  };
+
   return (
     <>
       {/* Encabezado exclusivo para impresión (compacto: no restar filas al listado) */}
@@ -710,24 +927,25 @@ export const Dashboard = () => {
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 print:hidden">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 print:hidden">
+        <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Órdenes de Trabajo</h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">Gestiona y haz seguimiento del mantenimiento.</p>
+          <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-300 mt-0.5">Gestiona y haz seguimiento del mantenimiento.</p>
         </div>
-        
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <button onClick={() => navigate('/weekly-report')} className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-emerald-700 dark:border-slate-700 dark:text-emerald-400">Informes</button>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button onClick={() => navigate('/weekly-report')} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400">Informes</button>
           <button
             onClick={() => fetchWorkOrders()}
             className="p-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors shadow-sm"
             title="Actualizar"
+            aria-label="Actualizar"
           >
             <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
           </button>
-          
+
           {canCreate && (
-            <button 
+            <button
               onClick={() => setIsCreateModalOpen(true)}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm shadow-emerald-700/20 transition-colors"
             >
@@ -739,7 +957,7 @@ export const Dashboard = () => {
       </div>
 
       {hasPermission('VIEW_ALL_WORK_ORDERS') && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6 print:hidden">
+        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 print:hidden sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0">
           {(
             [
               { key: 'PENDIENTE', label: 'Pendientes', tone: TONE_BLUE },
@@ -764,19 +982,20 @@ export const Dashboard = () => {
                 key={card.key}
                 type="button"
                 onClick={() => applyStatusCard(card.key)}
+                aria-pressed={isActive}
                 title={
                   card.key === 'VENCIDAS'
                     ? 'Órdenes abiertas cuyo límite ya venció'
                     : undefined
                 }
-                className={`flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-all ${card.tone} ${
+                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all ${card.tone} ${
                   isActive
                     ? 'ring-2 ring-offset-1 ring-slate-400/60 dark:ring-slate-500/60'
                     : 'hover:shadow-md'
                 }`}
               >
-                <span className="text-2xl font-black leading-none">{count}</span>
-                <span className="text-xs font-bold uppercase tracking-wide opacity-80">
+                <span className="text-xl font-black leading-none tabular-nums">{count}</span>
+                <span className="text-[11px] font-bold uppercase leading-tight tracking-wide opacity-80">
                   {card.label}
                 </span>
               </button>
@@ -791,68 +1010,90 @@ export const Dashboard = () => {
         <PageLoadError onRetry={() => void fetchWorkOrders()} />
       ) : (
         <div ref={tableContainerRef}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 border-b border-slate-200 pb-4 print:hidden">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2 mb-3 print:hidden">
             <WorkOrderTabs
               activeTab={activeTab}
               onSelect={selectTab}
               mineCount={mineCount}
               showAll={hasPermission('VIEW_ALL_WORK_ORDERS')}
             />
-            
-            <div className="relative w-full md:w-auto flex flex-col md:flex-row gap-2">
-              {activeTab !== 'MIS_ORDENES' && (
-              <div className="relative flex-1 min-w-[240px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                <input 
-                  type="text" 
-                  placeholder="Buscar equipo, folio, zona…" 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-sm"
-                />
-              </div>
-              )}
-              <div className="flex gap-2 flex-wrap">
+
+            {activeTab !== 'MIS_ORDENES' && (
+              <div className="flex flex-1 items-center gap-2 min-w-0">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                  <input
+                    type="text"
+                    placeholder="Buscar equipo, folio, zona…"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-sm"
+                  />
+                </div>
+                {isMobile && (
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen(true)}
+                    className="relative flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    aria-label="Filtros"
+                  >
+                    <SlidersHorizontal size={16} />
+                    <span className="hidden min-[430px]:inline">Filtros</span>
+                    {activeFilterCount > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+                )}
                 {canBulkAssign && activeTab === 'ACTIVAS' && (
                   <button
                     type="button"
                     onClick={() => setIsBulkAssignOpen(true)}
-                    className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors shadow-sm text-sm font-medium"
+                    title="Asignar varias órdenes a la vez"
+                    aria-label="Asignar…"
+                    className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-xl hover:border-emerald-300 hover:text-emerald-700 transition-colors shadow-sm text-sm font-medium"
                   >
                     <Users size={16} />
-                    Asignar…
+                    <span className="hidden sm:inline">Asignar…</span>
                   </button>
                 )}
-                {activeTab !== 'MIS_ORDENES' && (
-                <>
-                <button
-                  onClick={handleExportExcel}
-                  title="Exportar a Excel (.xlsx)"
-                  className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-600 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors shadow-sm text-sm font-medium"
-                >
-                  <Download size={16} />
-                  Excel
-                </button>
-                <button
-                  onClick={handleExportCSV}
-                  title="Exportar a CSV"
-                  className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-600 hover:text-emerald-600 hover:border-emerald-200 hover:bg-emerald-50 transition-colors shadow-sm text-sm font-medium"
-                >
-                  <Download size={16} />
-                  CSV
-                </button>
-                <button
-                  onClick={handleExportPDF}
-                  title="Exportar a PDF"
-                  className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors shadow-sm text-sm font-medium"
-                >
-                  <Download size={16} />
-                  PDF
-                </button>
-                </>
-                )}
+                <div className="relative" ref={exportMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setExportOpen((open) => !open)}
+                    aria-expanded={exportOpen}
+                    aria-haspopup="menu"
+                    aria-label="Exportar"
+                    className="flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-600 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-200 transition-colors shadow-sm text-sm font-medium"
+                  >
+                    <Download size={16} />
+                    <span className="hidden sm:inline">Exportar</span>
+                    <ChevronDown size={14} className="hidden sm:inline" />
+                  </button>
+                  {exportOpen && (
+                    <div role="menu" className="absolute right-0 z-40 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                      {([
+                        ['Excel (.xlsx)', handleExportExcel],
+                        ['CSV', handleExportCSV],
+                        ['PDF', handleExportPDF],
+                      ] as const).map(([label, run]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setExportOpen(false); void run(); }}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          <Download size={14} className="text-slate-400" />
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {activeTab === 'MIS_ORDENES' ? (
@@ -928,208 +1169,115 @@ export const Dashboard = () => {
               )}
             </div>
           ) : (
-          <FilterScopeFrame
-            title="Listado filtrado"
-            icon={Filter}
-            tone="blue"
-            className="mb-0 print:mb-0 print:rounded-none print:border-0 print:bg-transparent print:p-0"
-            hint="Fecha, zonas, prioridad, equipo, orden y estado se aplican al listado dentro de este marco. Las zonas también filtran el total, la paginación y las exportaciones."
-            toolbar={
-              <>
-            <SearchableSelect
-              value={dateFilter}
-              onChange={(next) => {
-                setDateFilter(next);
-                if (next === 'CUSTOM') {
-                  if (!customStartDate) setCustomStartDate(firstDayOfMonthYmd());
-                  if (!customEndDate) setCustomEndDate(todayYmd());
-                }
-              }}
-              options={[
-                { value: 'ALL', label: 'Cualquier fecha' },
-                { value: 'TODAY', label: 'Hoy' },
-                { value: 'THIS_WEEK', label: 'Esta Semana' },
-                { value: 'LAST_WEEK', label: 'Semana Pasada' },
-                { value: 'THIS_MONTH', label: 'Este Mes' },
-                { value: 'LAST_MONTH', label: 'Mes Pasado' },
-                { value: 'CUSTOM', label: 'Periodo (inicio — fin)' },
-              ]}
-              placeholder="Buscar…"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
-            />
-
-            {dateFilter === 'CUSTOM' && (
-              <PeriodRangeFilter
-                startDate={customStartDate}
-                endDate={customEndDate}
-                onStartChange={setCustomStartDate}
-                onEndChange={setCustomEndDate}
-                size="sm"
-              />
-            )}
-
-            <SearchableSelect
-              value={priorityFilter}
-              onChange={setPriorityFilter}
-              options={[
-                { value: 'ALL', label: 'Todas las prioridades' },
-                { value: 'URGENTE', label: 'Urgente' },
-                { value: 'NORMAL', label: 'Normal' },
-                { value: 'BAJO', label: 'Bajo' },
-              ]}
-              placeholder="Buscar…"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
-            />
-
-            <div className="min-w-[230px] max-w-full text-sm">
-              <Select
-                isMulti
-                isClearable
-                closeMenuOnSelect={false}
-                aria-label="Filtrar por zonas"
-                placeholder={zonesError ? 'No se pudieron cargar las zonas' : 'Todas las zonas'}
-                noOptionsMessage={() => 'Sin zonas disponibles'}
-                options={zones.map((zone) => ({ value: zone.id, label: zone.name }))}
-                value={zones.filter((zone) => zoneIds.includes(zone.id)).map((zone) => ({ value: zone.id, label: zone.name }))}
-                onChange={(selected) => setZoneIds(selected.map((zone) => zone.value))}
-                menuPortalTarget={document.body}
-                menuPosition="fixed"
-                unstyled
-                classNames={{
-                  control: () => 'min-h-10 px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-200 shadow-sm',
-                  valueContainer: () => 'gap-1',
-                  multiValue: () => 'bg-emerald-100 dark:bg-emerald-950 rounded px-1 text-emerald-800 dark:text-emerald-200',
-                  multiValueRemove: () => 'ml-1 hover:text-red-600',
-                  menu: () => 'mt-1 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg',
-                  option: ({ isFocused }) => `px-3 py-2 cursor-pointer ${isFocused ? 'bg-emerald-50 dark:bg-slate-800' : ''}`,
-                  clearIndicator: () => 'px-1 cursor-pointer',
-                  dropdownIndicator: () => 'pl-1',
-                }}
-                styles={{ menuPortal: (base) => ({ ...base, zIndex: 60 }) }}
-              />
-            </div>
-
-            <SearchableSelect
-              value={assetFilter}
-              onChange={setAssetFilter}
-              options={[
-                { value: 'ALL', label: 'Todos los equipos' },
-                ...uniqueAssets.map((asset) => ({ value: asset, label: asset })),
-              ]}
-              placeholder="Buscar…"
-              className="max-w-[200px]"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[200px]"
-            />
-
-            <SearchableSelect
-              value={requesterFilter}
-              onChange={setRequesterFilter}
-              options={[
-                { value: 'ALL', label: 'Todos los solicitantes' },
-                ...requesterOptions.map((name) => ({ value: name, label: name })),
-              ]}
-              placeholder="Buscar…"
-              title="Filtrar por solicitante"
-              className="max-w-[220px]"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[220px]"
-            />
-
-            <SearchableSelect
-              value={sortOrder}
-              onChange={(v) => setSortOrder(v as typeof sortOrder)}
-              options={[
-                { value: 'NEWEST', label: 'Más recientes primero' },
-                { value: 'OLDEST', label: 'Más antiguos primero' },
-                { value: 'PRIORITY', label: 'Por prioridad (Urgentes)' },
-              ]}
-              placeholder="Buscar…"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
-            />
-
-            <SearchableSelect
-              value={statusFilter || 'ALL'}
-              onChange={(next) => {
-                const value = next === 'ALL' ? null : next;
-                setStatusFilter(value);
-                const params = new URLSearchParams(searchParams);
-                if (value) {
-                  params.set('status', value);
-                } else {
-                  params.delete('status');
-                }
-                setSearchParams(params, { replace: true });
-              }}
-              options={
-                activeTab === 'HISTORIAL'
-                  ? [
-                      { value: 'ALL', label: 'Todos (finalizadas y anuladas)' },
-                      { value: 'FINALIZADO', label: 'Finalizado' },
-                      { value: 'ANULADO', label: 'Anulado' },
-                    ]
-                  : [
-                      { value: 'ALL', label: 'Todos (pendiente, proceso, espera)' },
-                      { value: 'ALL_STATUSES', label: 'Todos (incluyendo finalizados y anulados)' },
-                      { value: 'PENDIENTE', label: 'Pendiente' },
-                      { value: 'EN_PROCESO', label: 'En proceso' },
-                      { value: 'EN_ESPERA', label: 'En espera' },
-                      { value: 'FINALIZADO', label: 'Finalizado' },
-                      { value: 'ANULADO', label: 'Anulado' },
-                    ]
-              }
-              placeholder="Buscar…"
-              title="Filtrar por estado"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm"
-            />
-
-            <SearchableSelect
-              value={categoryFilter}
-              onChange={setCategoryFilter}
-              options={[
-                { value: 'ALL', label: 'Todas las categorías' },
-                ...orderCategories.map((category) => ({ value: category.id, label: category.name })),
-              ]}
-              placeholder="Buscar…"
-              title="Filtrar por categoría de orden"
-              inputClassName="px-3 py-2 pr-8 bg-white border border-slate-200 rounded-lg text-sm text-slate-600 focus:outline-none focus:border-emerald-500 shadow-sm max-w-[220px]"
-            />
-
-            <CustomFieldFilter entity="WORK_ORDER" value={customFieldFilter} onChange={setCustomFieldFilter} />
-
-            {(zoneIds.length > 0 || dateFilter !== 'ALL' || priorityFilter !== 'ALL' || categoryFilter !== 'ALL' || customFieldFilter !== null || assetFilter !== 'ALL' || requesterFilter !== 'ALL' || searchTerm !== '' || statusFilter !== null || unassignedFilter || slaFilter) && (
-              <button 
-                onClick={() => {
-                  clearListFilters();
-                  const next = new URLSearchParams(searchParams);
-                  next.delete('status');
-                  next.delete('q');
-                  next.delete('priority');
-                  next.delete('unassigned');
-                  next.delete('sla');
-                  setSearchParams(next, { replace: true });
-                }}
-                className="px-3 py-2 bg-white text-rose-600 hover:bg-rose-50 hover:text-rose-700 border border-rose-200 rounded-lg text-sm font-medium focus:outline-none shadow-sm transition-colors flex items-center gap-2 ml-auto"
-              >
-                <XCircle size={16} />
-                Limpiar filtros
-              </button>
-            )}
-              </>
-            }
-          >
-            <div className="mb-4 flex items-center justify-between bg-emerald-50 border border-emerald-100 p-4 rounded-xl print:hidden">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
-                  <Search size={20} />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-emerald-900">Total filtradas</p>
-                  <p className="text-xs text-emerald-700">Órdenes recibidas según los filtros actuales</p>
+          <div className="print:m-0">
+            {!isMobile && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
+                {statusFilterEl}
+                {priorityFilterEl}
+                {zonesFilterEl}
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  aria-expanded={filtersOpen}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium shadow-sm transition-colors ${
+                    filtersOpen || secondaryFilterCount > 0
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-200'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  <SlidersHorizontal size={15} />
+                  Más filtros
+                  {secondaryFilterCount > 0 && (
+                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-black text-white">
+                      {secondaryFilterCount}
+                    </span>
+                  )}
+                  <ChevronDown size={14} className={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div className="ml-auto flex items-center gap-3 text-sm">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={clearAllFilters}
+                      className="inline-flex items-center gap-1 font-medium text-rose-600 hover:text-rose-700"
+                    >
+                      <XCircle size={15} />
+                      Limpiar filtros
+                    </button>
+                  )}
+                  <span className="text-slate-500 dark:text-slate-400" aria-live="polite">
+                    <span className="font-bold text-slate-800 dark:text-slate-100">{historyTotal}</span>{' '}
+                    {historyTotal === 1 ? 'orden' : 'órdenes'}
+                  </span>
                 </div>
               </div>
-              <div className="text-2xl font-black text-emerald-700">
-                {historyTotal}
+            )}
+            {!isMobile && filtersOpen && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white/90 p-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900/90 print:hidden">
+                {dateFilterEl}
+                {periodFilterEl}
+                {assetFilterEl}
+                {requesterFilterEl}
+                {categoryFilterEl}
+                {customFieldFilterEl}
+                {sortFilterEl}
               </div>
-            </div>
+            )}
+            {isMobile && (
+              <div className="mb-2 flex items-center justify-between text-sm print:hidden">
+                <span className="text-slate-500 dark:text-slate-400" aria-live="polite">
+                  <span className="font-bold text-slate-800 dark:text-slate-100">{historyTotal}</span>{' '}
+                  {historyTotal === 1 ? 'orden' : 'órdenes'}
+                </span>
+                {hasActiveFilters && (
+                  <button type="button" onClick={clearAllFilters} className="inline-flex items-center gap-1 font-medium text-rose-600">
+                    <XCircle size={15} />
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
+            )}
+            {isMobile && filtersOpen && (
+              <div className="fixed inset-0 z-[70] flex items-end bg-slate-950/50 print:hidden" onClick={() => setFiltersOpen(false)}>
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Filtros"
+                  onClick={(event) => event.stopPropagation()}
+                  className="max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl dark:bg-slate-900"
+                >
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">Filtros</h2>
+                    <button type="button" onClick={() => setFiltersOpen(false)} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cerrar">
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-2.5 [&>*]:w-full [&>*]:max-w-none [&_input]:w-full [&_input]:max-w-none">
+                    {statusFilterEl}
+                    {priorityFilterEl}
+                    {zonesFilterEl}
+                    {dateFilterEl}
+                    {periodFilterEl}
+                    {assetFilterEl}
+                    {requesterFilterEl}
+                    {categoryFilterEl}
+                    {customFieldFilterEl}
+                    {sortFilterEl}
+                  </div>
+                  <div className="mt-4 flex gap-2">
+                    {hasActiveFilters && (
+                      <button type="button" onClick={clearAllFilters} className="flex-1 rounded-xl border border-rose-200 px-3 py-2.5 text-sm font-semibold text-rose-600">
+                        Limpiar
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setFiltersOpen(false)} className="flex-[2] rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white">
+                      Ver resultados
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <WorkOrdersTable 
               workOrders={displayList} 
@@ -1239,7 +1387,7 @@ export const Dashboard = () => {
                 </div>
               </div>
             )}
-          </FilterScopeFrame>
+          </div>
           )}
         </div>
       )}
