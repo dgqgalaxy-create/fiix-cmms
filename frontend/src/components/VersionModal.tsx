@@ -39,6 +39,11 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: Activos e Inventario en celular con encabezado compacto, botón Filtros que abre una hoja inferior y tarjetas con menú «⋮» en lugar de iconos pequeños.",
+    "Mejora: KPIs, Informe semanal, Carga de trabajo, Desempeño y Conteos muestran sus totales en mosaico 2×2 en celular; Carga de trabajo usa una tarjeta por técnico.",
+    "Mejora: en celular, Configuración y Manual abren cada sección en su propia pantalla, con botón «‹ Secciones» o «‹ Temas» para regresar a la lista.",
+    "Mejora: Inicio y Nueva orden más compactos en celular (botones cortos, filtro de periodo en dos columnas, tarjetas completas y pie en una sola fila).",
+    "Mejora: espacio libre al final de cada pantalla para que el botón del Asistente IA no tape contenido, botones pequeños más grandes y subtítulos ocultos en celular.",
     "Mejora: Órdenes de trabajo más limpia: indicadores compactos, filtros principales a la vista y el resto en «Más filtros» (en celular, botón Filtros), y Excel, CSV y PDF en el menú Exportar.",
     "Mejora: la prioridad se ve en cada orden (franja de color y etiqueta Urgente o Bajo) y la tarjeta en celular es más compacta: folio, estado, título, equipo, técnico y fechas.",
     "Mejora: ficha de la orden con Duplicar, Consumir kit, Anular y Eliminar en «Más acciones», y relaciones, contratista, cuadrilla y costos plegados cuando están vacíos.",

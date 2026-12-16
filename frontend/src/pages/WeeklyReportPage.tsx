@@ -242,10 +242,10 @@ export default function WeeklyReportPage() {
 
       <section className={`${panel} p-4`}>
         <h2 className="mb-3 text-lg font-bold">{monthly ? 'Totales mensuales' : 'Totales semanales'}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-sm">Total levantadas</p><strong className="text-2xl">{report.total}</strong></div>
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-sm">Solicitudes válidas · base del 100 %</p><strong className="text-2xl">{report.valid}</strong></div>
-          {REPORT_STATUSES.map(status => <div key={status} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className={`text-sm ${statusColor[status]}`}>{REPORT_LABELS[status]}</p><strong className="text-2xl">{report.totals[status]}</strong><span className="ml-3 text-sm text-slate-500 dark:text-slate-400">{status === 'ANULADO' ? 'Fuera del porcentaje' : report.valid ? `${(report.totals[status] / report.valid * 100).toFixed(1)} %` : '—'}</span></div>)}
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs sm:text-sm leading-snug">Total levantadas</p><strong className="text-2xl">{report.total}</strong></div>
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs sm:text-sm leading-snug">Solicitudes válidas · base del 100 %</p><strong className="text-2xl">{report.valid}</strong></div>
+          {REPORT_STATUSES.map(status => <div key={status} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className={`text-xs sm:text-sm ${statusColor[status]}`}>{REPORT_LABELS[status]}</p><strong className="text-2xl">{report.totals[status]}</strong><span className="block text-xs text-slate-500 dark:text-slate-400 sm:ml-3 sm:inline sm:text-sm">{status === 'ANULADO' ? 'Fuera del porcentaje' : report.valid ? `${(report.totals[status] / report.valid * 100).toFixed(1)} %` : '—'}</span></div>)}
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Las invalidadas se muestran para seguimiento y se excluyen del cálculo de porcentajes. Una OT finalizada después conserva su día original de levantamiento.</p>
       </section>

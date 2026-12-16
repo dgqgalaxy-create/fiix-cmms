@@ -18,7 +18,7 @@ export const PageHeader = ({ title, description, icon, actions, className = '' }
       )}
       <div>
         <h1 className="ui-page-title">{title}</h1>
-        {description && <p className="ui-page-subtitle mt-1">{description}</p>}
+        {description && <p className="ui-page-subtitle mt-1 hidden sm:block">{description}</p>}
       </div>
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

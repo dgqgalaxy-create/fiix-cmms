@@ -248,7 +248,7 @@ export default function KitsPage() {
             <Boxes className="text-emerald-600 dark:text-emerald-400" size={28} />
             Kits de repuestos
           </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-300">
+          <p className="hidden sm:block mt-1 text-slate-500 dark:text-slate-300">
             Agrupa repuestos que siempre se usan juntos y consúmelos en una orden con un clic.
           </p>
         </div>

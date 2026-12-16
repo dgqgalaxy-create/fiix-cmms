@@ -90,7 +90,7 @@ export const MetersPage = () => {
             <Gauge className="text-emerald-600 dark:text-emerald-400" size={30} />
             Medidores
           </h1>
-          <p className="mt-2 text-slate-500 dark:text-slate-300">
+          <p className="hidden sm:block mt-2 text-slate-500 dark:text-slate-300">
             Todos los puntos de medición de la planta. Registra la lectura y el sistema avisa si toca servicio.
           </p>
         </div>

@@ -33,6 +33,7 @@ import {
   Users,
   UsersRound,
   Wrench,
+  ChevronLeft,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -86,6 +87,8 @@ export const UserManual = () => {
   const [activeId, setActiveId] = useState('quick');
   const [query, setQuery] = useState('');
   const [glossaryQuery, setGlossaryQuery] = useState('');
+  // Celular: primero la lista de temas; al tocar uno se abre como pantalla aparte.
+  const [mobileShowContent, setMobileShowContent] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = user?.role === 'ADMINISTRADOR';
@@ -120,6 +123,7 @@ export const UserManual = () => {
 
   const changeSection = (id: string) => {
     setActiveId(id);
+    setMobileShowContent(true);
     contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -150,7 +154,7 @@ export const UserManual = () => {
             <BookOpen className="text-emerald-600 dark:text-emerald-400" size={30} />
             Manual de usuario
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 hidden text-sm text-slate-500 sm:block dark:text-slate-400">
             Qué hace cada módulo, cómo usarlo y qué significan sus datos. En lenguaje de planta.
           </p>
         </div>
@@ -165,7 +169,7 @@ export const UserManual = () => {
 
       <div className="flex flex-col gap-4 lg:flex-row">
         {/* Navegación */}
-        <aside className="w-full shrink-0 lg:w-80">
+        <aside className={`w-full shrink-0 lg:block lg:w-80 ${mobileShowContent ? 'hidden' : ''}`}>
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -181,7 +185,7 @@ export const UserManual = () => {
               {query.trim() ? `${visibleSections.length} resultado(s)` : `${allSections.length} temas`}
             </p>
 
-            <div className="max-h-[62vh] space-y-1 overflow-y-auto pr-1">
+            <div className="space-y-1 pr-1 lg:max-h-[62vh] lg:overflow-y-auto">
               {visibleSections.map((section) => {
                 const Icon = ICONS[section.icon];
                 const isActive = activeSection?.id === section.id;
@@ -216,7 +220,18 @@ export const UserManual = () => {
         </aside>
 
         {/* Contenido */}
-        <main ref={contentRef} className="min-w-0 flex-1">
+        <main ref={contentRef} className={`min-w-0 flex-1 lg:block ${mobileShowContent ? '' : 'hidden'}`}>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileShowContent(false);
+              window.scrollTo({ top: 0 });
+            }}
+            className="mb-2 inline-flex items-center gap-1 rounded-lg py-1.5 pr-2 text-sm font-semibold text-emerald-700 lg:hidden dark:text-emerald-400"
+          >
+            <ChevronLeft size={18} /> Temas
+            <span className="font-normal text-slate-400"> · {activeSection.title}</span>
+          </button>
           {activeSection?.id === 'glossary' ? (
             <div className="space-y-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">

@@ -65,7 +65,11 @@ export function FilterScopeFrame({
       </div>
 
       {hint ? (
-        <p className={`${compact ? 'mb-2 mt-1' : 'mb-3 mt-2'} text-xs text-slate-500 dark:text-slate-400 print:hidden`}>{hint}</p>
+        <>
+          {/* En celular la explicación se omite para ahorrar espacio (queda en escritorio). */}
+          <div className="mt-3 sm:hidden print:hidden" />
+          <p className={`${compact ? 'mb-2 mt-1' : 'mb-3 mt-2'} hidden sm:block text-xs text-slate-500 dark:text-slate-400 print:hidden`}>{hint}</p>
+        </>
       ) : (
         <div className="mt-2 print:hidden" />
       )}

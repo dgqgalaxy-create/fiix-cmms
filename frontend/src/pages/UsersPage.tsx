@@ -235,7 +235,7 @@ export const UsersPage = () => {
             <Users size={32} className="text-emerald-600 dark:text-emerald-400" />
             Directorio de Personal
           </h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">Gestiona técnicos, gestionadores y administradores del sistema.</p>
+          <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1">Gestiona técnicos, gestionadores y administradores del sistema.</p>
         </div>
         
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">

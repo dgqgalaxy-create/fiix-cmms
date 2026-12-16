@@ -33,6 +33,8 @@ import { zoneNeedsSections } from '../utils/assetSection';
 import { PageLoadError, PageLoadingState } from '../components/PageLoadState';
 import { isLikelyServerUnreachable } from '../utils/network';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
+import { MobileFilterSheet, MobileFiltersButton } from '../components/common/MobileFilterSheet';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify, confirmAction } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
@@ -78,6 +80,8 @@ export const AssetsPage = () => {
   const [viewMode, setViewMode] = useState<'table' | 'lines' | 'plan'>('table');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkPrintOpen, setBulkPrintOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const assetsAbortRef = useRef<AbortController | null>(null);
 
   const fetchAssets = async (background = false) => {
@@ -386,122 +390,18 @@ export const AssetsPage = () => {
       value: formatAssetQr(a.id),
     }));
 
-  return (
-    <>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Activos</h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">Inventario de equipos y maquinaria para mantenimiento.</p>
-        </div>
-        
-        <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
-          <button 
-            onClick={() => void fetchAssets(true)}
-            className="p-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors shadow-sm"
-            title="Actualizar"
-          >
-            <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
-          </button>
-
-          {canManageZones && (
-            <button
-              type="button"
-              onClick={() => setManageZonesOpen(true)}
-              className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-xl border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-            >
-              <MapPin size={16} />
-              Administrar zonas
-            </button>
-          )}
-
-          {viewMode === 'table' && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectionMode((v) => !v);
-                setSelectedIds(new Set());
-              }}
-              className={`flex items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-xl border transition-colors ${
-                selectionMode
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Printer size={16} />
-              {selectionMode ? 'Cancelar selección' : 'QR masivo'}
-            </button>
-          )}
-
-          {canManage && (
-            <button 
-              onClick={() => { setEditingAsset(null); setNewChildOf(null); setIsModalOpen(true); }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm shadow-emerald-500/20 transition-colors"
-            >
-              <Plus size={18} />
-              Nuevo Activo
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="mb-4 inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 gap-1">
-        <button
-          onClick={() => setViewMode('table')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
-        >
-          Tabla
-        </button>
-        <button
-          onClick={() => setViewMode('plan')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'plan' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
-        >
-          Plano
-        </button>
-        <button
-          onClick={() => setViewMode('lines')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'lines' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
-        >
-          Líneas y Costos
-        </button>
-      </div>
-
-      {viewMode === 'plan' ? (
-        <ZonePlanView canManage={canManage} onOpenAsset={(asset) => setDetailAsset(asset)} />
-      ) : viewMode === 'table' ? (
-        <>
-      {selectionMode && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 p-3 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 rounded-2xl">
-          <span className="text-sm text-emerald-800 dark:text-emerald-200 font-medium">
-            {selectedIds.size} seleccionado{selectedIds.size === 1 ? '' : 's'}
-          </span>
-          <button type="button" onClick={selectAllFiltered} className="text-sm text-emerald-700 dark:text-emerald-300 underline">
-            Seleccionar página ({assets.length})
-          </button>
-          <button
-            type="button"
-            disabled={selectedIds.size === 0}
-            onClick={() => setBulkPrintOpen(true)}
-            className="ml-auto flex items-center gap-2 px-3 py-1.5 text-sm font-medium bg-emerald-600 text-white rounded-lg disabled:opacity-50"
-          >
-            <Printer size={14} /> Imprimir QR
-          </button>
-        </div>
-      )}
-
-      {isLoading && assets.length === 0 ? (
-        <PageLoadingState label="Cargando inventario..." />
-      ) : loadError && assets.length === 0 ? (
-        <PageLoadError onRetry={() => void fetchAssets()} />
-      ) : (
-        <FilterScopeFrame
-          title="Activos filtrados"
-          icon={Filter}
-          tone="blue"
-          className="mb-0"
-          hint="Búsqueda, zona y sección aplican a la tabla dentro de este marco."
-          toolbar={
-            <>
-            <div className="flex-1 min-w-[200px] bg-slate-50 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center">
+  const assetFilterCount =
+    (filterZoneId ? 1 : 0) + (filterCategoryId ? 1 : 0) + (filterSectionId ? 1 : 0) + (filterCritical ? 1 : 0) + (showObsolete ? 1 : 0) + (assetCustomFilter ? 1 : 0);
+  const clearAssetFilters = () => {
+    setFilterZoneId('');
+    setFilterCategoryId('');
+    setFilterSectionId('');
+    setFilterCritical('');
+    setShowObsolete(false);
+    setAssetCustomFilter(null);
+  };
+  const assetSearchEl = (
+            <div className="flex-1 min-w-0 sm:min-w-[200px] bg-slate-50 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center">
               <div className="pl-2 pr-2 text-slate-400">
                 <Search size={18} />
               </div>
@@ -522,6 +422,9 @@ export const AssetsPage = () => {
                 </button>
               )}
             </div>
+  );
+  const assetFilterControls = (
+    <>
             <SearchableSelect
               value={filterZoneId}
               onChange={setFilterZoneId}
@@ -594,8 +497,133 @@ export const AssetsPage = () => {
               <FileSpreadsheet size={15} aria-hidden />
               {exporting ? 'Exportando…' : 'Excel'}
             </button>
-            </>
+    </>
+  );
+
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Activos</h1>
+          <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1">Inventario de equipos y maquinaria para mantenimiento.</p>
+        </div>
+        
+        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <button 
+            onClick={() => void fetchAssets(true)}
+            className="p-2.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl transition-colors shadow-sm"
+            title="Actualizar"
+          >
+            <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
+          </button>
+
+          {canManageZones && (
+            <button
+              type="button"
+              onClick={() => setManageZonesOpen(true)}
+              title="Administrar zonas"
+              aria-label="Administrar zonas"
+              className="flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-xl border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              <MapPin size={16} />
+              <span className="hidden sm:inline">Administrar zonas</span>
+            </button>
+          )}
+
+          {viewMode === 'table' && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectionMode((v) => !v);
+                setSelectedIds(new Set());
+              }}
+              title={selectionMode ? 'Cancelar selección' : 'QR masivo'}
+              className={`flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-medium rounded-xl border transition-colors ${
+                selectionMode
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Printer size={16} />
+              <span className={selectionMode ? '' : 'hidden sm:inline'}>{selectionMode ? 'Cancelar selección' : 'QR masivo'}</span>
+            </button>
+          )}
+
+          {canManage && (
+            <button 
+              onClick={() => { setEditingAsset(null); setNewChildOf(null); setIsModalOpen(true); }}
+              className="flex-1 sm:flex-none whitespace-nowrap flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-sm shadow-emerald-500/20 transition-colors"
+            >
+              <Plus size={18} />
+              Nuevo Activo
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-3 sm:mb-4 inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 gap-1">
+        <button
+          onClick={() => setViewMode('table')}
+          className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+        >
+          Tabla
+        </button>
+        <button
+          onClick={() => setViewMode('plan')}
+          className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'plan' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+        >
+          Plano
+        </button>
+        <button
+          onClick={() => setViewMode('lines')}
+          className={`px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${viewMode === 'lines' ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+        >
+          Líneas y Costos
+        </button>
+      </div>
+
+      {viewMode === 'plan' ? (
+        <ZonePlanView canManage={canManage} onOpenAsset={(asset) => setDetailAsset(asset)} />
+      ) : viewMode === 'table' ? (
+        <>
+      {selectionMode && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 p-3 bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 rounded-2xl">
+          <span className="text-sm text-emerald-800 dark:text-emerald-200 font-medium">
+            {selectedIds.size} seleccionado{selectedIds.size === 1 ? '' : 's'}
+          </span>
+          <button type="button" onClick={selectAllFiltered} className="text-sm text-emerald-700 dark:text-emerald-300 underline">
+            Seleccionar página ({assets.length})
+          </button>
+          <button
+            type="button"
+            disabled={selectedIds.size === 0}
+            onClick={() => setBulkPrintOpen(true)}
+            className="ml-auto flex items-center gap-2 px-3 py-1.5 text-sm font-medium bg-emerald-600 text-white rounded-lg disabled:opacity-50"
+          >
+            <Printer size={14} /> Imprimir QR
+          </button>
+        </div>
+      )}
+
+      {isLoading && assets.length === 0 ? (
+        <PageLoadingState label="Cargando inventario..." />
+      ) : loadError && assets.length === 0 ? (
+        <PageLoadError onRetry={() => void fetchAssets()} />
+      ) : (
+        <AssetsListFrame
+          isMobile={isMobile}
+          mobileToolbar={
+            <div className="mb-3 flex items-center gap-2">
+              {assetSearchEl}
+              <MobileFiltersButton count={assetFilterCount} open={filtersOpen} onClick={() => setFiltersOpen(true)} showLabel={false} />
+            </div>
           }
+          title="Activos filtrados"
+          icon={Filter}
+          tone="blue"
+          className="mb-0"
+          hint="Búsqueda, zona y sección aplican a la tabla dentro de este marco."
+          toolbar={<>{assetSearchEl}{assetFilterControls}</>}
         >
           <AssetsTable 
             assets={assets}
@@ -615,8 +643,11 @@ export const AssetsPage = () => {
             onToggleSelect={toggleSelect}
             columnsStorageKey={`manvik_assets_columns_v1_${user?.userId ?? user?.id ?? 'anon'}`}
           />
-        </FilterScopeFrame>
+        </AssetsListFrame>
       )}
+      <MobileFilterSheet open={isMobile && filtersOpen} onClose={() => setFiltersOpen(false)} onClear={clearAssetFilters} canClear={assetFilterCount > 0}>
+        {assetFilterControls}
+      </MobileFilterSheet>
         </>
       ) : (
         <LineCostsExplorer />
@@ -684,3 +715,21 @@ export const AssetsPage = () => {
     </>
   );
 };
+
+/** En escritorio, marco de filtros; en celular, búsqueda + botón Filtros sin marco. */
+function AssetsListFrame({
+  isMobile,
+  mobileToolbar,
+  children,
+  ...frame
+}: React.ComponentProps<typeof FilterScopeFrame> & { isMobile: boolean; mobileToolbar: React.ReactNode }) {
+  if (isMobile) {
+    return (
+      <div>
+        {mobileToolbar}
+        {children}
+      </div>
+    );
+  }
+  return <FilterScopeFrame {...frame}>{children}</FilterScopeFrame>;
+}

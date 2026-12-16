@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy } from 'lucide-react';
+import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy, MoreVertical } from 'lucide-react';
 import { 
   getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction, getInventoryShowDiscontinued
 } from '../api/inventory';
@@ -25,6 +25,8 @@ import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
 import { uniqueExportHeaders } from '../utils/workOrderListExport';
 import { configuredLabels } from '../api/fieldConfig';
 import { customFieldParams, withCustomFieldColumns, type CustomFieldFilterValue } from '../api/customFields';
+import { MobileFilterSheet, MobileFiltersButton } from '../components/common/MobileFilterSheet';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { CustomFieldFilter } from '../components/common/CustomFieldFilter';
 import { InfoTip } from '../components/common/InfoTip';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
@@ -35,7 +37,6 @@ import { asApiError } from '../utils/apiError';
 import { getOnOrder, type OnOrderEntry } from '../api/purchaseOrders';
 import { OnOrderBadge } from '../components/inventory/OnOrderBadge';
 import { copyText } from '../utils/copyText';
-import { CopyTextButton } from '../components/common/CopyTextButton';
 
 type TransactionSortKey = 'date' | 'item' | 'user' | 'amount' | 'reason';
 
@@ -125,6 +126,8 @@ export const InventoryPage = () => {
   // también los descontinuados (Configuración → Características). El usuario lo cambia con el selector.
   const [defaultItemStatus, setDefaultItemStatus] = useState<ItemStatusFilter>('active');
   const [itemStatus, setItemStatus] = useState<ItemStatusFilter>('active');
+  const isMobile = useIsMobile();
+  const [itemFiltersOpen, setItemFiltersOpen] = useState(false);
   const itemStatusTouched = useRef(false);
   const [hiddenDiscontinued, setHiddenDiscontinued] = useState(0);
   const chooseItemStatus = (next: ItemStatusFilter) => {
@@ -990,8 +993,8 @@ export const InventoryPage = () => {
         return (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Selector de vista: tabla o tarjetas */}
-              <div className="ml-auto flex overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-700">
+              {/* Selector de vista: tabla o tarjetas (en celular siempre tarjetas) */}
+              <div className="ml-auto hidden sm:flex overflow-hidden rounded-xl border border-slate-200 text-sm dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => changeItemsView('table')}
@@ -1055,7 +1058,7 @@ export const InventoryPage = () => {
               className={
                 itemsView === 'cards'
                   ? 'stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3'
-                  : 'block sm:hidden space-y-4'
+                  : 'block sm:hidden space-y-2.5'
               }
             >
               {itemsLoading && (
@@ -1066,110 +1069,92 @@ export const InventoryPage = () => {
                   </div>
                 </div>
               )}
-              {!itemsLoading && paginatedItems.map((item) => (
-                <div 
-                  key={item.id} 
+              {!itemsLoading && paginatedItems.map((item) => {
+                const low = item.stock <= item.minimum_inventory;
+                return (
+                <div
+                  key={item.id}
                   onClick={() => itemSelectionMode ? toggleItemSelection(item.id) : handleOpenItemModal(item)}
                   onContextMenu={(e) => { if (!itemSelectionMode) { e.preventDefault(); setCtxMenu({ x: e.clientX, y: e.clientY, item }); } }}
-                  className={`bg-white p-4 rounded-2xl border shadow-sm active:bg-slate-50 transition-colors cursor-pointer ${item.is_active === false ? 'opacity-60 ' : ''}${
+                  className={`bg-white dark:bg-slate-900 px-3 py-2.5 rounded-xl border-l-4 border shadow-sm active:bg-slate-50 dark:active:bg-slate-800 transition-colors cursor-pointer ${low ? 'border-l-rose-400' : 'border-l-emerald-400'} ${item.is_active === false ? 'opacity-60 ' : ''}${
                     itemSelectionMode && selectedItemIds.has(item.id)
                       ? 'border-emerald-400 ring-2 ring-emerald-200'
-                      : 'border-slate-200'
+                      : 'border-slate-200 dark:border-slate-700'
                   }`}
                 >
-                  <div className="flex justify-between items-start mb-3 gap-2">
-                    <div className="flex items-center gap-2">
-                      {itemSelectionMode && (
-                        <input
-                          type="checkbox"
-                          checked={selectedItemIds.has(item.id)}
-                          onChange={() => toggleItemSelection(item.id)}
-                          onClick={(event) => event.stopPropagation()}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        />
-                      )}
-                      <span className="font-mono text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                        {item.internal_code}
-                      </span>
-                    </div>
-                    <span title="Activo: se usa normalmente. Descontinuado: ya no se compra ni se consume, pero conserva su historial." className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${item.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                      {item.is_active ? 'Activo' : 'Descontinuado'}
-                    </span>
-                  </div>
-                  
-                  <div className="flex gap-3 items-center mb-3">
-                    <div className="flex-shrink-0">
-                      {item.image_url ? (
-                        <img src={mediaUrl(item.image_url)} alt={item.name} className="w-[72px] h-[72px] shrink-0 object-cover rounded-xl border border-slate-200" />
-                      ) : (
-                        <div className="w-[72px] h-[72px] shrink-0 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400">
-                          <Package size={30} />
-                        </div>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-start gap-1">
-                        <h3 className="font-bold text-slate-900 text-sm leading-snug">{item.name}</h3>
-                        <CopyTextButton text={item.name} what="nombre" className="-mt-0.5" />
+                  <div className="flex items-start gap-2.5">
+                    {itemSelectionMode && (
+                      <input
+                        type="checkbox"
+                        checked={selectedItemIds.has(item.id)}
+                        onChange={() => toggleItemSelection(item.id)}
+                        onClick={(event) => event.stopPropagation()}
+                        className="mt-1 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                    )}
+                    {item.image_url ? (
+                      <img src={mediaUrl(item.image_url)} alt={item.name} className="h-11 w-11 shrink-0 object-cover rounded-lg border border-slate-200 dark:border-slate-700" />
+                    ) : (
+                      <div className="h-11 w-11 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-slate-400">
+                        <Package size={20} />
                       </div>
-                      <p className="text-slate-500 text-xs line-clamp-1">{item.description}</p>
-                      {!item.vendor_id && item.stock <= item.minimum_inventory && (
-                        <span title="Está por debajo del mínimo y no tiene proveedor asignado: no se puede incluir en una compra automática." className="inline-flex mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">{item.internal_code}</span>
+                        {item.is_active === false && (
+                          <span title="Descontinuado: ya no se compra ni se consume, pero conserva su historial." className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-100 text-rose-700">
+                            Descontinuado
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 break-words">{item.name}</h3>
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                        <span title="Familia del repuesto; agrupa búsquedas y reportes.">{item.category?.name || 'Sin categoría'}</span>
+                        <span> · </span>
+                        <span title="Lugar físico donde está guardado el repuesto.">{item.location?.name || 'Sin ubicación'}</span>
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right" title="Cantidad disponible hoy. Sube con entradas y baja con salidas o consumos de OT.">
+                      <div className={`text-lg font-black leading-none tabular-nums ${low ? 'text-rose-600' : 'text-emerald-600'}`}>{item.stock}</div>
+                      <div className="mt-0.5 text-[10px] font-medium uppercase text-slate-400">{item.uom}</div>
+                    </div>
+                  </div>
+
+                  {(onOrder[item.id] || (!item.vendor_id && low)) && (
+                    <div className="mt-1.5 flex flex-wrap justify-end gap-1.5">
+                      {!item.vendor_id && low && (
+                        <span title="Está por debajo del mínimo y no tiene proveedor asignado: no se puede incluir en una compra automática." className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                           Sin proveedor
                         </span>
                       )}
+                      {onOrder[item.id] && <OnOrderBadge entry={onOrder[item.id]} uom={item.uom} />}
                     </div>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-2 text-xs border-t border-slate-100 pt-3 mt-1">
-                    <div className="text-slate-500">
-                      Cat: <span title="Familia del repuesto; agrupa búsquedas y reportes." className="font-semibold text-slate-700">{item.category?.name || 'N/A'}</span>
-                    </div>
-                    <div className="text-slate-500 text-right">
-                      Ubicación: <span title="Lugar físico donde está guardado el repuesto." className="font-semibold text-slate-700">{item.location?.name || 'N/A'}</span>
-                    </div>
-                    <div className="col-span-2 flex justify-between items-center mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <span title="Cantidad disponible hoy. Sube con entradas y baja con salidas o consumos de OT." className="text-slate-600 font-medium">Stock Actual:</span>
-                      <div className="flex items-center gap-1">
-                        <span className={`font-bold text-sm ${item.stock <= item.minimum_inventory ? 'text-rose-600' : 'text-emerald-600'}`}>
-                          {item.stock}
-                        </span>
-                        <span className="text-slate-400 font-medium">{item.uom}</span>
-                      </div>
-                    </div>
-                    {onOrder[item.id] && (
-                      <div className="col-span-2 flex justify-end">
-                        <OnOrderBadge entry={onOrder[item.id]} uom={item.uom} />
-                      </div>
-                    )}
-                  </div>
+                  )}
 
-                  <div className="flex justify-end gap-2 mt-3 pt-3 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                    <button 
+                  <div className="mt-2 flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <button
                       onClick={(e) => { e.stopPropagation(); handleOpenTransactionModal(item.id); }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 rounded-lg transition-colors"
                     >
                       <ArrowRightLeft size={14} /> Movimiento
                     </button>
-                    {canManage && (
-                      <>
-                        <button 
-                          onClick={() => setQrItem(item)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
-                        >
-                          <QrCode size={14} /> Imprimir QR
-                        </button>
-                        <button 
-                          onClick={() => handleOpenItemModal(item, { edit: true })}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                        >
-                          <Edit2 size={14} /> Editar
-                        </button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setCtxMenu({ x: r.right, y: r.bottom, item });
+                      }}
+                      className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                      title="Acciones"
+                      aria-label={`Acciones de ${item.name}`}
+                    >
+                      <MoreVertical size={17} />
+                    </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
               {!itemsLoading && itemsTotal === 0 && (
                 <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 text-center text-slate-500">
                   No se encontraron repuestos{hiddenDiscontinued > 0 ? ' activos' : ''}.
@@ -1923,8 +1908,70 @@ export const InventoryPage = () => {
     }
   };
 
+  const itemFilterCount =
+    (showCriticalAssetOnly ? 1 : 0) + (itemStatus !== defaultItemStatus ? 1 : 0) + (itemCustomFilter ? 1 : 0);
+  const clearItemFilters = () => {
+    if (showCriticalAssetOnly) clearStockFilters();
+    chooseItemStatus(defaultItemStatus);
+    setItemCustomFilter(null);
+  };
+  const itemFilterControls = (
+    <>
+                <button
+                  type="button"
+                  onClick={() => (showCriticalAssetOnly ? clearStockFilters() : filterCriticalAssets())}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+                    showCriticalAssetOnly
+                      ? 'bg-rose-600 text-white border-rose-600'
+                      : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                  }`}
+                  title="Mostrar solo refacciones asignadas a equipos críticos"
+                >
+                  <AlertTriangle size={14} />
+                  {showCriticalAssetOnly
+                    ? `Refacciones de equipos críticos (${itemsTotal})`
+                    : 'Refacciones de equipos críticos'}
+                </button>
+                <div
+                  role="radiogroup"
+                  aria-label="Estado de los repuestos"
+                  className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm font-medium dark:border-slate-700 dark:bg-slate-800"
+                  title="Qué repuestos mostrar. El valor por defecto se cambia en Configuración → Características."
+                >
+                  {([
+                    ['active', 'Activos'],
+                    ['discontinued', 'Descontinuados'],
+                    ['all', 'Todos'],
+                  ] as Array<[ItemStatusFilter, string]>).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={itemStatus === value}
+                      onClick={() => (value === 'discontinued' ? filterDiscontinued() : chooseItemStatus(value))}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition-colors ${
+                        itemStatus === value
+                          ? value === 'discontinued'
+                            ? 'bg-slate-700 text-white'
+                            : 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      {value === 'discontinued' && <Ban size={13} />}
+                      {label}
+                      {itemStatus === value && value === 'discontinued' ? ` (${itemsTotal})` : ''}
+                    </button>
+                  ))}
+                </div>
+                <CustomFieldFilter entity="ITEM" value={itemCustomFilter} onChange={setItemCustomFilter} />
+    </>
+  );
+
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <MobileFilterSheet open={isMobile && itemFiltersOpen} onClose={() => setItemFiltersOpen(false)} onClear={clearItemFilters} canClear={itemFilterCount > 0}>
+        {itemFilterControls}
+      </MobileFilterSheet>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
@@ -1942,7 +1989,7 @@ export const InventoryPage = () => {
               </div>
             )}
           </div>
-          <p className="text-slate-500 dark:text-slate-300 mt-2 flex flex-wrap items-center gap-2">
+          <p className="hidden md:flex text-slate-500 dark:text-slate-300 mt-2 flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
               <span className="text-slate-400 dark:text-slate-500">{activeTabInfo.icon}</span>
               {activeTabInfo.label}
@@ -1974,7 +2021,7 @@ export const InventoryPage = () => {
         <div
           className={
             activeTab === 'items'
-              ? `grid gap-2 w-full sm:w-auto sm:flex sm:items-stretch ${canManage ? 'grid-cols-3' : 'grid-cols-2'}`
+              ? 'flex items-stretch gap-2 w-full sm:w-auto'
               : 'flex items-center gap-2 w-full sm:w-auto'
           }
         >
@@ -1982,7 +2029,7 @@ export const InventoryPage = () => {
             <button
               type="button"
               onClick={() => handleOpenItemModal()}
-              className="inline-flex h-11 w-full sm:w-auto sm:min-w-[10.5rem] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-700"
+              className="inline-flex h-11 flex-1 sm:flex-none sm:w-auto sm:min-w-[10.5rem] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-700"
             >
               <Plus size={16} className="shrink-0" />
               <span className="truncate">
@@ -1993,23 +2040,25 @@ export const InventoryPage = () => {
           )}
           {activeTab === 'items' && (
             <>
-              <div className="relative inline-flex h-11 w-full sm:w-auto sm:min-w-[10.5rem] items-center">
+              <div className="relative inline-flex h-11 shrink-0 sm:w-auto sm:min-w-[10.5rem] items-center">
                 <button
                   type="button"
                   onClick={handleExportItemsExcel}
-                  className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  title="Exportar a Excel"
+                  aria-label="Excel"
+                  className="inline-flex h-11 w-11 sm:w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
                   <Download size={16} className="shrink-0" />
-                  Excel
+                  <span className="hidden sm:inline">Excel</span>
                 </button>
-                <span className="absolute -right-1 -top-1 z-10">
+                <span className="absolute -right-1 -top-1 z-10 hidden sm:block">
                   <InfoTip text="Exporta a Excel (.xlsx) los repuestos según el filtro y orden actuales." label="Ayuda: Excel" />
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleOpenTransactionModal()}
-                className="inline-flex h-11 w-full sm:w-auto sm:min-w-[10.5rem] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700"
+                className="inline-flex h-11 flex-1 sm:flex-none sm:w-auto sm:min-w-[10.5rem] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700"
               >
                 <ArrowRightLeft size={16} className="shrink-0" />
                 <span className="truncate">
@@ -2101,8 +2150,8 @@ export const InventoryPage = () => {
       <div className="min-w-0">
           {activeTab === 'items' && (
             <div className="mb-3 space-y-2">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1 bg-white p-2 rounded-2xl shadow-sm border border-slate-200 flex items-center">
+              <div className="flex flex-row gap-2 md:gap-4">
+                <div className="flex-1 min-w-0 bg-white p-1 md:p-2 rounded-2xl shadow-sm border border-slate-200 flex items-center">
                   <div className="pl-3 pr-2 text-slate-400">
                     <Search size={20} />
                   </div>
@@ -2123,8 +2172,29 @@ export const InventoryPage = () => {
                     </button>
                   )}
                 </div>
+                {isMobile && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItemSelectionMode((value) => !value);
+                        setSelectedItemIds(new Set());
+                      }}
+                      title={itemSelectionMode ? 'Cancelar selección' : 'QR masivo'}
+                      aria-label={itemSelectionMode ? 'Cancelar selección' : 'QR masivo'}
+                      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                        itemSelectionMode
+                          ? 'border-emerald-300 bg-emerald-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      }`}
+                    >
+                      <Printer size={17} />
+                    </button>
+                    <MobileFiltersButton count={itemFilterCount} open={itemFiltersOpen} onClick={() => setItemFiltersOpen(true)} showLabel={false} />
+                  </>
+                )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden md:flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -2141,53 +2211,7 @@ export const InventoryPage = () => {
                   <Printer size={14} />
                   {itemSelectionMode ? 'Cancelar selección' : 'QR masivo'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => (showCriticalAssetOnly ? clearStockFilters() : filterCriticalAssets())}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                    showCriticalAssetOnly
-                      ? 'bg-rose-600 text-white border-rose-600'
-                      : 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
-                  }`}
-                  title="Mostrar solo refacciones asignadas a equipos críticos"
-                >
-                  <AlertTriangle size={14} />
-                  {showCriticalAssetOnly
-                    ? `Refacciones de equipos críticos (${itemsTotal})`
-                    : 'Refacciones de equipos críticos'}
-                </button>
-                <div
-                  role="radiogroup"
-                  aria-label="Estado de los repuestos"
-                  className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 p-0.5 text-sm font-medium dark:border-slate-700 dark:bg-slate-800"
-                  title="Qué repuestos mostrar. El valor por defecto se cambia en Configuración → Características."
-                >
-                  {([
-                    ['active', 'Activos'],
-                    ['discontinued', 'Descontinuados'],
-                    ['all', 'Todos'],
-                  ] as Array<[ItemStatusFilter, string]>).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={itemStatus === value}
-                      onClick={() => (value === 'discontinued' ? filterDiscontinued() : chooseItemStatus(value))}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition-colors ${
-                        itemStatus === value
-                          ? value === 'discontinued'
-                            ? 'bg-slate-700 text-white'
-                            : 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-300'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                      }`}
-                    >
-                      {value === 'discontinued' && <Ban size={13} />}
-                      {label}
-                      {itemStatus === value && value === 'discontinued' ? ` (${itemsTotal})` : ''}
-                    </button>
-                  ))}
-                </div>
-                <CustomFieldFilter entity="ITEM" value={itemCustomFilter} onChange={setItemCustomFilter} />
+                {itemFilterControls}
               </div>
               {(showLowStockOnly || showNoVendorOnly) && (
                 <div className="flex flex-wrap items-center gap-2">

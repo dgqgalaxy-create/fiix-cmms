@@ -519,7 +519,7 @@ export function InventoryCompliancePage() {
           <h1 className="flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             <PackageCheck className="text-emerald-600" size={26} /> Registro de salidas
           </h1>
-          <p className="mt-1 max-w-3xl text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+          <p className="hidden sm:block mt-1 max-w-3xl text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
             Quién registra el consumo de refacciones y quién no, comparando las salidas con las órdenes que cada persona cerró.
           </p>
         </div>

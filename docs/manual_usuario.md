@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.150.0 - 15 de Diciembre, 2026)*
+*(Versión 1.151.0 - 16 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,21 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.151.0 — 16 de diciembre de 2026
+
+### Celular
+
+- **Activos e Inventario:** el botón **Filtros** junto a la búsqueda abre todos los filtros en una hoja inferior;
+  **Ver resultados** la cierra y **Limpiar** los quita. En las tarjetas, el botón **«⋮»** abre las acciones (ver,
+  editar, QR, movimiento…). En Inventario la franja roja indica stock bajo.
+- **Nueva orden:** el pie (plantilla, Cancelar, Crear Orden) cabe en una fila.
+- **Indicadores:** KPIs, Informe semanal, Carga de trabajo, Desempeño y Conteos muestran sus totales en 2×2. En Carga
+  de trabajo cada técnico tiene su tarjeta.
+- **Configuración y Manual:** toca una sección (o tema) para abrirla; **‹ Secciones** (o **‹ Temas**) regresa a la
+  lista.
+- **Inicio:** botones cortos, filtro de periodo en dos columnas y tarjetas del resumen completas.
+- Al final de cada pantalla queda espacio para que el botón del Asistente IA no tape nada.
 
 ## Novedades v1.150.0 — 16 de diciembre de 2026
 

@@ -591,7 +591,8 @@ export const HomePage = () => {
             title="Abrir el tablero de desempeño por técnico"
           >
             <Gauge size={16} />
-            Desempeño del equipo
+            <span className="sm:hidden">Desempeño</span>
+            <span className="hidden sm:inline">Desempeño del equipo</span>
           </Link>
           {isControlRoomRole && (
             <button
@@ -605,7 +606,8 @@ export const HomePage = () => {
               title="Sonido al llegar OT críticas"
             >
               {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-              Sonido al llegar OT críticas
+              <span className="sm:hidden">Sonido</span>
+              <span className="hidden sm:inline">Sonido al llegar OT críticas</span>
             </button>
           )}
           <button
@@ -960,17 +962,17 @@ export const HomePage = () => {
         hint="El periodo seleccionado se aplica a todas las tarjetas y a la distribución de mantenimiento dentro de este marco."
         toolbar={
           <>
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <CalendarClock size={18} className="text-slate-500" />
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Filtro para resumen superior:</span>
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <label className="flex min-w-0 w-[calc(50%-0.25rem)] sm:w-auto items-center gap-1.5 sm:gap-2 text-xs text-slate-500 font-medium">
               Desde:
-              <input type="date" value={summaryStartDate} onChange={e => setSummaryStartDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              <input type="date" value={summaryStartDate} onChange={e => setSummaryStartDate(e.target.value)} className="min-w-0 flex-1 sm:flex-none text-xs sm:text-sm px-1 sm:px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
             </label>
-            <label className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <label className="flex min-w-0 w-[calc(50%-0.25rem)] sm:w-auto items-center gap-1.5 sm:gap-2 text-xs text-slate-500 font-medium">
               Hasta:
-              <input type="date" value={summaryEndDate} onChange={e => setSummaryEndDate(e.target.value)} className="text-sm px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+              <input type="date" value={summaryEndDate} onChange={e => setSummaryEndDate(e.target.value)} className="min-w-0 flex-1 sm:flex-none text-xs sm:text-sm px-1 sm:px-2 py-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
             </label>
             {summaryStartDate || summaryEndDate ? (
               <button type="button" onClick={() => { setSummaryStartDate(''); setSummaryEndDate(''); }} className="text-xs text-rose-500 hover:text-rose-700 font-medium px-2 py-1 bg-rose-50 rounded-lg">
@@ -1006,7 +1008,7 @@ export const HomePage = () => {
       >
 
       <div className="flex flex-col xl:flex-row gap-3 mb-1">
-        <div className="flex-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3 self-start">
+        <div className="w-full flex-1 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-6 gap-2 sm:gap-3 xl:self-start">
           <SummaryCard title="Total recibidas" value={totalRecibidas} icon={<LayoutDashboard />} color="slate" emphasized hint="Todas las órdenes creadas en el periodo, sin contar invalidadas" detail={periodRangeText} onClick={() => setSummaryFilter({ status: 'TOTAL' })} />
           <SummaryCard title="Pendientes" value={summary.PENDIENTE || 0} icon={<Clock />} color="amber" onClick={() => setSummaryFilter({ status: 'PENDIENTE' })} hint="Creadas y aún sin iniciar; se atienden por prioridad y SLA" detail={
             <div className="flex flex-wrap gap-1">

@@ -361,13 +361,13 @@ export const MaintenancePlansPage = () => {
                       {(plan.tasks?.length ?? 0) > 0 && <span className="inline-flex items-center gap-1"><ListChecks size={12} />{plan.tasks!.length === 1 ? '1 paso' : `${plan.tasks!.length} pasos`}</span>}
                       {complianceBadge(plan)}
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <PlanLaborBadge plan={plan} canManage={false} onChanged={() => void loadData()} compact />
-                      <button type="button" onClick={(e) => { e.stopPropagation(); setHistoryPlan(plan); }} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setHistoryPlan(plan); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300">
                         <History size={12} /> Historial
                       </button>
                       {canManagePlans && plan.is_active && (
-                        <button type="button" disabled={generatingId === plan.id} onClick={(e) => { e.stopPropagation(); void handleGenerateNow(plan); }} className="inline-flex items-center gap-1 rounded-md border border-blue-200 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 disabled:opacity-50 dark:border-blue-800 dark:text-blue-300">
+                        <button type="button" disabled={generatingId === plan.id} onClick={(e) => { e.stopPropagation(); void handleGenerateNow(plan); }} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs font-semibold text-blue-700 disabled:opacity-50 dark:border-blue-800 dark:text-blue-300">
                           <Zap size={12} /> Generar ahora
                         </button>
                       )}

@@ -299,7 +299,7 @@ export function TeamPerformancePage() {
           <h1 className="flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             <Gauge className="text-emerald-600" size={26} /> Desempeño del equipo
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+          <p className="hidden sm:block mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
             Quién atiende de verdad: atención, trabajo registrado, calidad del cierre y señales de alarma.
           </p>
         </div>
@@ -405,9 +405,9 @@ export function TeamPerformancePage() {
       )}
 
       {summary && report && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Users size={14} /> Técnicos evaluados
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{report.reference.technicians}</p>
@@ -415,8 +415,8 @@ export function TeamPerformancePage() {
               {report.summary.insufficient} con muestra insuficiente · {report.teams.length} turno(s)
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Gauge size={14} /> Índice promedio
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{summary.avg_index ?? '—'}</p>
@@ -426,8 +426,8 @@ export function TeamPerformancePage() {
               {summary.estimate_coverage_pct != null ? ` · ${summary.estimate_coverage_pct} % de OT estimadas` : ''}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <ShieldAlert size={14} /> Semáforo
             </div>
             <div className="mt-1 flex items-center gap-3 text-sm font-black">
@@ -443,8 +443,8 @@ export function TeamPerformancePage() {
             </div>
             <p className="text-[11px] text-slate-500">Verde ≥ {report.config.thresholds.green} · ámbar ≥ {report.config.thresholds.amber}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Flag size={14} /> Banderas abiertas
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{summary.open_flags}</p>

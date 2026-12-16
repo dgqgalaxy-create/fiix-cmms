@@ -161,8 +161,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
 
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
       <div
-        className={`flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto h-screen pt-20 md:pt-8 relative print:ml-0 print:p-0 print:h-auto print:overflow-visible print:pt-0 ${
-          isTechMobileShell ? 'pb-24' : ''
+        className={`flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto h-screen pt-[4.5rem] md:pt-8 relative print:ml-0 print:p-0 print:h-auto print:overflow-visible print:pt-0 ${
+          // Espacio libre al final: que el botón de IA (y el menú inferior) no tape lo último de la página.
+          isTechMobileShell ? 'pb-40' : 'pb-24 md:pb-8'
         }`}
       >
         {isMaintenance && (

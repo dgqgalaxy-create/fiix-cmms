@@ -590,6 +590,7 @@ const PATTERNS: Array<[string, string]> = [
   ["{#0} pasos", "{0} steps"],
   ["Cada paso admite hasta {#0} caracteres.", "Each step allows up to {0} characters."],
   ["Un plan admite hasta {#0} pasos.", "A plan allows up to {0} steps."],
+  ["Acciones de {0}", "Actions for {0}"],
   ["Faltan {#0} pasos por marcar en la lista de pasos. Márcalos como Hecho o No aplica antes de finalizar.", "{0} steps in the step list are still unmarked. Mark them as Done or Not applicable before finishing."],
 ];
 

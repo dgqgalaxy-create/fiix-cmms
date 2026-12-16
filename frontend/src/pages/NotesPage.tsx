@@ -316,7 +316,7 @@ export default function NotesPage() {
             <StickyNote className="text-amber-500 shrink-0" size={22} />
             <span className="truncate">Notas y pendientes</span>
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="hidden sm:block mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Notas privadas · Pendientes · Avisos globales del equipo
           </p>
         </div>

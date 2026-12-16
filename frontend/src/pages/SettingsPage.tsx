@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { DetailSkeleton } from '../components/common/Skeleton';
 import { Navigate, Link, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -9,7 +9,7 @@ import { LoginEventsPanel } from '../components/security/LoginEventsPanel';
 import { ErrorEventsPanel } from '../components/system/ErrorEventsPanel';
 import { ChecklistCatalogue } from '../components/ChecklistCatalogue';
 import { UomCatalogue } from '../components/UomCatalogue';
-import { ListChecks, Scale, KeyRound, Bug, Building2 } from 'lucide-react';
+import { ListChecks, Scale, KeyRound, Bug, Building2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BuiltInFieldsSettings } from '../components/settings/BuiltInFieldsSettings';
 import { CompanyBrandingSettings } from '../components/settings/CompanyBrandingSettings';
 import { useAuth } from '../context/AuthContext';
@@ -173,6 +173,9 @@ export const SettingsPage = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [slaSaveMsg, setSlaSaveMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState(appearanceOnly ? 'appearance' : 'general');
+  // Celular: primero la lista de secciones; al tocar una se abre su contenido como pantalla aparte.
+  const [mobileShowContent, setMobileShowContent] = useState(appearanceOnly);
+  const settingsTopRef = useRef<HTMLDivElement>(null);
   // ?tab=developer (p. ej. desde el indicador de respaldos) abre esa pestaña; se sincroniza
   // durante el render para que funcione también si ya estabas en Configuración.
   const [searchParams] = useSearchParams();
@@ -180,7 +183,10 @@ export const SettingsPage = () => {
   const [syncedUrlTab, setSyncedUrlTab] = useState<string | null>(null);
   if (urlTab && urlTab !== syncedUrlTab) {
     setSyncedUrlTab(urlTab);
-    if (!appearanceOnly && SETTINGS_TABS.includes(urlTab)) setActiveTab(urlTab);
+    if (!appearanceOnly && SETTINGS_TABS.includes(urlTab)) {
+      setActiveTab(urlTab);
+      setMobileShowContent(true);
+    }
   }
   const [features, setFeatures] = useState<Record<string, boolean>>({});
   const [showDiscontinuedDefault, setShowDiscontinuedDefault] = useState(false);
@@ -692,10 +698,17 @@ export const SettingsPage = () => {
     return <div className="p-8"><DetailSkeleton /></div>;
   }
 
-  const navBtn = (id: string, label: string, icon: ReactNode) => (
+  const navLabels: Record<string, string> = {};
+  const navBtn = (id: string, label: string, icon: ReactNode) => {
+    navLabels[id] = label;
+    return (
     <button
       type="button"
-      onClick={() => setActiveTab(id)}
+      onClick={() => {
+        setActiveTab(id);
+        setMobileShowContent(true);
+        settingsTopRef.current?.scrollIntoView({ block: 'start' });
+      }}
       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium leading-snug transition-colors text-left ${
         activeTab === id
           ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
@@ -704,25 +717,27 @@ export const SettingsPage = () => {
     >
       <span className="shrink-0 inline-flex opacity-90">{icon}</span>
       <span className="min-w-0">{label}</span>
+      <ChevronRight size={16} className="ml-auto shrink-0 text-slate-300 md:hidden" aria-hidden />
     </button>
-  );
+    );
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-3">
-          <Settings className="text-emerald-600 dark:text-emerald-400" size={32} />
+    <div ref={settingsTopRef} className="space-y-4 md:space-y-6 scroll-mt-24">
+      <div className="mb-4 md:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2 sm:gap-3">
+          <Settings className="h-7 w-7 shrink-0 text-emerald-600 dark:text-emerald-400 sm:h-8 sm:w-8" />
           {appearanceOnly ? 'Configuración' : 'Configuración del Sistema'}
         </h1>
-        <p className="text-slate-500 dark:text-slate-300 mt-1">
+        <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1">
           {appearanceOnly
             ? 'Ajusta la apariencia y preferencias de tu cuenta.'
             : 'Administra las preferencias globales y la apariencia de Manvik.'}
         </p>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
-        <div className="w-full md:w-64 shrink-0">
+      <div className="flex flex-col md:flex-row gap-4 md:gap-8">
+        <div className={`w-full md:w-64 shrink-0 ${mobileShowContent && !appearanceOnly ? 'hidden md:block' : ''} ${appearanceOnly ? 'hidden md:block' : ''}`}>
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-2 shadow-sm space-y-1">
             {isAdmin && navBtn('company', 'Empresa', <Building2 size={18} />)}
             {isAdmin && navBtn('general', 'Notificaciones', <Bell size={18} />)}
@@ -758,7 +773,17 @@ export const SettingsPage = () => {
           </div>
         </div>
 
-        <div className="flex-1 space-y-6">
+        <div className={`min-w-0 flex-1 space-y-6 ${mobileShowContent ? '' : 'hidden md:block'}`}>
+          {!appearanceOnly && (
+            <button
+              type="button"
+              onClick={() => setMobileShowContent(false)}
+              className="-mb-2 inline-flex items-center gap-1 rounded-lg py-1.5 pr-2 text-sm font-semibold text-emerald-700 md:hidden dark:text-emerald-400"
+            >
+              <ChevronLeft size={18} /> Secciones
+              {navLabels[activeTab] && <span className="font-normal text-slate-400"> · {navLabels[activeTab]}</span>}
+            </button>
+          )}
           {isAdmin && activeTab === 'company' && <CompanyBrandingSettings />}
 
           {isAdmin && activeTab === 'general' && (

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.150.0, 16 de diciembre de 2026: Órdenes de trabajo más claras (encabezado compacto, prioridad visible, filtros y exportar en menú, tarjeta móvil compacta, ficha con «Más acciones» y secciones vacías plegadas); Calendario, Horarios y Checklist diario optimizados para celular; reloj a.m./p.m. sin segundos. [Alcance y despliegue](releases/v1.150.0.md). **Canal estable.**
+v1.151.0, 16 de diciembre de 2026: Revisión móvil: Activos e Inventario con filtros en hoja y menú ⋮, KPIs e informes en mosaico 2×2, Configuración y Manual por pantallas, Inicio y Nueva orden compactos. [Alcance y despliegue](releases/v1.151.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

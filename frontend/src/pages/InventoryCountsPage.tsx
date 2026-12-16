@@ -306,7 +306,7 @@ export function InventoryCountsPage() {
           <h1 className="flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             <ClipboardCheck className="text-emerald-600" size={26} /> Conteos físicos
           </h1>
-          <p className="mt-1 max-w-3xl text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+          <p className="hidden sm:block mt-1 max-w-3xl text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
             Cuenta lo que hay en el estante, compáralo con el sistema y ajusta las existencias con un registro de cada diferencia.
           </p>
         </div>
@@ -328,29 +328,29 @@ export function InventoryCountsPage() {
       </div>
 
       {canManage && kpis && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3">
+          <div className="col-span-2 sm:col-span-1 min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Target size={14} /> Exactitud de inventario (90 días)
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{kpis.accuracy === null ? '—' : `${kpis.accuracy} %`}</p>
-            <p className="text-[11.5px] text-slate-500">
+            <p className="text-[11px] sm:text-[11.5px] text-slate-500">
               Artículos que coincidieron con el sistema · {kpis.counted} contados en {kpis.counts} conteo(s)
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <TrendingDown size={14} /> Faltantes ajustados
             </div>
-            <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">{formatCurrency(kpis.shortage)}</p>
-            <p className="text-[11.5px] text-slate-500">Refacciones que el sistema tenía y no estaban</p>
+            <p className="mt-1 text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400">{formatCurrency(kpis.shortage)}</p>
+            <p className="text-[11px] sm:text-[11.5px] text-slate-500">Refacciones que el sistema tenía y no estaban</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <TrendingUp size={14} /> Sobrantes ajustados
             </div>
-            <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatCurrency(kpis.surplus)}</p>
-            <p className="text-[11.5px] text-slate-500">Refacciones en estante que el sistema no tenía</p>
+            <p className="mt-1 text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400">{formatCurrency(kpis.surplus)}</p>
+            <p className="text-[11px] sm:text-[11.5px] text-slate-500">Refacciones en estante que el sistema no tenía</p>
           </div>
         </div>
       )}

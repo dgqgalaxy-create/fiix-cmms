@@ -503,7 +503,7 @@ export const WorkOrdersTable = ({ workOrders, onRowClick, onAssignClick, onSched
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onScheduleClick(wo); }}
-                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                className="-my-1 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400"
               >
                 <Calendar size={12} /> Agendar
               </button>

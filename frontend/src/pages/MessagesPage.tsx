@@ -788,7 +788,7 @@ export default function MessagesPage() {
           <h1 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
             <MessageSquare size={20} className="text-emerald-600" /> Mensajes
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">
             Chat 1:1 y grupos con el equipo activo.
           </p>
         </div>

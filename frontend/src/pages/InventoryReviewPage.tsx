@@ -197,15 +197,17 @@ export const InventoryReviewPage = () => {
 
   const selectBox = (m: ReviewMovement) =>
     isAdmin && m.removable ? (
-      <input
-        type="checkbox"
-        aria-label={`Eliminar movimiento ${m.reason}`}
-        className="mt-1 h-4 w-4 accent-rose-600"
-        checked={selected.has(m.id)}
-        onChange={() => toggle(m.id)}
-      />
+      <label className="-m-2 inline-flex cursor-pointer p-2">
+        <input
+          type="checkbox"
+          aria-label={`Eliminar movimiento ${m.reason}`}
+          className="mt-1 h-5 w-5 accent-rose-600"
+          checked={selected.has(m.id)}
+          onChange={() => toggle(m.id)}
+        />
+      </label>
     ) : (
-      <span className="block w-4" title={m.origin === 'APPSHEET' ? 'Corrígelo en AppSheet' : 'No se elimina desde aquí'} />
+      <span className="block w-5" title={m.origin === 'APPSHEET' ? 'Corrígelo en AppSheet' : 'No se elimina desde aquí'} />
     );
 
   return (

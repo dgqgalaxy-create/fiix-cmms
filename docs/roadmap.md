@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.151.0 (16 de diciembre de 2026) — Estable
+
+- **Revisión móvil:** **Activos** e **Inventario** con encabezado compacto, botón **Filtros** en hoja inferior y tarjetas con menú **«⋮»**; **KPIs** e informes en mosaico 2×2 y **Carga de trabajo** con tarjeta por técnico; **Configuración** y **Manual** por pantallas; **Inicio** y **Nueva orden** compactos; espacio para el botón IA, botones pequeños más grandes y subtítulos ocultos en celular.
+
+[Detalle de la versión](releases/v1.151.0.md).
+
 ### Novedades en v1.150.0 (16 de diciembre de 2026) — Estable
 
 - **Órdenes de trabajo y móvil:** lista con indicadores compactos, filtros principales a la vista y **Más filtros**, menú **Exportar**, **prioridad visible** (franja y etiqueta) y **tarjeta móvil compacta**; ficha con **Más acciones** y secciones vacías plegadas; **Calendario**, **Horarios** y **Checklist diario** adaptados al celular; reloj a.m./p.m. sin segundos.

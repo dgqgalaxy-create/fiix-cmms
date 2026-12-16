@@ -599,14 +599,14 @@ export const RosterPage = () => {
                     type="button"
                     onClick={() => setCurrentDate(addDays(matrixWeekStart, -7))}
                     aria-label="Semana anterior"
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-sm leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     ‹
                   </button>
                   <button
                     type="button"
                     onClick={() => setCurrentDate(new Date())}
-                    className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     Hoy
                   </button>
@@ -614,7 +614,7 @@ export const RosterPage = () => {
                     type="button"
                     onClick={() => setCurrentDate(addDays(matrixWeekStart, 7))}
                     aria-label="Semana siguiente"
-                    className="rounded-lg border border-slate-300 px-2 py-1 text-sm leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
                   >
                     ›
                   </button>

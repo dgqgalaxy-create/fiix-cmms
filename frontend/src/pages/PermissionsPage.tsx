@@ -220,7 +220,7 @@ export const PermissionsPage = () => {
             <Shield className="text-emerald-600 dark:text-emerald-400" size={28} />
             Roles y permisos
           </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-300">
+          <p className="hidden sm:block mt-1 text-slate-500 dark:text-slate-300">
             Crea roles, define qué puede hacer cada uno y asígnalos desde la ficha del usuario.
           </p>
         </div>

@@ -267,7 +267,7 @@ export const RCAPage = () => {
             <GitBranch className="text-emerald-600 dark:text-emerald-400" />
             Árbol de Fallas (RCA)
           </h1>
-          <p className="text-slate-500 dark:text-slate-300 mt-1">
+          <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1">
             {canManage
               ? 'Configura las categorías para el Análisis de Causa Raíz.'
               : 'Consulta las categorías del Análisis de Causa Raíz.'}

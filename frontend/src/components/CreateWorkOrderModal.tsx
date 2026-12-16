@@ -387,7 +387,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
                     </button>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] text-violet-700/80 dark:text-violet-300/80">Llena título, datos y pasos; puedes cambiarlos antes de crear.</p>
+                <p className="mt-1 hidden sm:block text-[11px] text-violet-700/80 dark:text-violet-300/80">Llena título, datos y pasos; puedes cambiarlos antes de crear.</p>
               </div>
             )}
             <div>
@@ -795,21 +795,22 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
             </button>
           </div>
         )}
-        <div className="px-6 py-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-3 bg-slate-50/50 dark:bg-slate-900/50">
+        <div className="px-4 py-3 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 sm:gap-3 bg-slate-50/50 dark:bg-slate-900/50">
           {!savingTemplate && (
             <button
               type="button"
               onClick={() => setSavingTemplate('form')}
               title="Guarda título, datos y pasos para crear órdenes iguales después"
-              className="mr-auto inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 rounded-xl dark:text-violet-300 dark:hover:bg-violet-950/30"
+              aria-label="Guardar como plantilla"
+              className="mr-auto inline-flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-violet-700 hover:bg-violet-50 rounded-xl dark:text-violet-300 dark:hover:bg-violet-950/30"
             >
-              <Save size={14} /> Guardar como plantilla
+              <Save size={16} /> <span className="hidden sm:inline">Guardar como plantilla</span>
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 dark:text-slate-100 rounded-xl transition-colors shadow-sm"
+            className="shrink-0 px-4 sm:px-5 py-2.5 text-sm font-medium text-slate-600 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 dark:text-slate-100 rounded-xl transition-colors shadow-sm"
           >
             Cancelar
           </button>
@@ -817,7 +818,7 @@ export const CreateWorkOrderModal = ({ isOpen, onClose, onSubmit, prefill }: Pro
             type="submit"
             form="create-wo-form"
             disabled={isSubmitting || isLoading}
-            className="px-6 py-2.5 flex items-center justify-center gap-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-emerald-950 disabled:opacity-70 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm shadow-emerald-700/20"
+            className="flex-1 sm:flex-none whitespace-nowrap px-6 py-2.5 flex items-center justify-center gap-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-emerald-950 disabled:opacity-70 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm shadow-emerald-700/20"
           >
             {isSubmitting ? <Loader2 className="animate-spin" size={16} /> : null}
             Crear Orden

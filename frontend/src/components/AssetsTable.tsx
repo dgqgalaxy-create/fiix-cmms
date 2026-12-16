@@ -783,7 +783,7 @@ export const AssetsTable = ({
       {/* Vista densa para Celulares */}
       {/* Barra: vista tabla/tarjetas */}
       <div className="mb-2 flex items-center justify-end gap-2">
-        <span className="mr-auto text-[11px] text-slate-400 dark:text-slate-500">
+        <span className={`mr-auto text-[11px] text-slate-400 dark:text-slate-500 ${view === 'cards' ? 'hidden' : 'hidden sm:inline'}`}>
           Arrastra el borde de un encabezado para cambiar el ancho · ⋮ para opciones
         </span>
         <div className="flex overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
@@ -792,7 +792,7 @@ export const AssetsTable = ({
             onClick={() => setView('table')}
             aria-pressed={view === 'table'}
             title="Vista de tabla"
-            className={`px-2 py-1.5 ${view === 'table' ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-300'}`}
+            className={`px-2.5 py-2 ${view === 'table' ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-300'}`}
           >
             <Table2 size={14} />
           </button>
@@ -801,7 +801,7 @@ export const AssetsTable = ({
             onClick={() => setView('cards')}
             aria-pressed={view === 'cards'}
             title="Vista de tarjetas"
-            className={`px-2 py-1.5 ${view === 'cards' ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-300'}`}
+            className={`px-2.5 py-2 ${view === 'cards' ? 'bg-emerald-600 text-white' : 'text-slate-500 dark:text-slate-300'}`}
           >
             <LayoutGrid size={14} />
           </button>
@@ -856,8 +856,8 @@ export const AssetsTable = ({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-snug flex items-center gap-1.5" title={asset.name}>
-                  <span className="truncate">{asset.name}</span>
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5" title={asset.name}>
+                  <span className="line-clamp-2 break-words">{asset.name}</span>
                   {asset.is_critical && (
                     <span title="Equipo crítico: su falla detiene producción o implica riesgo; entra en prioridades y refacciones críticas." className="inline-flex items-center shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">Crítico</span>
                   )}
@@ -874,33 +874,19 @@ export const AssetsTable = ({
                 <HierarchyHint asset={asset} />
               </div>
               {canManage && (
-                <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                  {onPrintQR && (
-                    <button
-                      onClick={() => onPrintQR(asset)}
-                      className="p-1.5 text-slate-400 hover:text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:bg-emerald-950/50 rounded-lg transition-colors"
-                      title="Imprimir QR"
-                    >
-                      <QrCode size={14} />
-                    </button>
-                  )}
-                  {onEdit && (
-                    <button
-                      onClick={() => onEdit(asset)}
-                      className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                      title="Editar"
-                    >
-                      <Edit size={14} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => onDelete(asset.id)}
-                    className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Eliminar"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setCtxMenu({ x: r.right, y: r.bottom, asset });
+                  }}
+                  className="-mr-1 shrink-0 rounded-lg p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  title="Acciones"
+                  aria-label={`Acciones de ${asset.name}`}
+                >
+                  <MoreVertical size={18} />
+                </button>
               )}
             </div>
           </div>

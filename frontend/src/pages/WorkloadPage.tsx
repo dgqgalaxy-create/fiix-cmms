@@ -115,7 +115,7 @@ export function WorkloadPage() {
           <h1 className="flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             <Scale className="text-emerald-600" size={26} /> Carga de trabajo
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+          <p className="hidden sm:block mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
             Quién tiene cuántas órdenes abiertas y qué días se concentra la carga, para asignar sin sobrecargar.
           </p>
         </div>
@@ -165,9 +165,9 @@ export function WorkloadPage() {
       )}
 
       {data && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <Users size={14} /> OT abiertas
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">{data.totals.open_wos}</p>
@@ -175,20 +175,20 @@ export function WorkloadPage() {
               {data.totals.unassigned} sin asignar · promedio {data.totals.avg_open} por técnico
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <CalendarDays size={14} /> Vencidas
             </div>
             <p className="mt-1 text-2xl font-black text-rose-600 dark:text-rose-400">{data.totals.overdue}</p>
             <p className="text-[11px] text-slate-500">Con fecha límite ya pasada</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500">
               <UserCheck size={14} /> Horas comprometidas
             </div>
             <p className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
               {data.totals.committed_hours} h
-              <span className="text-sm font-semibold text-slate-400"> / {data.totals.scheduled_hours} h de turno</span>
+              <span className="block text-xs font-semibold text-slate-400 sm:inline sm:text-sm"> / {data.totals.scheduled_hours} h de turno</span>
             </p>
             <p className="text-[11px] text-slate-500">
               {data.totals.unassigned_estimated_hours > 0 ? `${data.totals.unassigned_estimated_hours} h sin asignar · ` : ''}
@@ -197,7 +197,7 @@ export function WorkloadPage() {
                 : `${data.totals.technicians} técnicos activos`}
             </p>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
+          <div className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4 shadow-sm dark:border-emerald-900/50 dark:bg-emerald-950/20">
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
               <Scale size={14} /> Sugerencia
             </div>
@@ -224,7 +224,68 @@ export function WorkloadPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Celular: una tarjeta por técnico en lugar de la tabla ancha */}
+        <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-800">
+          {loading && !data && (
+            <div className="px-4 py-10 text-center text-sm text-slate-500">
+              <Loader2 className="mx-auto mb-2 animate-spin text-emerald-600" size={20} /> Calculando…
+            </div>
+          )}
+          {data?.rows.map((row) => {
+            const style = loadStyles[row.load_level];
+            return (
+              <button key={row.user_id} type="button" onClick={() => setDetailTech(row)} className="block w-full px-4 py-3 text-left active:bg-slate-50 dark:active:bg-slate-800/40">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{row.name}</span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      {row.role === 'GESTIONADOR' ? 'Gestionador' : 'Técnico'}
+                      {row.shift_code ? ` · ${SHIFT_TITLES[row.shift_code] ?? row.shift_code}` : ' · sin horario'}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <span className={`block h-full rounded-full ${style.bar}`} style={{ width: `${Math.min(100, row.load_pct)}%` }} />
+                    </span>
+                    <span className={`text-[11px] font-bold ${style.text}`}>{row.load_pct}%</span>
+                  </div>
+                </div>
+                <div className="mt-2 grid grid-cols-4 gap-1.5 text-center">
+                  {([
+                    ['Abiertas', String(row.open_wos), 'text-slate-800 dark:text-slate-100'],
+                    ['En proceso', String(row.in_progress), 'text-slate-600 dark:text-slate-300'],
+                    ['Vencidas', String(row.overdue), row.overdue > 0 ? 'text-rose-600' : 'text-slate-400'],
+                    ['Horas turno', row.scheduled_hours > 0 ? `${row.scheduled_hours} h` : '—', 'text-slate-600 dark:text-slate-300'],
+                  ] as Array<[string, string, string]>).map(([label, value, color]) => (
+                    <div key={label} className="rounded-lg bg-slate-50 px-1 py-1.5 dark:bg-slate-800/60">
+                      <div className={`text-sm font-black tabular-nums ${color}`}>{value}</div>
+                      <div className="text-[9.5px] font-semibold uppercase leading-tight text-slate-400">{label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Comprometido</span>
+                  <CommitmentCell row={row} />
+                </div>
+                <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5">
+                  {row.per_day.map((day, index) => (
+                    <span key={day.date} className="flex shrink-0 flex-col items-center gap-0.5">
+                      <span className="text-[9px] font-semibold text-slate-400">{dayHeaders[index]?.label}</span>
+                      <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-bold ${dayCountStyle(day.count)}`}>
+                        {day.count || '·'}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </button>
+            );
+          })}
+          {data && data.rows.length === 0 && (
+            <div className="px-4 py-10 text-center text-sm text-slate-500">No hay técnicos activos para mostrar.</div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[980px] border-collapse text-left">
             <thead>
               <tr className="bg-slate-50 text-[10px] font-black uppercase tracking-wide text-slate-500 dark:bg-slate-800">

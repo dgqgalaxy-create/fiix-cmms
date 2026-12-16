@@ -242,7 +242,7 @@ export const PurchaseOrdersPage = () => {
         <div className="min-w-0 flex-1">
           <h1 className="text-lg sm:text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight flex items-center gap-2">
             <ShoppingCart className="text-emerald-600 dark:text-emerald-400 shrink-0" size={22} />
-            <span className="truncate">Órdenes de Compra</span>
+            <span className="truncate"><span className="sm:hidden">Compras</span><span className="hidden sm:inline">Órdenes de Compra</span></span>
           </h1>
           <p className="hidden sm:block text-slate-500 dark:text-slate-300 mt-1 text-sm">Gestiona los pedidos de refacciones a proveedores</p>
         </div>
