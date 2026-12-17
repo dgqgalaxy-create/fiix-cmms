@@ -12,7 +12,7 @@ test('empty selected week exports valid PDF and no invalid percentages', () => {
   assert.ok(pdf.startsWith('%PDF-'));
   assert.ok(pdf.includes('2026-09-21 al 2026-09-27'));
   assert.ok(!pdf.includes('NaN'));
-  assert.ok(pdf.includes('Sin solicitudes levantadas'));
+  assert.ok(pdf.includes('Sin OT levantadas'));
 });
 test('large report paginates without losing folios or oversized cell content', () => {
   const orders = Array.from({ length: 80 }, (_, i) => ({ id: String(i), folio: i + 1, created_at: '2026-09-21T15:00:00Z', status: i % 2 ? 'FINALIZADO' : 'PENDIENTE', maintenance_type: 'CORRECTIVO', completed_at: i % 2 ? '2026-09-24T15:00:00Z' : undefined, asset: { name: i === 0 ? 'Equipo largo '.repeat(400) + 'FINDELNOMBRE' : 'Compresor principal de aire' }, zone: { name: 'Producción' }, requester_name: 'Solicitante de prueba', assigned_technicians: [{ name: 'Técnico de mantenimiento' }] }));

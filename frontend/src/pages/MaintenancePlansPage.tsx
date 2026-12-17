@@ -277,7 +277,7 @@ export const MaintenancePlansPage = () => {
       {plans.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900" title="Órdenes de preventivo cerradas a más tardar en su fecha límite">
-            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumplimiento</p>
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumplimiento de preventivos</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${globalPct === null ? 'text-slate-400' : globalPct >= 90 ? 'text-emerald-600' : globalPct >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{globalPct === null ? '—' : `${globalPct}%`}</p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900">

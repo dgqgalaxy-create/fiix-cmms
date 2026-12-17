@@ -315,8 +315,10 @@ function App() {
             }
           />
 
+          {/* Registro de salidas vive en Inventario; la ruta anterior sigue funcionando. */}
+          <Route path="/stats/inventory-compliance" element={<Navigate to="/inventory/compliance" replace />} />
           <Route
-            path="/stats/inventory-compliance"
+            path="/inventory/compliance"
             element={
               <ProtectedRoute>
                 <Layout>

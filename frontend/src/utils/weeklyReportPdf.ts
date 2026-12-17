@@ -96,13 +96,13 @@ export function buildWeeklyReportPdf(input: WeeklyPdfInput) {
   text(monthly ? 'Totales mensuales' : 'Totales semanales', 12, y, 12, true); y += 6;
   table(['Indicador', 'Cantidad', 'Porcentaje'], [
     ['Total levantadas', String(report.total), '-'],
-    ['Solicitudes válidas', String(report.valid), report.valid ? '100 %' : '-'],
+    ['OT válidas', String(report.valid), report.valid ? '100 %' : '-'],
     ...REPORT_STATUSES.map(status => [REPORT_LABELS[status], String(report.totals[status]), status === 'ANULADO' ? 'Fuera del porcentaje' : report.valid ? `${(report.totals[status] / report.valid * 100).toFixed(1)} %` : '-']),
   ], [130, 60, 83]);
   note('Las invalidadas se excluyen del cálculo de porcentajes. Las OT conservan su fecha de levantamiento y muestran su estado actualizado.');
   };
   header();
-  text('CUMPLIMIENTO', 227, 13, 10, true);
+  text('CIERRE DE OT', 227, 13, 10, true);
   text(report.valid ? `${(report.totals.FINALIZADO / report.valid * 100).toFixed(1)} %` : '-', 237, 23, 19, true);
   text('Órdenes finalizadas por día', 12, y, 12, true);
   text(`Total: ${completions.reduce((sum, day) => sum + day.PREVENTIVO + day.CORRECTIVO + day.SERVICIO, 0)} OT`, 240, y, 10, true); y += 6;
@@ -150,11 +150,11 @@ export function buildWeeklyReportPdf(input: WeeklyPdfInput) {
   note('Cada celda: Preventivo / Correctivo / Servicio. Backlog: OT levantadas ese día aún pendientes, en proceso o pausadas. Días futuros: -.');
   newPage();
   if (!monthly) renderTotals();
-  text('Resumen de solicitudes por día', 12, y, 12, true); y += 7;
+  text('Resumen de OT por día', 12, y, 12, true); y += 7;
   for (const day of report.days) {
     if (y + 35 > 193) newPage();
     text(`${dayLabel(day.date)} | ${day.future ? 'Día por transcurrir' : `${day.items.length} OT`}`, 12, y, 10, true); y += 6;
-    if (!day.items.length) { note(day.future ? 'La actividad aparecerá cuando llegue este día.' : 'Sin solicitudes levantadas este día.'); continue; }
+    if (!day.items.length) { note(day.future ? 'La actividad aparecerá cuando llegue este día.' : 'Sin OT levantadas este día.'); continue; }
     table(['Folio', 'Levantamiento', 'Zona', 'Equipo', 'Estado', 'Inicio', 'Finalizado', 'Reparación', 'Paro', 'Técnico', 'Solicitante'], day.items.map(order => {
       const ms = repairMs(order, now);
       const minutes = ms === null ? null : Math.floor(ms / 60000);

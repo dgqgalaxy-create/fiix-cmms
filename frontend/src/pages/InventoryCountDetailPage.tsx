@@ -691,7 +691,7 @@ export function InventoryCountDetailPage() {
       {showNumbers && summary.shortage > 0 && user?.role === 'ADMINISTRADOR' && (
         <p className="px-1 text-[12px] text-slate-500">
           Los faltantes suelen ser salidas que no se registraron. Revisa quién no registra salidas en{' '}
-          <Link to="/stats/inventory-compliance" className="font-bold text-emerald-700 underline dark:text-emerald-400">
+          <Link to="/inventory/compliance" className="font-bold text-emerald-700 underline dark:text-emerald-400">
             Registro de salidas
           </Link>
           .

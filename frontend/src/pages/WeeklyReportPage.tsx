@@ -147,7 +147,7 @@ export default function WeeklyReportPage() {
           <p className="mt-2 text-4xl font-extrabold tabular-nums text-slate-800 dark:text-slate-100">{monthly ? Number(monday.slice(5, 7)) : weekNumber(monday)}</p>
         </div>
         <div className="min-w-0">
-        <h2 className="text-sm font-bold tracking-wider text-slate-700 dark:text-slate-200">CUMPLIMIENTO</h2>
+        <h2 className="text-sm font-bold tracking-wider text-slate-700 dark:text-slate-200">CIERRE DE OT</h2>
         <p className="mt-2 text-4xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
           {data && report.valid > 0 ? `${(report.totals.FINALIZADO / report.valid * 100).toFixed(1)} %` : '—'}
         </p>
@@ -169,7 +169,7 @@ export default function WeeklyReportPage() {
             <>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-sm">Total levantadas</p><strong className="text-2xl">{historyData.total}</strong></div>
-                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-sm">Solicitudes válidas · base del 100 %</p><strong className="text-2xl">{historyData.valid}</strong></div>
+                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-sm">OT válidas · base del 100 %</p><strong className="text-2xl">{historyData.valid}</strong></div>
                 {REPORT_STATUSES.map(status => (
                   <div key={status} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
                     <p className={`text-sm ${statusColor[status]}`}>{REPORT_LABELS[status]}</p>
@@ -245,7 +245,7 @@ export default function WeeklyReportPage() {
         <h2 className="mb-3 text-lg font-bold">{monthly ? 'Totales mensuales' : 'Totales semanales'}</h2>
         <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs sm:text-sm leading-snug">Total levantadas</p><strong className="text-2xl">{report.total}</strong></div>
-          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs sm:text-sm leading-snug">Solicitudes válidas · base del 100 %</p><strong className="text-2xl">{report.valid}</strong></div>
+          <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-xs sm:text-sm leading-snug">OT válidas · base del 100 %</p><strong className="text-2xl">{report.valid}</strong></div>
           {REPORT_STATUSES.map(status => <div key={status} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><p className={`text-xs sm:text-sm ${statusColor[status]}`}>{REPORT_LABELS[status]}</p><strong className="text-2xl">{report.totals[status]}</strong><span className="block text-xs text-slate-500 dark:text-slate-400 sm:ml-3 sm:inline sm:text-sm">{status === 'ANULADO' ? 'Fuera del porcentaje' : report.valid ? `${(report.totals[status] / report.valid * 100).toFixed(1)} %` : '—'}</span></div>)}
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Las invalidadas se muestran para seguimiento y se excluyen del cálculo de porcentajes. Una OT finalizada después conserva su día original de levantamiento.</p>
@@ -254,7 +254,7 @@ export default function WeeklyReportPage() {
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="weekly-completions-title" className="text-lg font-bold">Órdenes finalizadas {monthly ? `en ${monthLabel(monday)}` : monday === currentWeek ? 'esta semana' : 'en la semana seleccionada'}</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Por fecha de finalización, incluidas las solicitudes levantadas en periodos anteriores.</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Por fecha de finalización, incluidas las OT levantadas en periodos anteriores.</p>
           </div>
           <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Total: {completedTotal} OT</p>
         </div>
@@ -315,12 +315,12 @@ export default function WeeklyReportPage() {
           </div>)}
         </div>
         </>}
-        <p className="p-4 text-xs text-slate-500 dark:text-slate-400">Backlog: OT levantadas ese día que siguen pendientes, en proceso o pausadas. No incluye solicitudes de otros días. OT levantadas: total de solicitudes creadas ese día, incluidas las invalidadas. Los días futuros se muestran con —.</p>
+        <p className="p-4 text-xs text-slate-500 dark:text-slate-400">Backlog: OT levantadas ese día que siguen pendientes, en proceso o pausadas. No incluye OT de otros días. OT levantadas: total de OT creadas ese día, incluidas las invalidadas. Los días futuros se muestran con —.</p>
       </section>
-      <section className="space-y-4"><h2 className="text-xl font-bold">Resumen de solicitudes por día</h2>
+      <section className="space-y-4"><h2 className="text-xl font-bold">Resumen de OT por día</h2>
         {report.days.map(day => <section key={day.date} className={panel}>
           <h3 className={`px-4 py-3 font-bold capitalize ${day.date === today ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'bg-slate-100 dark:bg-slate-800'}`}>{dayLabel(day.date)}{day.date === today ? ' · Hoy' : ''}<span className="ml-3 text-sm font-normal">{day.future ? 'Día por transcurrir' : `${day.items.length} OT`}</span></h3>
-          {day.items.length === 0 ? <p className="p-4 text-sm text-slate-500 dark:text-slate-400">{day.future ? 'La actividad aparecerá cuando llegue este día.' : 'Sin solicitudes levantadas este día.'}</p> : <div className="w-full"><table className="w-full table-fixed text-left text-[10px] leading-snug xl:text-[11px] max-sm:block"><colgroup>{[8, 10, 6, 13, 8, 10, 10, 7, 4, 12, 12].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead className="max-sm:hidden"><tr>{['Folio', 'Fecha levantamiento', 'Zona', 'Equipo', 'Estado', 'Inicio', 'Finalizado', 'Tiempo reparación', '¿Paró?', 'Técnico asignado', 'Solicitante'].map(label => <th key={label} scope="col" className="px-1.5 py-2 font-semibold text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">{label}</th>)}</tr></thead><tbody className="max-sm:block">
+          {day.items.length === 0 ? <p className="p-4 text-sm text-slate-500 dark:text-slate-400">{day.future ? 'La actividad aparecerá cuando llegue este día.' : 'Sin OT levantadas este día.'}</p> : <div className="w-full"><table className="w-full table-fixed text-left text-[10px] leading-snug xl:text-[11px] max-sm:block"><colgroup>{[8, 10, 6, 13, 8, 10, 10, 7, 4, 12, 12].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead className="max-sm:hidden"><tr>{['Folio', 'Fecha levantamiento', 'Zona', 'Equipo', 'Estado', 'Inicio', 'Finalizado', 'Tiempo reparación', '¿Paró?', 'Técnico asignado', 'Solicitante'].map(label => <th key={label} scope="col" className="px-1.5 py-2 font-semibold text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">{label}</th>)}</tr></thead><tbody className="max-sm:block">
             {day.items.map(order => { const ms = repairMs(order, now); const minutes = ms === null ? null : Math.floor(ms / 60000); return <tr key={order.id} className="border-t border-slate-100 align-top dark:border-slate-800 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-3 max-sm:p-3">
               {[
                 ['Folio', <button type="button" aria-haspopup="dialog" aria-label={`Ver detalles de ${formatWorkOrderFolio(order.folio)}`} className="text-left font-mono font-bold text-emerald-700 hover:underline focus-visible:outline-emerald-600 dark:text-emerald-400" onClick={() => setSelectedOrder(order)}>{formatWorkOrderFolio(order.folio)}</button>],

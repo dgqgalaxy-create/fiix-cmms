@@ -42,6 +42,9 @@ export interface ConsumptionResponse {
   to: string;
   total_cost: number;
   total_quantity: number;
+  /** Salidas cargadas a una OT / sin OT (suman total_cost). */
+  with_order_cost?: number;
+  without_order_cost?: number;
   items: ConsumptionItem[];
   categories: { category: string; quantity: number; cost: number }[];
 }
@@ -49,11 +52,16 @@ export interface ConsumptionResponse {
 export interface ReliabilityRow {
   asset: { id: string; name: string; internal_code: string; is_critical?: boolean };
   stops: number;
+  /** OT correctivas levantadas en el periodo. */
   failures: number;
+  /** OT correctivas finalizadas en el periodo (base del MTTR). */
+  repaired: number;
+  /** Tiempo de los paros capturados (no entra en la disponibilidad). */
   downtime_hours: number;
   mtbf_hours: number | null;
   mttr_hours: number | null;
-  availability_pct: number;
+  /** MTBF ÷ (MTBF + MTTR) × 100, igual que KPIs y metas. Sin fallas → null. */
+  availability_pct: number | null;
 }
 
 export interface ReliabilityResponse {

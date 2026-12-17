@@ -112,7 +112,8 @@ const ListPanel = ({
   </div>
 );
 
-export const RCAPage = () => {
+/** `embedded`: dentro de Configuración (sin el encabezado de página). */
+export const RCAPage = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const [problems, setProblems] = useState<RCAItem[]>([]);
   const [causes, setCauses] = useState<RCAItem[]>([]);
   const [remedies, setRemedies] = useState<RCAItem[]>([]);
@@ -261,6 +262,16 @@ export const RCAPage = () => {
 
   return (
     <div className="space-y-6">
+      {embedded ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-slate-100">
+            <GitBranch size={18} className="text-emerald-600 dark:text-emerald-400" /> Árbol de fallas
+          </h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Catálogo de Problema, Causa y Solución que se elige al cerrar una OT. Con estos códigos se arman «Fallas más frecuentes» en Estadística y el código de falla del Informe diario.
+          </p>
+        </div>
+      ) : (
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -274,6 +285,7 @@ export const RCAPage = () => {
           </p>
         </div>
       </div>
+      )}
 
       {/* Mobile: guided flow, one step at a time */}
       <div className="md:hidden space-y-4">

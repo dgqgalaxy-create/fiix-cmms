@@ -67,9 +67,13 @@ export const StatsPage = () => {
 
   useEffect(() => { void load(); }, [load]);
 
+  const availabilityValues = useMemo(
+    () => (reliability?.assets ?? []).map((row) => row.availability_pct).filter((value): value is number => value !== null),
+    [reliability]
+  );
   const availabilityChart = useMemo(
     () => (reliability?.assets ?? [])
-      .slice()
+      .filter((row): row is typeof row & { availability_pct: number } => row.availability_pct !== null)
       .sort((a, b) => a.availability_pct - b.availability_pct)
       .slice(0, 10)
       .map((row) => ({ name: row.asset.internal_code || row.asset.name, disponibilidad: Number(row.availability_pct.toFixed(1)) })),
@@ -159,22 +163,23 @@ export const StatsPage = () => {
       ) : section === 'assets' ? (
         <section className="space-y-4">
           <div className="stagger grid gap-3 sm:grid-cols-3">
-            <Stat label="Activos con datos" value={String(reliability?.assets.length ?? 0)} />
+            <Stat label="Equipos con fallas" value={String(availabilityValues.length)} />
             <Stat
-              label="Disponibilidad promedio"
-              value={reliability?.assets.length
-                ? `${(reliability.assets.reduce((sum, row) => sum + row.availability_pct, 0) / reliability.assets.length).toFixed(1)}%`
+              label="Disponibilidad promedio por equipo"
+              value={availabilityValues.length
+                ? `${(availabilityValues.reduce((sum, value) => sum + value, 0) / availabilityValues.length).toFixed(1)}%`
                 : '—'}
               tone="emerald"
             />
             <Stat
               label="Peor disponibilidad"
-              value={reliability?.assets.length
-                ? `${Math.min(...reliability.assets.map((row) => row.availability_pct)).toFixed(1)}%`
-                : '—'}
+              value={availabilityValues.length ? `${Math.min(...availabilityValues).toFixed(1)}%` : '—'}
               tone="rose"
             />
           </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Misma fórmula que KPIs y metas: disponibilidad = MTBF ÷ (MTBF + MTTR). Fallas = OT correctivas levantadas; MTTR = tiempo del cronómetro de las correctivas finalizadas. KPIs y metas muestra la de toda la planta; aquí va cada equipo. Los paros capturados se muestran aparte.
+          </p>
 
           <ChartCard title="Disponibilidad por equipo" subtitle="Los 10 equipos con menor disponibilidad del periodo">
             <ResponsiveContainer width="100%" height={300}>
@@ -198,8 +203,8 @@ export const StatsPage = () => {
                 <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-2">Equipo</th>
-                    <th className="px-4 py-2 text-center">Paros</th>
                     <th className="px-4 py-2 text-center">Fallas</th>
+                    <th className="px-4 py-2 text-center">Paros</th>
                     <th className="px-4 py-2 text-right">Tiempo parado</th>
                     <th className="px-4 py-2 text-right">MTBF</th>
                     <th className="px-4 py-2 text-right">MTTR</th>
@@ -213,13 +218,13 @@ export const StatsPage = () => {
                         <p className="font-semibold text-slate-800 dark:text-slate-100">{row.asset.name}</p>
                         <p className="font-mono text-[10px] text-slate-500">{row.asset.internal_code}</p>
                       </td>
-                      <td className="px-4 py-2 text-center">{row.stops}</td>
                       <td className="px-4 py-2 text-center">{row.failures}</td>
+                      <td className="px-4 py-2 text-center">{row.stops}</td>
                       <td className="px-4 py-2 text-right">{row.downtime_hours.toFixed(1)} h</td>
                       <td className="px-4 py-2 text-right">{row.mtbf_hours != null ? `${row.mtbf_hours.toFixed(1)} h` : '—'}</td>
                       <td className="px-4 py-2 text-right">{row.mttr_hours != null ? `${row.mttr_hours.toFixed(1)} h` : '—'}</td>
-                      <td className={`px-4 py-2 text-right font-bold ${row.availability_pct >= 95 ? 'text-emerald-600 dark:text-emerald-400' : row.availability_pct >= 85 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                        {row.availability_pct.toFixed(1)}%
+                      <td className={`px-4 py-2 text-right font-bold ${row.availability_pct === null ? 'text-slate-400' : row.availability_pct >= 95 ? 'text-emerald-600 dark:text-emerald-400' : row.availability_pct >= 85 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {row.availability_pct === null ? '—' : `${row.availability_pct.toFixed(1)}%`}
                       </td>
                     </tr>
                   ))}
@@ -234,10 +239,17 @@ export const StatsPage = () => {
       ) : section === 'parts' ? (
         <section className="space-y-4">
           <div className="stagger grid gap-3 sm:grid-cols-3">
-            <Stat label="Costo del consumo" value={formatCurrency(consumption?.total_cost ?? 0)} />
+            <Stat
+              label="Costo del consumo"
+              value={formatCurrency(consumption?.total_cost ?? 0)}
+              hint={`Con OT ${formatCurrency(consumption?.with_order_cost ?? 0)} · sin OT ${formatCurrency(consumption?.without_order_cost ?? 0)}`}
+            />
             <Stat label="Cantidad total" value={String(consumption?.total_quantity ?? 0)} />
             <Stat label="Repuestos distintos" value={String(consumption?.items.length ?? 0)} />
           </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Todas las salidas de inventario del periodo, con o sin OT. Estadística → Costos solo suma los repuestos cargados a las OT levantadas en el periodo, por eso las cifras pueden ser distintas.
+          </p>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <ChartCard title="Top 10 repuestos por costo" subtitle="Consumo del periodo">
@@ -302,6 +314,9 @@ export const StatsPage = () => {
         </section>
       ) : section === 'requests' ? (
         <section className="space-y-4">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Solicitudes = pedidos que llegan por el portal de solicitudes (con nombre del solicitante o foto). El resto de las OT está en Estadística → Órdenes de trabajo.
+          </p>
           <div className="stagger grid gap-3 sm:grid-cols-3">
             <Stat label="Solicitudes" value={String(requests?.total ?? 0)} />
             <Stat label="Abiertas" value={String(requests?.open ?? 0)} tone="amber" />
@@ -374,9 +389,12 @@ export const StatsPage = () => {
           <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Costo total" value={formatCurrency(costs?.totals.total ?? 0)} />
             <Stat label="Mano de obra" value={formatCurrency(costs?.totals.labor ?? 0)} />
-            <Stat label="Repuestos" value={formatCurrency(costs?.totals.parts ?? 0)} />
+            <Stat label="Repuestos" value={formatCurrency(costs?.totals.parts ?? 0)} hint="Cargados a las OT del periodo" />
             <Stat label="Adicionales" value={formatCurrency(costs?.totals.extra ?? 0)} />
           </div>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Costo de las OT levantadas en el periodo: repuestos cargados a esas OT, mano de obra y adicionales. Las salidas sin OT están en Estadística → Repuestos.
+          </p>
 
           <ChartCard title="Costo por equipo" subtitle="Mano de obra = tiempo de la OT × tarifa promedio de los asignados">
             <ResponsiveContainer width="100%" height={300}>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, GitBranch, Settings, Calendar, ClipboardCheck, Clock, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, Gauge, FolderOpen, BarChart3, Languages } from 'lucide-react';
+import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, Settings, Calendar, ClipboardCheck, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, FolderOpen, BarChart3, Languages, Factory } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
 import { getFeatures, isFeatureEnabled } from '../api/features';
@@ -57,6 +57,8 @@ interface NavItem {
   alsoActive?: string[];
   /** Ruta a la que lleva el enlace, si no es `path` (que sigue siendo el id del módulo). */
   to?: string;
+  /** Grupo sin página propia: abre su primer submódulo visible y se oculta si no tiene ninguno. */
+  virtual?: boolean;
 }
 
 const SortableNavItem = ({
@@ -185,9 +187,11 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 
   /** Al entrar al módulo, su grupo se abre solo. */
   useEffect(() => {
-    if (location.pathname.startsWith('/inventory') || location.pathname.startsWith('/assets')) {
-      setExpandedGroups((prev) => (prev['/inventory'] ? prev : { ...prev, '/inventory': true }));
-    }
+    const open = (group: string) => setExpandedGroups((prev) => (prev[group] ? prev : { ...prev, [group]: true }));
+    const at = (...paths: string[]) => paths.some((p) => location.pathname.startsWith(p));
+    if (at('/inventory', '/kits')) open('/inventory');
+    if (at('/assets', '/meters')) open('/assets');
+    if (at('/calendar', '/roster', '/maintenance-plans', '/workload')) open('/planning');
     if (location.pathname.startsWith('/stats')) {
       setExpandedGroups((prev) => (prev['/stats'] ? prev : { ...prev, '/stats': true }));
     }
@@ -249,11 +253,21 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           { name: t('nav.inventory.vendors'), to: '/inventory?tab=vendors' },
           ...(user?.role !== 'OBSERVADOR' ? [{ name: 'Conteos físicos', to: '/inventory/counts' }] : []),
           ...(hasPermission('MANAGE_INVENTORY') ? [{ name: 'Revisión de inventario', to: '/inventory/review' }] : []),
+          ...(user?.role === 'ADMINISTRADOR' ? [{ name: 'Registro de salidas', to: '/inventory/compliance' }] : []),
           { name: t('nav.inventory.kits'), to: '/kits' },
-          { name: t('nav.inventory.assets'), to: '/assets' },
         ],
       },
-      { name: t('nav.meters'), path: '/meters', icon: <Gauge size={16} /> },
+      {
+        // Activos: los equipos, sus medidores y las zonas donde están.
+        name: t('nav.inventory.assets'),
+        path: '/assets',
+        icon: <Factory size={16} />,
+        children: [
+          { name: 'Equipos', to: '/assets' },
+          { name: t('nav.meters'), to: '/meters' },
+          { name: 'Zonas', to: '/assets?manageZones=1' },
+        ],
+      },
       { name: t('nav.files'), path: '/files', icon: <FolderOpen size={16} /> },
       {
         name: t('nav.statistics'),
@@ -267,20 +281,26 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           { name: t('nav.stats.costs'), to: '/stats/costs' },
           { name: t('nav.stats.kpis'), to: '/stats/kpis' },
           { name: 'Desempeño del equipo', to: '/stats/team' },
-          ...(user?.role === 'ADMINISTRADOR' ? [{ name: 'Registro de salidas', to: '/stats/inventory-compliance' }] : []),
-          { name: 'Carga de trabajo', to: '/workload' },
         ],
       },
       { name: t('nav.checklist'), path: '/checklists', icon: <ClipboardCheck size={16} /> },
-      { name: t('nav.schedule'), path: '/roster', icon: <Clock size={16} /> },
-      { name: t('nav.calendar'), path: '/calendar', icon: <Calendar size={16} /> },
+      {
+        // Planeación: qué se hace, cuándo y quién está disponible.
+        name: 'Planeación',
+        path: '/planning',
+        icon: <CalendarClock size={16} />,
+        virtual: true,
+        children: [
+          { name: t('nav.calendar'), to: '/calendar' },
+          ...(hasPermission('MANAGE_MAINTENANCE_PLANS') ? [{ name: t('nav.plans'), to: '/maintenance-plans' }] : []),
+          { name: 'Carga de trabajo', to: '/workload' },
+          { name: t('nav.schedule'), to: '/roster' },
+        ],
+      },
     ];
 
     if (hasPermission('MANAGE_PURCHASES')) {
       availableItems.push({ name: t('nav.purchases'), path: '/purchase-orders', icon: <ShoppingCart size={16} /> });
-    }
-    if (hasPermission('MANAGE_MAINTENANCE_PLANS')) {
-      availableItems.push({ name: t('nav.plans'), path: '/maintenance-plans', icon: <CalendarClock size={16} /> });
     }
     if (hasPermission('MANAGE_USERS')) {
       availableItems.push({
@@ -294,9 +314,6 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         ],
       });
     }
-    if (hasPermission('VIEW_RCA')) {
-      availableItems.push({ name: 'Árbol de Fallas', path: '/rca', icon: <GitBranch size={16} /> });
-    }
     if (hasPermission('VIEW_SETTINGS')) {
       availableItems.push({ name: t('nav.settings'), path: '/settings', icon: <Settings size={16} /> });
     }
@@ -306,7 +323,13 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     // inferior solo abre la página principal y sin el grupo esos accesos se perdían.
     const bottomNavPaths = new Set(['/home', '/dashboard', '/messages', '/inventory']);
     // Características desactivadas en Configuración → no se muestran.
-    const featureItems = availableItems.filter((item) => isFeatureEnabled(features, item.path));
+    const featureItems = availableItems
+      .filter((item) => isFeatureEnabled(features, item.path))
+      .flatMap((item): NavItem[] => {
+        if (!item.virtual) return [item];
+        const children = (item.children ?? []).filter((child) => isFeatureEnabled(features, child.to.split('?')[0]));
+        return children.length ? [{ ...item, children, to: children[0].to }] : [];
+      });
     const menuItems = isTechMobileShell
       ? featureItems.filter((item) => !bottomNavPaths.has(item.path) || (item.children?.length ?? 0) > 0)
       : featureItems;
@@ -324,16 +347,18 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
       }
     });
 
-    // Add remaining items that are not in savedOrder (e.g. newly added features)
-    menuItems.forEach(item => {
-      if (!ordered.find(o => o.path === item.path)) {
-        // Nuevo módulo Inicio: colocarlo al inicio aunque el usuario tenga un orden guardado
-        if (item.path === '/home') {
-          ordered.unshift(item);
-        } else {
-          ordered.push(item);
-        }
+    // Módulos que no están en el orden guardado (nuevos o reagrupados): van justo después
+    // del módulo que los precede en el orden de fábrica, no al final del menú.
+    menuItems.forEach((item, index) => {
+      if (ordered.find(o => o.path === item.path)) return;
+      // Nuevo módulo Inicio: colocarlo al inicio aunque el usuario tenga un orden guardado
+      if (item.path === '/home') {
+        ordered.unshift(item);
+        return;
       }
+      const previous = menuItems.slice(0, index).reverse().find((candidate) => ordered.some((o) => o.path === candidate.path));
+      const at = previous ? ordered.findIndex((o) => o.path === previous.path) + 1 : 0;
+      ordered.splice(at, 0, item);
     });
 
     setOrderedItems(ordered);
@@ -454,13 +479,21 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                 const childPaths = visibleChildren.map((c) => c.to.split('?')[0]);
                 const isActive = location.pathname === item.path || [...childPaths, ...(item.alsoActive ?? [])].some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
                 const currentTab = new URLSearchParams(location.search).get('tab') || 'items';
-                const isChildActive = (to: string) => {
+                // Submódulo activo: el que coincide con la ruta y con más parámetros (?tab=, ?manageZones=…).
+                const childMatch = (to: string): number => {
                   const [path, query] = to.split('?');
-                  if (path === '/inventory/counts') return location.pathname.startsWith(path);
-                  if (path !== location.pathname) return false;
-                  const tab = query ? new URLSearchParams(query).get('tab') : null;
-                  return tab ? tab === currentTab : true;
+                  const pathOk = path === '/inventory/counts' ? location.pathname.startsWith(path) : path === location.pathname;
+                  if (!pathOk) return -1;
+                  const params = [...new URLSearchParams(query ?? '').entries()];
+                  const current = new URLSearchParams(location.search);
+                  const ok = params.every(([key, value]) => (key === 'tab' ? currentTab : current.get(key)) === value);
+                  return ok ? params.length : -1;
                 };
+                const bestChild = visibleChildren.reduce<{ to: string; score: number } | null>((best, child) => {
+                  const score = childMatch(child.to);
+                  return score >= 0 && (!best || score > best.score) ? { to: child.to, score } : best;
+                }, null);
+                const isChildActive = (to: string) => bestChild?.to === to;
                 return (
                   <div key={item.path}>
                     <SortableNavItem

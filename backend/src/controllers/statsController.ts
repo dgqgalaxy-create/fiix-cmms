@@ -1,5 +1,8 @@
 import { Request, Response } from 'express';
 import prisma from '../config/prisma';
+import { availabilityPct, mtbfHours } from '../utils/reliability';
+
+const MS_PER_HOUR = 3_600_000;
 
 /** Rango de fechas del query: from/to en ISO o YYYY-MM-DD. Por defecto, últimos 90 días. */
 function range(req: Request): { from: Date; to: Date } {
@@ -86,6 +89,7 @@ export const getConsumption = async (req: Request, res: Response): Promise<void>
       select: {
         amount: true,
         created_at: true,
+        work_order_id: true,
         item: {
           select: {
             id: true,
@@ -110,8 +114,14 @@ export const getConsumption = async (req: Request, res: Response): Promise<void>
       movements: number;
     }>();
 
+    // Para aclarar la diferencia con Estadística → Costos: cuánto salió cargado a una OT y cuánto no.
+    let withOrderCost = 0;
+    let withoutOrderCost = 0;
     for (const row of rows) {
       if (!row.item) continue;
+      const rowCost = Math.abs(row.amount) * (row.item.purchase_cost ?? 0);
+      if (row.work_order_id) withOrderCost += rowCost;
+      else withoutOrderCost += rowCost;
       const current = byItem.get(row.item.id) ?? {
         id: row.item.id,
         name: row.item.name,
@@ -144,6 +154,8 @@ export const getConsumption = async (req: Request, res: Response): Promise<void>
       to,
       total_cost: items.reduce((sum, item) => sum + item.cost, 0),
       total_quantity: items.reduce((sum, item) => sum + item.quantity, 0),
+      with_order_cost: withOrderCost,
+      without_order_cost: withoutOrderCost,
       items: items.slice(0, 50),
       categories: [...byCategory.values()].sort((a, b) => b.cost - a.cost),
     });
@@ -154,25 +166,33 @@ export const getConsumption = async (req: Request, res: Response): Promise<void>
 };
 
 /**
- * GET /api/stats/reliability — MTBF, MTTR y disponibilidad por activo.
- * Combina los paros (AssetDowntime) con las OT correctivas del periodo.
+ * GET /api/stats/reliability — MTBF, MTTR y disponibilidad por activo, con las MISMAS
+ * fórmulas que KPIs y metas (utils/reliability):
+ * - Fallas: OT correctivas levantadas en el periodo (sin anuladas).
+ * - MTBF: horas del periodo ÷ fallas.
+ * - MTTR: promedio del tiempo de reparación (cronómetro) de las correctivas finalizadas en el periodo.
+ * - Disponibilidad: MTBF ÷ (MTBF + MTTR) × 100.
+ * Los paros capturados (AssetDowntime) se informan aparte: cuántos y cuánto tiempo.
  */
 export const getReliability = async (req: Request, res: Response): Promise<void> => {
   try {
     const { from, to } = range(req);
-    const periodMs = Math.max(1, to.getTime() - from.getTime());
+    const now = new Date();
+    const end = to.getTime() > now.getTime() ? now : to;
+    const periodHours = Math.max(0, end.getTime() - from.getTime()) / MS_PER_HOUR;
 
-    const [stops, correctiveOrders] = await Promise.all([
+    const [stops, correctiveCreated, correctiveCompleted] = await Promise.all([
       prisma.assetDowntime.findMany({
         where: { started_at: { gte: from, lte: to } },
         select: { asset_id: true, started_at: true, ended_at: true },
       }),
       prisma.workOrder.findMany({
-        where: {
-          maintenance_type: 'CORRECTIVO',
-          created_at: { gte: from, lte: to },
-        },
-        select: { asset_id: true, accumulated_time_ms: true, completed_at: true },
+        where: { maintenance_type: 'CORRECTIVO', status: { not: 'ANULADO' }, created_at: { gte: from, lte: to } },
+        select: { asset_id: true },
+      }),
+      prisma.workOrder.findMany({
+        where: { maintenance_type: 'CORRECTIVO', status: 'FINALIZADO', completed_at: { gte: from, lte: to } },
+        select: { asset_id: true, accumulated_time_ms: true },
       }),
     ]);
 
@@ -180,41 +200,50 @@ export const getReliability = async (req: Request, res: Response): Promise<void>
       select: { id: true, name: true, internal_code: true, is_critical: true },
     });
 
-    const now = new Date();
-    const map = new Map<string, { stops: number; downtimeMs: number; failures: number; repairMs: number }>();
+    type Acc = { stops: number; downtimeMs: number; failures: number; repairMs: number; repaired: number };
+    const map = new Map<string, Acc>();
+    const get = (assetId: string): Acc => {
+      let current = map.get(assetId);
+      if (!current) {
+        current = { stops: 0, downtimeMs: 0, failures: 0, repairMs: 0, repaired: 0 };
+        map.set(assetId, current);
+      }
+      return current;
+    };
     for (const stop of stops) {
-      const current = map.get(stop.asset_id) ?? { stops: 0, downtimeMs: 0, failures: 0, repairMs: 0 };
+      const current = get(stop.asset_id);
       current.stops += 1;
       current.downtimeMs += Math.max(0, (stop.ended_at ?? now).getTime() - stop.started_at.getTime());
-      map.set(stop.asset_id, current);
     }
-    for (const order of correctiveOrders) {
-      const current = map.get(order.asset_id) ?? { stops: 0, downtimeMs: 0, failures: 0, repairMs: 0 };
-      current.failures += 1;
+    for (const order of correctiveCreated) if (order.asset_id) get(order.asset_id).failures += 1;
+    for (const order of correctiveCompleted) {
+      if (!order.asset_id) continue;
+      const current = get(order.asset_id);
+      current.repaired += 1;
       current.repairMs += Number(order.accumulated_time_ms ?? 0);
-      map.set(order.asset_id, current);
     }
 
     const rows = assets
       .map((asset) => {
         const data = map.get(asset.id);
         if (!data) return null;
-        const uptimeMs = Math.max(0, periodMs - data.downtimeMs);
-        const failures = data.failures || data.stops;
+        const mtbf = mtbfHours(periodHours, data.failures);
+        const mttr = data.repaired > 0 ? data.repairMs / data.repaired / MS_PER_HOUR : null;
         return {
           asset,
           stops: data.stops,
-          failures,
-          downtime_hours: data.downtimeMs / (60 * 60 * 1000),
-          mtbf_hours: failures > 0 ? uptimeMs / failures / (60 * 60 * 1000) : null,
-          mttr_hours: failures > 0 ? data.repairMs / failures / (60 * 60 * 1000) : null,
-          availability_pct: (uptimeMs / periodMs) * 100,
+          failures: data.failures,
+          repaired: data.repaired,
+          downtime_hours: data.downtimeMs / MS_PER_HOUR,
+          mtbf_hours: mtbf,
+          mttr_hours: mttr,
+          availability_pct: availabilityPct(mtbf, mttr),
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) => (a.mtbf_hours ?? Infinity) - (b.mtbf_hours ?? Infinity));
+      .sort((a, b) => (a.availability_pct ?? 101) - (b.availability_pct ?? 101) || b.failures - a.failures);
 
-    res.json({ from, to, assets: rows });
+    res.json({ from, to, period_hours: periodHours, assets: rows });
   } catch (error) {
     console.error('Error calculando confiabilidad:', error);
     res.status(500).json({ error: 'No se pudo calcular la confiabilidad' });

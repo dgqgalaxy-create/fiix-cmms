@@ -3,6 +3,14 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.153.0 (17 de diciembre de 2026) — Estable
+
+- **Menú ordenado:** grupos Activos (Equipos, Medidores, Zonas) y Planeación (Calendario, Planes, Carga de trabajo, Horarios); Registro de salidas en Inventario; Árbol de fallas en Configuración; «KPIs y metas» con un solo nombre.
+- **Cifras que coinciden:** disponibilidad con la misma fórmula en KPIs y Estadística; repuestos con y sin OT explicados; «Cierre de OT» y «Cumplimiento de preventivos» separados; «Solicitudes» solo para el portal.
+- **Sin repetidos:** KPIs y metas e Inicio dejan de duplicar tablas de Estadística y enlazan a ellas.
+
+[Detalle de la versión](releases/v1.153.0.md).
+
 ### Novedades en v1.152.2 (17 de diciembre de 2026) — Estable
 
 - **Informe diario por zonas:** paros, fallas, atendido y pendientes agrupados por zona en pantalla y en WhatsApp; el PDF y el Excel llevan la columna Zona al inicio y van ordenados por zona.

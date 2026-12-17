@@ -55,7 +55,7 @@ export const es: Dict = {
   'nav.stats.parts': 'Repuestos',
   'nav.stats.requests': 'Solicitudes',
   'nav.stats.costs': 'Costos',
-  'nav.stats.kpis': 'KPIs y Metas',
+  'nav.stats.kpis': 'KPIs y metas',
   'nav.checklist': 'Checklist Diario',
   'nav.personnel': 'Personal',
   'nav.personnel.directory': 'Directorio',

@@ -130,13 +130,13 @@ export const AssetDowntimes = ({ assetId, canManage }: { assetId: string; canMan
         />
         <StatCard
           icon={<Timer size={14} />}
-          label="MTBF"
+          label="Entre paros (prom.)"
           value={stats?.mtbf_hours != null ? `${stats.mtbf_hours.toFixed(1)} h` : '—'}
           tone="sky"
         />
         <StatCard
           icon={<TrendingUp size={14} />}
-          label="Disponibilidad"
+          label="Tiempo en marcha"
           value={stats?.availability_pct != null ? `${stats.availability_pct.toFixed(1)}%` : '—'}
           tone="emerald"
         />

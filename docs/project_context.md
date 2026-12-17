@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.152.2, 17 de diciembre de 2026: Informe diario ordenado por zonas en pantalla, PDF, Excel y WhatsApp. [Alcance y despliegue](releases/v1.152.2.md). **Canal estable.**
+v1.153.0, 17 de diciembre de 2026: Módulos ordenados: grupos Activos y Planeación, Árbol de fallas en Configuración, cifras alineadas (disponibilidad, repuestos, cierre de OT) y sin información repetida. [Alcance y despliegue](releases/v1.153.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

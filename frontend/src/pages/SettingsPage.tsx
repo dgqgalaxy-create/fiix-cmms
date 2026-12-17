@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, type ReactNode } from 'react';
 import { DetailSkeleton } from '../components/common/Skeleton';
 import { Navigate, Link, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
@@ -9,7 +9,7 @@ import { LoginEventsPanel } from '../components/security/LoginEventsPanel';
 import { ErrorEventsPanel } from '../components/system/ErrorEventsPanel';
 import { ChecklistCatalogue } from '../components/ChecklistCatalogue';
 import { UomCatalogue } from '../components/UomCatalogue';
-import { ListChecks, Scale, KeyRound, Bug, Building2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ListChecks, Scale, KeyRound, Bug, Building2, ChevronLeft, ChevronRight, GitBranch } from 'lucide-react';
 import { BuiltInFieldsSettings } from '../components/settings/BuiltInFieldsSettings';
 import { CompanyBrandingSettings } from '../components/settings/CompanyBrandingSettings';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +18,8 @@ import { savePortalConfig, PORTAL_FIELD_LABELS, PORTAL_OPTION_LABELS, type Porta
 import { setDateTimePreferences, formatDateTime, getDateTimePreferences, type DateFormat, type TimeFormat } from '../utils/dateUtils';
 import { useI18n } from '../i18n/I18nProvider';
 import { LANGUAGE_LABELS, type Language } from '../i18n/translations';
+
+const RCASettings = lazy(() => import('./RCAPage').then((m) => ({ default: m.RCAPage })));
 import { getCustomFields, createCustomField, deleteCustomField, updateCustomField, ENTITY_LABELS, TYPE_LABELS, type CustomFieldDefinition, type CustomFieldEntity, type CustomFieldType } from '../api/customFields';
 import { getApiKeys, createApiKey, revokeApiKey, getWebhooks, createWebhook, deleteWebhook, updateWebhook, testWebhook, WEBHOOK_EVENTS, type ApiKeyRow, type WebhookRow } from '../api/integrations';
 import { getApprovalRules, createApprovalRule, updateApprovalRule, deleteApprovalRule, type ApprovalRule } from '../api/approvals';
@@ -156,7 +158,7 @@ const mergePolicy = (raw: unknown): SlaPolicy => {
 };
 
 /** Pestañas que se pueden abrir con ?tab= en la URL. */
-const SETTINGS_TABS = ['general', 'appearance', 'approvals', 'categories', 'company', 'custom_fields', 'datetime', 'developer', 'errors', 'features', 'integrations', 'language', 'permissions', 'portal', 'sessions', 'sla', 'uom'];
+const SETTINGS_TABS = ['rca', 'general', 'appearance', 'approvals', 'categories', 'company', 'custom_fields', 'datetime', 'developer', 'errors', 'features', 'integrations', 'language', 'permissions', 'portal', 'sessions', 'sla', 'uom'];
 
 export const SettingsPage = () => {
   const { hasPermission, user, updateUserPreferences } = useAuth();
@@ -766,6 +768,7 @@ export const SettingsPage = () => {
                 <span className="min-w-0">Desempeño del equipo</span>
               </Link>
             )}
+            {isAdmin && hasPermission('VIEW_RCA') && navBtn('rca', 'Árbol de fallas', <GitBranch size={18} />)}
             {isAdmin && navBtn('features', 'Características', <ToggleLeft size={18} />)}
             {isAdmin && navBtn('uom', 'Unidades de Medida', <Scale size={18} />)}
             {isAdmin && hasPermission('MANAGE_PERMISSIONS') &&
@@ -785,6 +788,12 @@ export const SettingsPage = () => {
             </button>
           )}
           {isAdmin && activeTab === 'company' && <CompanyBrandingSettings />}
+
+          {isAdmin && hasPermission('VIEW_RCA') && activeTab === 'rca' && (
+            <Suspense fallback={<div className="py-10 text-center text-sm text-slate-400">Cargando…</div>}>
+              <RCASettings embedded />
+            </Suspense>
+          )}
 
           {isAdmin && activeTab === 'general' && (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">

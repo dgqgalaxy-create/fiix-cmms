@@ -39,6 +39,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: menú ordenado (grupos Activos y Planeación, Registro de salidas en Inventario, Árbol de fallas en Configuración), disponibilidad y gasto en repuestos que coinciden entre KPIs y Estadística, «Cierre de OT» con un solo significado y sin tablas repetidas en KPIs e Inicio.",
     "Mejora: el Informe diario agrupa paros, fallas, lo atendido y los pendientes por zona; el PDF y el Excel llevan la zona en la primera columna y el texto para WhatsApp separa cada zona.",
     "Mejora: Informes vuelve a ser una sola opción del menú; abre el informe diario y con las pestañas cambias a Semanal, Mensual o Histórico.",
     "Nuevo: Informe diario (Informes → Informe diario) de ayer 7:00 a hoy 7:00, con turno de día y de noche: fallas, paros, lo atendido, pendientes, refacciones y notas del supervisor; botones Copiar para WhatsApp, PDF y Excel.",

@@ -8,6 +8,7 @@
 import { enApp } from './en-app';
 
 const PATTERNS: Array<[string, string]> = [
+  ['Con OT {0} · sin OT {1}', 'With WO {0} · without WO {1}'],
   // Informe diario y estadística de órdenes
   ["Del {0} al {1}", "From {0} to {1}"],
   ["Turno de día: {0} · Turno de noche: {1} · Hora de planta", "Day shift: {0} · Night shift: {1} · Plant time"],

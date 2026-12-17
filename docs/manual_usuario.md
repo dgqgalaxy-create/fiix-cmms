@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.152.2 - 17 de Diciembre, 2026)*
+*(Versión 1.153.0 - 17 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,19 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.153.0 — 17 de diciembre de 2026
+
+- **Menú:** **Activos** agrupa Equipos, Medidores y Zonas; **Planeación** agrupa Calendario, Planes Preventivos,
+  Carga de trabajo y Horarios. **Registro de salidas** está en Inventario y **Árbol de fallas** en
+  Configuración → Árbol de fallas.
+- **Disponibilidad** se calcula igual en KPIs y metas y en Estadística → Activos: MTBF ÷ (MTBF + MTTR). En la ficha
+  del equipo, los datos de paros capturados se llaman «Entre paros (prom.)» y «Tiempo en marcha».
+- **Repuestos:** Estadística → Repuestos cuenta todas las salidas (con y sin OT); Estadística → Costos solo lo
+  cargado a las OT del periodo.
+- **Cierre de OT** (KPIs, Informe semanal) es el porcentaje de OT levantadas ya finalizadas; **Cumplimiento de
+  preventivos** es el de Planes Preventivos.
+- KPIs y metas e Inicio ya no repiten tablas de Estadística; tienen enlaces directos a ellas.
 
 ## Novedades v1.152.2 — 17 de diciembre de 2026
 

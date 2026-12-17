@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy, MoreVertical, ClipboardList, ShieldCheck, Boxes, Wrench, ChevronRight } from 'lucide-react';
+import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy, MoreVertical, ClipboardList, ShieldCheck, Boxes, ClipboardCheck, ChevronRight } from 'lucide-react';
 import { 
   getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction, getInventoryShowDiscontinued
 } from '../api/inventory';
@@ -632,7 +632,7 @@ export const InventoryPage = () => {
     ...(user?.role !== 'OBSERVADOR' ? [{ to: '/inventory/counts', label: 'Conteos físicos', icon: <ClipboardList size={16} /> }] : []),
     ...(canManage ? [{ to: '/inventory/review', label: 'Revisión', icon: <ShieldCheck size={16} /> }] : []),
     { to: '/kits', label: 'Kits', icon: <Boxes size={16} /> },
-    { to: '/assets', label: 'Activos', icon: <Wrench size={16} /> },
+    ...(user?.role === 'ADMINISTRADOR' ? [{ to: '/inventory/compliance', label: 'Registro de salidas', icon: <ClipboardCheck size={16} /> }] : []),
   ].filter((m) => isFeatureEnabled(features, m.to));
 
   /** Sección activa: ahora se navega desde el menú lateral, así que el título lo indica aquí. */

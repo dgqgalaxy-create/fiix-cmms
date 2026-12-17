@@ -1,15 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
 import { DetailSkeleton } from '../components/common/Skeleton';
 import type { ReactNode } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   getKPIs,
   updateKPIGoals,
   getChartData,
-  getCostsByAsset,
-  getTopFailingAssets,
   getAssetFailureOrders,
-  getTechnicianPerformance,
   getMttrMtbfByLine,
   getLineAssetsMttrMtbf,
   getResponseTimeZones,
@@ -19,10 +16,7 @@ import type {
   KPIResponse,
   KPIMetric,
   ChartData,
-  AssetCostData,
-  TopFailingAsset,
   FailureOrder,
-  TechnicianPerformance,
   LineMttrMtbfResponse,
   LineAssetsMttrMtbfResponse,
 } from '../api/kpis';
@@ -42,10 +36,6 @@ import {
   Users,
   Wrench,
   Activity,
-  Package,
-  PauseCircle,
-  Timer,
-  CalendarCheck,
   CalendarClock,
   Filter,
   ChevronDown,
@@ -56,7 +46,6 @@ import {
 } from 'lucide-react';
 import {
   Line,
-  BarChart,
   ComposedChart,
   Bar,
   XAxis,
@@ -69,7 +58,6 @@ import {
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { downloadWorkbook, excelDateStamp } from '../utils/excelExport';
-import { formatCurrency, formatCurrencyAxis } from '../utils/currency';
 import { PeriodRangeFilter } from '../components/common/PeriodRangeFilter';
 import { firstDayOfMonthYmd, todayYmd } from '../utils/dateRange';
 import { FilterScopeFrame } from '../components/common/FilterScopeFrame';
@@ -98,11 +86,11 @@ const REWORK_DAY_PRESETS = [2, 3, 7, 14];
 const DEFAULT_REWORK_DAYS = 2;
 
 /** Bloques reordenables dentro del marco azul de KPIs (orden predeterminado). */
-type KpiBlockKey = 'salud' | 'ejecucion' | 'graficas' | 'por_linea' | 'top_fallas' | 'tecnicos' | 'retrabajo';
-const KPI_BLOCK_ORDER: KpiBlockKey[] = ['salud', 'ejecucion', 'graficas', 'por_linea', 'top_fallas', 'tecnicos', 'retrabajo'];
+type KpiBlockKey = 'salud' | 'ejecucion' | 'graficas' | 'por_linea' | 'retrabajo';
+const KPI_BLOCK_ORDER: KpiBlockKey[] = ['salud', 'ejecucion', 'graficas', 'por_linea', 'retrabajo'];
 
 const GOAL_LABELS: Record<string, { label: string; unit: string; hint: string }> = {
-  COMPLETED_MONTHLY: { label: 'OT finalizadas', unit: '%', hint: 'Porcentaje de órdenes generadas en el periodo que se finalizaron' },
+  COMPLETED_MONTHLY: { label: 'Cierre de OT', unit: '%', hint: 'Porcentaje de las OT levantadas en el periodo que ya se finalizaron (mismo cálculo que Informes)' },
   MTBF: { label: 'MTBF', unit: 'horas', hint: 'Tiempo medio estimado entre fallas (mayor es mejor). 0 = sin meta.' },
   MTTR: { label: 'MTTR', unit: 'horas', hint: 'Tiempo medio de reparación correctiva' },
   RESPONSE_TIME: { label: 'Tiempo de respuesta', unit: 'horas', hint: 'Desde creación hasta inicio de trabajo' },
@@ -164,12 +152,6 @@ const formatHours = (hours: number): string => {
   return `${hours.toLocaleString(appLocale(), { maximumFractionDigits: 1 })} h`;
 };
 
-/** Versión corta para tablas densas (ej. 1,5h). */
-const formatHoursCompact = (hours: number): string => {
-  if (!Number.isFinite(hours) || hours <= 0) return '0h';
-  return `${hours.toLocaleString(appLocale(), { maximumFractionDigits: 1 })}h`;
-};
-
 const progressPct = (metric: KPIMetric, moreIsBetter: boolean) => {
   if (!metric.goal.targetValue) return 0;
   if (moreIsBetter) return Math.min(100, (metric.value / metric.goal.targetValue) * 100);
@@ -179,15 +161,11 @@ const progressPct = (metric: KPIMetric, moreIsBetter: boolean) => {
 
 export const KPIPage = () => {
   const { companyName, logoSrc } = useBranding();
-  const location = useLocation();
   const navigate = useNavigate();
   const { hasPermission, user } = useAuth();
   const [data, setData] = useState<KPIResponse | null>(null);
   const [compareData, setCompareData] = useState<KPIResponse | null>(null);
   const [charts, setCharts] = useState<ChartData[]>([]);
-  const [assetCosts, setAssetCosts] = useState<AssetCostData[]>([]);
-  const [topFailingAssets, setTopFailingAssets] = useState<TopFailingAsset[]>([]);
-  const [techPerformance, setTechPerformance] = useState<TechnicianPerformance[]>([]);
   const [lineMttrMtbf, setLineMttrMtbf] = useState<LineMttrMtbfResponse | null>(null);
   const [expandedLine, setExpandedLine] = useState<string | null>(null);
   const [lineAssets, setLineAssets] = useState<LineAssetsMttrMtbfResponse | null>(null);
@@ -244,12 +222,9 @@ export const KPIPage = () => {
         setIsLoading(true);
         setLoadError(false);
       }
-      const [kpiData, chartData, costData, topFailingData, techData, lineData] = await Promise.all([
+      const [kpiData, chartData, lineData] = await Promise.all([
         getKPIs(periodQuery),
         getChartData(periodQuery).catch(() => []),
-        getCostsByAsset(periodQuery).catch(() => []),
-        getTopFailingAssets(periodQuery).catch(() => []),
-        getTechnicianPerformance(periodQuery).catch(() => []),
         getMttrMtbfByLine(periodQuery).catch(() => null),
       ]);
       setData(kpiData);
@@ -269,9 +244,6 @@ export const KPIPage = () => {
         setReworkDaysInput(String(kpiData.reworkWindowDays));
       }
       setCharts(chartData);
-      setAssetCosts(costData);
-      setTopFailingAssets(topFailingData);
-      setTechPerformance(techData);
       setLineMttrMtbf(lineData);
 
       const formState: Record<string, number> = {};
@@ -522,30 +494,6 @@ export const KPIPage = () => {
         'OT relevantes': data.totalOrders,
       };
     });
-    const ordenesRows = topFailingAssets.map((a) => ({
-      Equipo: a.assetName,
-      Fallas: a.count,
-      Periodo: periodLabel,
-    }));
-    const costosRows = assetCosts.map((a) => ({
-      Equipo: a.assetName,
-      'Costo total': a.totalCost,
-      Periodo: periodLabel,
-    }));
-    const tecnicosRows = techPerformance.map((t) => ({
-      Técnico: t.name,
-      Finalizadas: t.Finalizadas,
-      'Horas labor periodo': t.HorasLaborPeriodo ?? 0,
-      'Tiempo promedio (h)': t.TiempoPromedioHoras ?? 0,
-      'En proceso': t.EnProceso,
-      Pendientes: t.Pendientes,
-      Pausadas: t.Pausadas,
-      Total: t.Total,
-      'Carga hoy': t.CargaHoy,
-      'Tiempo espera (h)': t.TiempoEsperaHoras,
-      'Finalizadas semana': t.FinalizadasSemana,
-      'Horas labor semana': t.HorasLaborSemana,
-    }));
     const chartsRows = charts.map((c) => ({
       Mes: c.month,
       Costos: c.costos,
@@ -585,52 +533,9 @@ export const KPIPage = () => {
       ...(equiposLineaRows.length
         ? [{ name: `Equipos ${lineAssets?.line ?? ''}`.trim(), rows: equiposLineaRows }]
         : []),
-      { name: 'Top fallas', rows: ordenesRows },
-      { name: 'Costos por equipo', rows: costosRows },
-      { name: 'Tecnicos', rows: tecnicosRows },
       { name: 'Tendencia', rows: chartsRows },
     ]);
   };
-
-  const techDashSummary = {
-    cargaHoy: techPerformance.reduce((s, r) => s + (r.CargaHoy ?? 0), 0),
-    pausadas: techPerformance.reduce((s, r) => s + (r.Pausadas ?? 0), 0),
-    tiempoEspera: techPerformance.reduce((s, r) => s + (r.TiempoEsperaHoras ?? 0), 0),
-    finalizadasSemana: techPerformance.reduce((s, r) => s + (r.FinalizadasSemana ?? 0), 0),
-    horasLaborSemana: techPerformance.reduce((s, r) => s + (r.HorasLaborSemana ?? 0), 0),
-  };
-
-  const techWeeklyChart = [...techPerformance]
-    .filter((r) => (r.FinalizadasSemana ?? 0) > 0 || (r.HorasLaborSemana ?? 0) > 0)
-    .sort((a, b) => (b.FinalizadasSemana ?? 0) - (a.FinalizadasSemana ?? 0))
-    .slice(0, 8)
-    .map((r) => ({
-      name: r.name.split(' ')[0] || r.name,
-      fullName: r.name,
-      finalizadas: r.FinalizadasSemana ?? 0,
-      horas: r.HorasLaborSemana ?? 0,
-    }));
-
-  const techPeriodCompletedChart = [...techPerformance]
-    .filter((r) => (r.Finalizadas ?? 0) > 0)
-    .sort((a, b) => (b.Finalizadas ?? 0) - (a.Finalizadas ?? 0))
-    .slice(0, 12)
-    .map((r) => ({
-      name: r.name.length > 18 ? `${r.name.slice(0, 18)}…` : r.name,
-      fullName: r.name,
-      finalizadas: r.Finalizadas ?? 0,
-    }));
-
-  const techPeriodAvgTimeChart = [...techPerformance]
-    .filter((r) => (r.Finalizadas ?? 0) > 0 && (r.TiempoPromedioHoras ?? 0) > 0)
-    .sort((a, b) => (a.TiempoPromedioHoras ?? 0) - (b.TiempoPromedioHoras ?? 0))
-    .slice(0, 12)
-    .map((r) => ({
-      name: r.name.length > 18 ? `${r.name.slice(0, 18)}…` : r.name,
-      fullName: r.name,
-      promedio: r.TiempoPromedioHoras ?? 0,
-      finalizadas: r.Finalizadas ?? 0,
-    }));
 
   const renderKpiCard = (
     title: string,
@@ -660,7 +565,7 @@ export const KPIPage = () => {
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{title}</p>
             <div className={`mt-1 flex items-baseline gap-1.5 ${styles.value}`}>
               <span className={`font-black ${hero ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-3xl'}`}>
-                {metric.isNull || (metric.sampleSize === 0 && metric.value === 0 && title !== 'Backlog' && title !== 'OT finalizadas')
+                {metric.isNull || (metric.sampleSize === 0 && metric.value === 0 && title !== 'Backlog' && title !== 'Cierre de OT')
                   ? '—'
                   : formatter(metric.value)}
               </span>
@@ -698,7 +603,7 @@ export const KPIPage = () => {
         <div className="flex items-center gap-3">
           {logoSrc && <img src={logoSrc} alt="" className="h-12 max-w-[10rem] object-contain" />}
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Reporte de Indicadores</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">Reporte de KPIs y metas</h1>
             <p className="text-slate-500 mt-1">{companyName ? `${companyName} · ` : ''}Mantenimiento · Manvik</p>
           </div>
         </div>
@@ -710,7 +615,7 @@ export const KPIPage = () => {
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between print:hidden">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Indicadores de mantenimiento</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">KPIs y metas</h1>
           <p className="text-slate-500 dark:text-slate-400 mt-1 text-sm">
             Periodo activo: <span className="font-semibold text-slate-700 dark:text-slate-300">{formatPeriodLabel()}</span>
             {data ? ` · ${data.totalOrders} registros relevantes` : ''}
@@ -1045,7 +950,7 @@ export const KPIPage = () => {
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Ejecución y calidad</h2>
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
               {renderKpiCard(
-                'OT finalizadas',
+                'Cierre de OT',
                 <CheckCircle2 size={18} />,
                 data.metrics.COMPLETED_MONTHLY,
                 true,
@@ -1084,7 +989,7 @@ export const KPIPage = () => {
             </div>
           </section>
 
-          <section {...blockProps('graficas')} className={`grid grid-cols-1 xl:grid-cols-2 gap-4 ${blockClass('graficas')}`}>
+          <section {...blockProps('graficas')} className={`grid grid-cols-1 gap-4 ${blockClass('graficas')}`}>
             {dragHandle}
             <div className={panelClass}>
               <div className="flex items-center gap-2 mb-3">
@@ -1156,40 +1061,6 @@ export const KPIPage = () => {
               </div>
             </div>
 
-            <div className={panelClass}>
-              <div className="flex items-center gap-2 mb-4">
-                <Package className="text-emerald-600 dark:text-emerald-400" size={20} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Costo de refacciones</h3>
-                  <p className="text-xs text-slate-400">Solo consumos de inventario ligados a OT</p>
-                </div>
-              </div>
-              <div className="h-72">
-                {charts.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={charts} margin={{ top: 4, right: 8, left: 8, bottom: 40 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
-                      <XAxis
-                        dataKey="month"
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }}
-                        tickMargin={6}
-                        axisLine={false}
-                        tickLine={false}
-                        label={{ value: 'Mes / periodo', position: 'bottom', offset: 18, fill: 'var(--color-fg-muted)', fontSize: 11 }}
-                      />
-                      <YAxis tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCurrencyAxis(v)} />
-                      <Tooltip
-                        formatter={(val) => [formatCurrency(Number(val)), 'Refacciones']}
-                        contentStyle={{ borderRadius: 12, border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)' }}
-                      />
-                      <Bar dataKey="costos" fill="#059669" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">Sin consumos en el periodo</div>
-                )}
-              </div>
-            </div>
           </section>
 
           {/* MTTR/MTBF por línea de producción (L1–L5) */}
@@ -1367,197 +1238,6 @@ export const KPIPage = () => {
             </div>
           </section>
 
-          <section {...blockProps('top_fallas')} className={`grid grid-cols-1 xl:grid-cols-2 gap-4 ${blockClass('top_fallas')}`}>
-            {dragHandle}
-            <div className={panelClass}>
-              <div className="flex items-center gap-2 mb-4">
-                <AlertTriangle className="text-amber-500" size={20} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Equipos con más fallas</h3>
-                  <p className="text-xs text-slate-400">Correctivas · clic para ver detalle</p>
-                </div>
-              </div>
-              <div className="h-72">
-                {topFailingAssets.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={topFailingAssets} layout="vertical" margin={{ left: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal vertical={false} stroke="var(--color-border)" />
-                      <XAxis type="number" allowDecimals={false} tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                      <YAxis
-                        type="category"
-                        dataKey="assetName"
-                        width={120}
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(val) => (val.length > 16 ? `${val.slice(0, 16)}…` : val)}
-                      />
-                      <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)' }} />
-                      <Bar
-                        dataKey="count"
-                        name="Fallas"
-                        fill="#f59e0b"
-                        radius={[0, 4, 4, 0]}
-                        barSize={18}
-                        className="cursor-pointer"
-                        onClick={(data: unknown) => {
-                          const row = data as { assetId?: string; assetName?: string } | undefined;
-                          if (row?.assetId) handleAssetClick(row.assetId, row.assetName ?? '');
-                        }}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">Sin fallas correctivas</div>
-                )}
-              </div>
-            </div>
-
-            <div className={panelClass}>
-              <div className="flex items-center gap-2 mb-4">
-                <Database className="text-rose-600 dark:text-rose-400" size={20} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Top equipos por costo de refacciones</h3>
-                  <p className="text-xs text-slate-400">Consumos de inventario del periodo</p>
-                </div>
-              </div>
-              <div className="h-72">
-                {assetCosts.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={assetCosts} layout="vertical" margin={{ left: 8 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal vertical={false} stroke="var(--color-border)" />
-                      <XAxis type="number" tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={(v) => formatCurrencyAxis(v)} />
-                      <YAxis
-                        type="category"
-                        dataKey="assetName"
-                        width={120}
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(val) => (val.length > 16 ? `${val.slice(0, 16)}…` : val)}
-                      />
-                      <Tooltip
-                        formatter={(val) => [formatCurrency(Number(val)), 'Costo']}
-                        contentStyle={{ borderRadius: 12, border: '1px solid var(--color-border)', background: 'var(--color-surface)', color: 'var(--color-fg)', boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)' }}
-                      />
-                      <Bar dataKey="totalCost" fill="#e11d48" radius={[0, 4, 4, 0]} barSize={18} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">Sin consumos registrados en este periodo</div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section {...blockProps('tecnicos')} className={`grid grid-cols-1 xl:grid-cols-2 gap-4 ${blockClass('tecnicos')}`}>
-            {dragHandle}
-            <div className={panelClass}>
-              <div className="flex items-center gap-2 mb-4">
-                <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={20} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Solicitudes finalizadas por técnico</h3>
-                  <p className="text-xs text-slate-400">OT cerradas en el periodo del marco</p>
-                </div>
-              </div>
-              <div className="h-80">
-                {techPeriodCompletedChart.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={techPeriodCompletedChart} layout="vertical" margin={{ left: 8, right: 12 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal vertical={false} stroke="var(--color-border)" />
-                      <XAxis
-                        type="number"
-                        allowDecimals={false}
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={120}
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        formatter={(val) => [val, 'Finalizadas']}
-                        labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || _}
-                        contentStyle={{
-                          borderRadius: 12,
-                          border: '1px solid var(--color-border)',
-                          background: 'var(--color-surface)',
-                          color: 'var(--color-fg)',
-                          boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)',
-                        }}
-                      />
-                      <Bar dataKey="finalizadas" fill="#059669" radius={[0, 4, 4, 0]} barSize={16} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm">
-                    Sin OT finalizadas en este periodo
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className={panelClass}>
-              <div className="flex items-center gap-2 mb-4">
-                <Timer className="text-sky-600 dark:text-sky-400" size={20} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Tiempo promedio de labor</h3>
-                  <p className="text-xs text-slate-400">
-                    Horas de trabajo activo por OT (sin pausas) · periodo
-                  </p>
-                </div>
-              </div>
-              <div className="h-80">
-                {techPeriodAvgTimeChart.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={techPeriodAvgTimeChart} layout="vertical" margin={{ left: 8, right: 12 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal vertical={false} stroke="var(--color-border)" />
-                      <XAxis
-                        type="number"
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        tickFormatter={(v) => `${v}h`}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={120}
-                        tick={{ fill: 'var(--color-fg-muted)', fontSize: 11 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        formatter={(val, _key, item) => [
-                          formatHours(Number(val)),
-                          `Promedio (${item?.payload?.finalizadas ?? 0} OT)`,
-                        ]}
-                        labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || _}
-                        contentStyle={{
-                          borderRadius: 12,
-                          border: '1px solid var(--color-border)',
-                          background: 'var(--color-surface)',
-                          color: 'var(--color-fg)',
-                          boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)',
-                        }}
-                      />
-                      <Bar dataKey="promedio" fill="#0284c7" radius={[0, 4, 4, 0]} barSize={16} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm text-center px-4">
-                    Sin tiempos de labor registrados en OT finalizadas del periodo
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
           <section {...blockProps('retrabajo')} className={`grid grid-cols-1 gap-4 ${blockClass('retrabajo')}`}>
             {dragHandle}
             <div className={panelClass}>
@@ -1652,158 +1332,18 @@ export const KPIPage = () => {
               )}
             </div>
           </section>
+          <nav aria-label="Más detalle" className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+            <p className="mb-2 font-semibold text-slate-700 dark:text-slate-200">Más detalle en otros módulos</p>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/stats/orders" className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400">Equipos con más fallas y tiempos de atención → Estadística · Órdenes</Link>
+              <Link to="/stats/costs" className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400">Costo por equipo → Estadística · Costos</Link>
+              <Link to="/stats/assets" className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400">MTBF y disponibilidad por equipo → Estadística · Activos</Link>
+              <Link to="/stats/team" className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400">Técnicos → Desempeño del equipo</Link>
+            </div>
+          </nav>
         </div>
       )}
       </FilterScopeFrame>
-
-      {data && data.totalOrders > 0 && (
-          <section className={`${panelClass} space-y-5 mt-6`}>
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Users className="text-sky-600 dark:text-sky-400" size={22} />
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100">Dashboard de técnicos</h3>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">
-                    Vista operativa del día y productividad de la semana (lun–dom). No usa el filtro de periodo de arriba.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/80 dark:bg-sky-950/30 p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-                  <Activity size={14} /> Carga del día
-                </div>
-                <p className="mt-1 text-2xl font-black text-sky-800 dark:text-sky-200">{techDashSummary.cargaHoy}</p>
-                <p className="text-[11px] text-sky-600/80 dark:text-sky-400/80">OT abiertas asignadas</p>
-              </div>
-              <div className="rounded-xl border border-amber-100 dark:border-amber-900/40 bg-amber-50/80 dark:bg-amber-950/30 p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                  <PauseCircle size={14} /> OTs pausadas
-                </div>
-                <p className="mt-1 text-2xl font-black text-amber-800 dark:text-amber-200">{techDashSummary.pausadas}</p>
-                <p className="text-[11px] text-amber-600/80 dark:text-amber-400/80">En espera ahora</p>
-              </div>
-              <div className="rounded-xl border border-orange-100 dark:border-orange-900/40 bg-orange-50/80 dark:bg-orange-950/30 p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
-                  <Timer size={14} /> Tiempo en espera
-                </div>
-                <p className="mt-1 text-2xl font-black text-orange-800 dark:text-orange-200">
-                  {formatHours(techDashSummary.tiempoEspera)}
-                </p>
-                <p className="text-[11px] text-orange-600/80 dark:text-orange-400/80">Suma relojes detenidos</p>
-              </div>
-              <div className="rounded-xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/80 dark:bg-emerald-950/30 p-3.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                  <CalendarCheck size={14} /> Productividad semanal
-                </div>
-                <p className="mt-1 text-2xl font-black text-emerald-800 dark:text-emerald-200">
-                  {techDashSummary.finalizadasSemana}
-                  <span className="ml-1.5 text-sm font-bold text-emerald-600/90 dark:text-emerald-400">
-                    · {formatHours(techDashSummary.horasLaborSemana)}
-                  </span>
-                </p>
-                <p className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Cerradas · horas de labor</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  Detalle por técnico
-                </h4>
-                {techPerformance.length > 0 ? (
-                  <div className="overflow-x-auto max-h-80 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <table className="w-full min-w-0 table-fixed text-[11px] leading-tight">
-                      <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800 text-[9px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        <tr>
-                          <th className="text-left pl-2 pr-1 py-1.5 font-bold w-[28%]" title="Técnico">Técnico</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[8%]" title="Carga del día">Hoy</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[8%]" title="En espera">Paus</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[10%]" title="Tiempo en espera">Esp</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[8%]" title="Finalizadas esta semana">Sem</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[10%]" title="Horas de labor esta semana">Lab</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[8%]" title="Finalizadas en el periodo">Fin</th>
-                          <th className="text-right px-0.5 py-1.5 font-bold w-[8%]" title="En proceso">Proc</th>
-                          <th className="text-right pl-0.5 pr-2 py-1.5 font-bold w-[8%]" title="Pendientes">Pend</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {techPerformance.map((row) => (
-                          <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                            <td className="pl-2 pr-1 py-1.5 font-medium truncate" title={`Ver desempeño de ${row.name}`}>
-                              <button type="button" onClick={() => navigate(`/kpis/technicians/${row.id}`, { state: { returnTo: { pathname: location.pathname, search: location.search, hash: location.hash } } })} className="text-left text-emerald-700 hover:underline dark:text-emerald-400">{row.name}</button>
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right font-semibold text-sky-700 dark:text-sky-400 tabular-nums">
-                              {row.CargaHoy ?? 0}
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                              {row.Pausadas ?? 0}
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right text-orange-700 dark:text-orange-400 tabular-nums">
-                              {formatHoursCompact(row.TiempoEsperaHoras ?? 0)}
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                              {row.FinalizadasSemana ?? 0}
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right text-slate-600 dark:text-slate-300 tabular-nums">
-                              {formatHoursCompact(row.HorasLaborSemana ?? 0)}
-                            </td>
-                            <td className="px-0.5 py-1.5 text-right text-slate-600 dark:text-slate-400 tabular-nums">{row.Finalizadas}</td>
-                            <td className="px-0.5 py-1.5 text-right text-sky-600 dark:text-sky-400 tabular-nums">{row.EnProceso}</td>
-                            <td className="pl-0.5 pr-2 py-1.5 text-right text-amber-600 dark:text-amber-400 tabular-nums">{row.Pendientes}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <div className="h-40 flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-                    Sin carga asignada
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  Productividad semanal (top 8)
-                </h4>
-                {techWeeklyChart.length > 0 ? (
-                  <div className="h-72">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={techWeeklyChart} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border, #e2e8f0)" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={28} />
-                        <Tooltip
-                          formatter={(val, key) =>
-                            key === 'horas' ? [formatHours(Number(val)), 'Horas labor'] : [val, 'Finalizadas']
-                          }
-                          labelFormatter={(_, payload) => payload?.[0]?.payload?.fullName || _}
-                          contentStyle={{
-                            borderRadius: 12,
-                            border: '1px solid var(--color-border)',
-                            background: 'var(--color-surface)',
-                            color: 'var(--color-fg)',
-                            boxShadow: '0 4px 12px rgb(0 0 0 / 0.08)',
-                          }}
-                        />
-                        <Legend />
-                        <Bar dataKey="finalizadas" name="Finalizadas" fill="#059669" radius={[4, 4, 0, 0]} barSize={16} />
-                        <Bar dataKey="horas" name="Horas labor" fill="#0284c7" radius={[4, 4, 0, 0]} barSize={16} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                ) : (
-                  <div className="h-72 flex items-center justify-center text-slate-400 dark:text-slate-500 text-sm rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-                    Sin cierres esta semana
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-      )}
 
       {selectedFailureAsset && (
         <div

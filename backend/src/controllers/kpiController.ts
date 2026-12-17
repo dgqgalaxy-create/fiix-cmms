@@ -1,4 +1,5 @@
 ﻿import { Response } from 'express';
+import { HOURS_PER_DAY, availabilityPct, mtbfHours as mtbfFromHours } from '../utils/reliability';
 import prisma from '../config/prisma';
 import { AuthRequest } from '../middlewares/authMiddleware';
 import { resolvePartsUnitCost } from '../utils/resolvePartsUnitCost';
@@ -25,7 +26,6 @@ const parseReworkWindowDays = (raw: unknown): number => {
 };
 
 // Horas productivas al día que asume el MTBF (fijas en 24).
-const HOURS_PER_DAY = 24;
 
 // MTBF se delimita por la zona del equipo, no por la zona capturada en la OT.
 // Vacío/null conserva el significado del selector: todas las zonas.
@@ -334,9 +334,7 @@ export const getKPIs = async (req: AuthRequest, res: Response): Promise<void> =>
       : start;
     const hoursPerDay = HOURS_PER_DAY;
     const operationalHours = Math.max(0, effectiveEnd.getTime() - mtbfStart.getTime()) / 86_400_000 * hoursPerDay * mtbfZoneCount;
-    const mtbfHours = mtbfFailures.length > 0 && operationalHours > 0
-      ? operationalHours / mtbfFailures.length
-      : null;
+    const mtbfHours = mtbfFromHours(operationalHours, mtbfFailures.length);
 
     // MTTR: promedio del tiempo de reparación de TODAS las correctivas finalizadas
     // (incluye tiempo 0), dentro de las «Zonas de respuesta» marcadas.
@@ -383,9 +381,7 @@ export const getKPIs = async (req: AuthRequest, res: Response): Promise<void> =>
       : null;
 
     // Disponibilidad (clásica): MTBF ÷ (MTBF + MTTR) × 100. Sin fallas (MTBF nulo) → null.
-    const assetAvailability = mtbfHours !== null && mtbfHours > 0
-      ? (mtbfHours / (mtbfHours + mttrHours)) * 100
-      : null;
+    const assetAvailability = availabilityPct(mtbfHours, mttrHours);
 
     // Retrabajo: correctivas finalizadas en periodo con falla previa dentro de la ventana configurada
     // (mismo activo y, si existe, mismo problema).
