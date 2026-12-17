@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.152.0, 17 de diciembre de 2026: Informe diario (7:00→7:00, turnos, WhatsApp/PDF/Excel) y Estadística de órdenes rediseñada. [Alcance y despliegue](releases/v1.152.0.md). **Canal estable.**
+v1.152.1, 17 de diciembre de 2026: Informes vuelve a ser una sola opción del menú; Diario, Semanal, Mensual e Histórico se eligen con las pestañas. [Alcance y despliegue](releases/v1.152.1.md). **Canal estable.**
 
 ## Versión estable vigente
 

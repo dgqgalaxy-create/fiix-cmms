@@ -82,7 +82,7 @@ function App() {
       const path = window.location.pathname;
       const search = window.location.search;
       const isPublic = path === '/request' || path === '/request/status' || path === '/manual';
-      const isDeepLink = path === '/weekly-report' ||
+      const isDeepLink = path === '/weekly-report' || path === '/daily-report' ||
         /[?&](wo|folio|asset|item)=/.test(search);
       if (signedIn && !isPublic && !isDeepLink && path !== '/home') {
         window.location.replace('/home');

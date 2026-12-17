@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.152.1 (17 de diciembre de 2026) — Estable
+
+- **Informes** vuelve a ser una sola opción del menú (sin submódulos); Diario, Semanal, Mensual e Histórico se eligen con las pestañas y abre en Diario.
+
+[Detalle de la versión](releases/v1.152.1.md).
+
 ### Novedades en v1.152.0 (17 de diciembre de 2026) — Estable
 
 - **Informe diario:** nuevo informe de ayer 7:00 a hoy 7:00 con turno de día y de noche (hora de corte configurable): fallas, paros, lo atendido, pendientes para el siguiente turno, refacciones usadas y notas del supervisor; salida **Copiar para WhatsApp**, PDF y Excel.

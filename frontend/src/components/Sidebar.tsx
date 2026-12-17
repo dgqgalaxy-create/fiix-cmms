@@ -53,6 +53,10 @@ interface NavItem {
   badge?: number;
   /** Submódulos que se despliegan en la misma barra lateral. */
   children?: NavChild[];
+  /** Otras rutas en las que el módulo se marca como activo (p. ej. pestañas de Informes). */
+  alsoActive?: string[];
+  /** Ruta a la que lleva el enlace, si no es `path` (que sigue siendo el id del módulo). */
+  to?: string;
 }
 
 const SortableNavItem = ({
@@ -107,7 +111,7 @@ const SortableNavItem = ({
         </div>
       ) : (
         <Link
-          to={item.path}
+          to={item.to ?? item.path}
           onClick={onClose}
           className={`relative flex-1 flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all duration-200 font-medium text-sm ${
             isActive
@@ -184,9 +188,6 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     if (location.pathname.startsWith('/inventory') || location.pathname.startsWith('/assets')) {
       setExpandedGroups((prev) => (prev['/inventory'] ? prev : { ...prev, '/inventory': true }));
     }
-    if (location.pathname.startsWith('/daily-report') || location.pathname.startsWith('/weekly-report')) {
-      setExpandedGroups((prev) => (prev['/weekly-report'] ? prev : { ...prev, '/weekly-report': true }));
-    }
     if (location.pathname.startsWith('/stats')) {
       setExpandedGroups((prev) => (prev['/stats'] ? prev : { ...prev, '/stats': true }));
     }
@@ -229,10 +230,10 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         name: t('nav.reports'),
         path: '/weekly-report',
         icon: <Calendar size={16} />,
-        children: [
-          { name: 'Informe diario', to: '/daily-report' },
-          { name: 'Semanal, mensual e histórico', to: '/weekly-report' },
-        ],
+        // Diario, semanal, mensual e histórico se eligen con las pestañas de la página;
+        // abre en Diario, la primera pestaña.
+        to: '/daily-report',
+        alsoActive: ['/daily-report'],
       },
       { name: t('nav.messages'), path: '/messages', icon: <MessageSquare size={16} />, badge: chatBadge },
       { name: t('nav.notes'), path: '/notes', icon: <StickyNote size={16} />, badge: notesBadge },
@@ -451,7 +452,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
                 const hasChildren = visibleChildren.length > 0;
                 const isExpanded = !isEditMode && hasChildren && Boolean(expandedGroups[item.path]);
                 const childPaths = visibleChildren.map((c) => c.to.split('?')[0]);
-                const isActive = location.pathname === item.path || childPaths.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
+                const isActive = location.pathname === item.path || [...childPaths, ...(item.alsoActive ?? [])].some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
                 const currentTab = new URLSearchParams(location.search).get('tab') || 'items';
                 const isChildActive = (to: string) => {
                   const [path, query] = to.split('?');
