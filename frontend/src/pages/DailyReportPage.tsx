@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCopy, Clock, Download, FileSpreadsheet,
-  Loader2, Moon, PauseCircle, RefreshCw, Save, Sun, Wrench, Package, StickyNote,
+  Loader2, MapPin, Moon, PauseCircle, RefreshCw, Save, Sun, Wrench, Package, StickyNote,
 } from 'lucide-react';
 import {
   getDailyReport, saveDailyReportCutoff, saveDailyReportNotes,
@@ -16,8 +16,8 @@ import { formatTime } from '../utils/dateUtils';
 import { downloadWorkbook } from '../utils/excelExport';
 import { formatWorkOrderFolio } from '../utils/folio';
 import {
-  SHIFT_NAMES, STATUS_LABELS, TYPE_LABELS, assetLabel, attendedBy, buildDailyReportSheets, buildWhatsappText,
-  failureCode, folio, formatMinutes, formatReportDay, formatReportMoment,
+  SHIFT_NAMES, STATUS_LABELS, TYPE_LABELS, assetName, attendedBy, buildDailyReportSheets, buildWhatsappText,
+  failureCode, folio, formatMinutes, formatReportDay, formatReportMoment, groupByZone,
 } from '../utils/dailyReport';
 
 const buttonBase = 'inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40';
@@ -64,6 +64,26 @@ const Section = ({ icon, title, count, children }: { icon: ReactNode; title: str
   </section>
 );
 
+/** Lista agrupada por zona (alfabético, «Sin zona» al final). Si nadie tiene zona, lista simple. */
+function ZoneGroups<T extends { zone: string | null }>({ rows, render }: { rows: T[]; render: (row: T) => ReactNode }) {
+  const groups = groupByZone(rows);
+  if (groups.length === 1 && !groups[0].zone) return <ul className="space-y-2">{rows.map(render)}</ul>;
+  return (
+    <div className="space-y-3">
+      {groups.map((group) => (
+        <div key={group.label}>
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <MapPin size={13} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>{group.label}</span>
+            <span className="rounded-full bg-slate-100 px-1.5 text-[10px] font-bold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">{group.rows.length}</span>
+          </h4>
+          <ul className="space-y-2">{group.rows.map(render)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const Empty = ({ children }: { children: ReactNode }) => (
   <p className="py-2 text-sm text-slate-500 dark:text-slate-400">{children}</p>
 );
@@ -95,7 +115,7 @@ const OrderCard = ({ order, mode }: { order: DailyReportOrder; mode: 'failure' |
       <span className="ml-auto"><StatusPill status={order.status} hold={order.hold_reason} /></span>
     </div>
     <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{order.title}</p>
-    <p className="text-xs text-slate-500 dark:text-slate-400">{assetLabel(order)}</p>
+    <p className="text-xs text-slate-500 dark:text-slate-400">{assetName(order)}</p>
     <dl className="mt-1.5 grid gap-x-4 gap-y-0.5 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
       {failureCode(order) && <div><dt className="mr-1 inline font-semibold">Falla:</dt><dd className="inline">{failureCode(order)}</dd></div>}
       <div><dt className="mr-1 inline font-semibold">{mode === 'pending' ? 'Asignada a:' : 'Atendió:'}</dt><dd className="inline">{attendedBy(order)}</dd></div>
@@ -325,10 +345,11 @@ export default function DailyReportPage() {
 
           {report.downtimes.length > 0 && (
             <Section icon={<PauseCircle size={16} />} title="Paros de equipo" count={report.downtimes.length}>
-              <ul className="space-y-2">
-                {report.downtimes.map((d) => (
+              <ZoneGroups
+                rows={report.downtimes}
+                render={(d) => (
                   <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3 text-sm ${d.still_down ? 'border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800'}`}>
-                    <span className="font-semibold">{d.asset?.name ?? 'Equipo'}{d.zone ? <span className="font-normal text-slate-500"> ({d.zone})</span> : null}</span>
+                    <span className="font-semibold">{d.asset?.name ?? 'Equipo'}</span>
                     <span className="text-xs text-slate-600 dark:text-slate-300">
                       {formatReportMoment(d.started_at)} → {d.ended_at ? formatReportMoment(d.ended_at) : <strong className="text-rose-700 dark:text-rose-300">sigue parado</strong>}
                     </span>
@@ -336,8 +357,8 @@ export default function DailyReportPage() {
                     {d.work_order && <FolioLink order={d.work_order} />}
                     {d.reason && <span className="w-full text-xs text-slate-500 dark:text-slate-400">{d.reason}</span>}
                   </li>
-                ))}
-              </ul>
+                )}
+              />
             </Section>
           )}
 
@@ -353,7 +374,7 @@ export default function DailyReportPage() {
                         <span>{`${SHIFT_NAMES[shift]} · ${report.shifts[shift]} · ${rows.length}`}</span>
                       </h3>
                       {rows.length === 0 ? <Empty>Sin fallas en este turno.</Empty> : (
-                        <ul className="space-y-2">{rows.map((o) => <OrderCard key={o.id} order={o} mode="failure" />)}</ul>
+                        <ZoneGroups rows={rows} render={(o) => <OrderCard key={o.id} order={o} mode="failure" />} />
                       )}
                     </div>
                   );
@@ -364,7 +385,7 @@ export default function DailyReportPage() {
 
           <Section icon={<CheckCircle2 size={16} />} title="Atendido (OT finalizadas)" count={report.completed.length}>
             {report.completed.length === 0 ? <Empty>Ninguna OT finalizada en el periodo.</Empty> : (
-              <ul className="space-y-2">{report.completed.map((o) => <OrderCard key={o.id} order={o} mode="completed" />)}</ul>
+              <ZoneGroups rows={report.completed} render={(o) => <OrderCard key={o.id} order={o} mode="completed" />} />
             )}
           </Section>
 
@@ -374,7 +395,7 @@ export default function DailyReportPage() {
                 <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">
                   Órdenes abiertas levantadas o trabajadas en el periodo, y las correctivas, urgentes o con máquina parada que siguen abiertas.
                 </p>
-                <ul className="space-y-2">{report.pending.map((o) => <OrderCard key={o.id} order={o} mode="pending" />)}</ul>
+                <ZoneGroups rows={report.pending} render={(o) => <OrderCard key={o.id} order={o} mode="pending" />} />
               </>
             )}
           </Section>

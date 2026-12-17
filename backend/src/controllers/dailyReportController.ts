@@ -34,7 +34,7 @@ const orderSelect = {
   completed_at: true,
   last_activity_at: true,
   accumulated_time_ms: true,
-  asset: { select: { id: true, name: true, internal_code: true } },
+  asset: { select: { id: true, name: true, internal_code: true, zone: { select: { name: true } } } },
   zone: { select: { id: true, name: true } },
   failure_problem: { select: { name: true } },
   failure_cause: { select: { name: true } },
@@ -73,7 +73,8 @@ function serializeOrder(order: OrderRow, window: DailyReportWindow, now: Date) {
     started_at: order.started_at,
     completed_at: order.completed_at,
     asset: order.asset ? { id: order.asset.id, name: order.asset.name, code: order.asset.internal_code } : null,
-    zone: order.zone?.name ?? null,
+    // Zona de la OT; si no tiene, la del equipo (el informe se agrupa por zona).
+    zone: order.zone?.name ?? order.asset?.zone?.name ?? null,
     problem: order.failure_problem?.name ?? null,
     cause: order.failure_cause?.name ?? null,
     remedy: order.failure_remedy?.name ?? null,

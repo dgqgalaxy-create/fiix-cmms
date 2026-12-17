@@ -1,5 +1,5 @@
 # Manual de Usuario - Manvik
-*(Versión 1.152.1 - 17 de Diciembre, 2026)*
+*(Versión 1.152.2 - 17 de Diciembre, 2026)*
 
 Este manual se mantiene alineado con cada release de la app (misma versión que `package.json` y el modal de novedades).
 
@@ -407,6 +407,12 @@ La tarjeta y la gráfica MTBF respetan las zonas guardadas en **Zonas de respues
 El valor es una estimación en horas: duración transcurrida del periodo en días × 24 h/día × número de zonas seleccionadas en «Zonas de respuesta» (todas las zonas si no hay selección) / OT correctivas levantadas (creadas) de esas zonas en el periodo, excluidas las anuladas. No representa horas históricas medidas. En Histórico, la observación comienza en la primera OT no anulada.
 
 Un valor mayor es mejor. Sin correctivas levantadas o sin horas operativas calculables se muestra **—**. La meta se configura en horas; un valor de **0** deja la tarjeta **Sin meta**, sin calificarla como cumplida. MTBF también se incluye en la exportación de indicadores.
+
+## Novedades v1.152.2 — 17 de diciembre de 2026
+
+- **Informe diario por zonas:** paros, fallas (dentro de cada turno), atendido y pendientes se agrupan por zona, en
+  orden alfabético y con «Sin zona» al final. El PDF y el Excel tienen la columna **Zona** al inicio y el texto para
+  WhatsApp separa cada zona con «📍».
 
 ## Novedades v1.152.1 — 17 de diciembre de 2026
 

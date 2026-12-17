@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.152.2 (17 de diciembre de 2026) — Estable
+
+- **Informe diario por zonas:** paros, fallas, atendido y pendientes agrupados por zona en pantalla y en WhatsApp; el PDF y el Excel llevan la columna Zona al inicio y van ordenados por zona.
+
+[Detalle de la versión](releases/v1.152.2.md).
+
 ### Novedades en v1.152.1 (17 de diciembre de 2026) — Estable
 
 - **Informes** vuelve a ser una sola opción del menú (sin submódulos); Diario, Semanal, Mensual e Histórico se eligen con las pestañas y abre en Diario.

@@ -7,7 +7,9 @@ import {
   STATUS_LABELS,
   TYPE_LABELS,
   SHIFT_NAMES,
-  assetLabel,
+  assetName,
+  NO_ZONE_LABEL,
+  sortByZone,
   attendedBy,
   failureCode,
   folio,
@@ -125,16 +127,17 @@ export function buildDailyReportPdf(report: DailyReport, companyName?: string | 
   if (report.downtimes.length) {
     heading('Paros de equipo');
     table(
-      ['Equipo', 'Inicio', 'Fin', 'Duración', 'OT', 'Motivo'],
-      report.downtimes.map((d) => [
-        `${d.asset?.name ?? '-'}${d.zone ? ` (${d.zone})` : ''}`,
+      ['Zona', 'Equipo', 'Inicio', 'Fin', 'Duración', 'OT', 'Motivo'],
+      sortByZone(report.downtimes).map((d) => [
+        d.zone ?? NO_ZONE_LABEL,
+        d.asset?.name ?? '-',
         formatReportMoment(d.started_at),
         d.ended_at ? formatReportMoment(d.ended_at) : 'SIGUE PARADO',
         formatMinutes(d.total_minutes),
         d.work_order ? formatWorkOrderFolio(d.work_order.folio) : '-',
         d.reason ?? '-',
       ]),
-      [62, 36, 36, 26, 24, 89],
+      [34, 48, 34, 34, 22, 22, 79],
     );
   }
 
@@ -146,52 +149,55 @@ export function buildDailyReportPdf(report: DailyReport, companyName?: string | 
     text(`${SHIFT_NAMES[shift]} (${report.shifts[shift]})`, 12, y, 9, true, '#475569');
     y += 3;
     table(
-      ['Hora', 'Folio', 'Equipo', 'Falla reportada', 'Código de falla', 'Atendió', 'Estado', 'Qué se hizo'],
-      rows.map((o) => [
+      ['Zona', 'Hora', 'Folio', 'Equipo', 'Falla reportada', 'Código de falla', 'Atendió', 'Estado', 'Qué se hizo'],
+      sortByZone(rows).map((o) => [
+        o.zone ?? NO_ZONE_LABEL,
         formatTime(new Date(o.created_at)),
         folio(o),
-        assetLabel(o),
+        assetName(o),
         `${o.title}${o.machine_stopped ? ' (máquina parada)' : ''}`,
         failureCode(o) || '-',
         attendedBy(o),
         STATUS_LABELS[o.status] ?? o.status,
         o.resolution_notes ?? '-',
       ]),
-      [16, 22, 38, 52, 34, 30, 22, 59],
+      [28, 14, 20, 32, 46, 30, 28, 22, 53],
     );
   }
 
   heading('Atendido (OT finalizadas)');
   if (!report.completed.length) paragraph('Ninguna OT finalizada en el periodo.');
   else table(
-    ['Finalizada', 'Folio', 'Tipo', 'Equipo', 'Título', 'Técnicos', 'Trabajo', 'Notas de cierre'],
-    report.completed.map((o) => [
+    ['Zona', 'Finalizada', 'Folio', 'Tipo', 'Equipo', 'Título', 'Técnicos', 'Trabajo', 'Notas de cierre'],
+    sortByZone(report.completed).map((o) => [
+      o.zone ?? NO_ZONE_LABEL,
       o.completed_at ? formatReportMoment(o.completed_at) : '-',
       folio(o),
       TYPE_LABELS[o.maintenance_type] ?? o.maintenance_type,
-      assetLabel(o),
+      assetName(o),
       o.title,
       attendedBy(o),
       o.work_min ? formatMinutes(o.work_min) : '-',
       o.resolution_notes ?? '-',
     ]),
-    [30, 22, 22, 38, 50, 32, 18, 61],
+    [28, 28, 20, 20, 32, 46, 30, 16, 53],
   );
 
   heading('Pendientes para el siguiente turno');
   if (!report.pending.length) paragraph('Sin pendientes.');
   else table(
-    ['Folio', 'Equipo', 'Título', 'Estado', 'Prioridad', 'Técnicos', 'Abierta'],
-    report.pending.map((o) => [
+    ['Zona', 'Folio', 'Equipo', 'Título', 'Estado', 'Prioridad', 'Técnicos', 'Abierta'],
+    sortByZone(report.pending).map((o) => [
+      o.zone ?? NO_ZONE_LABEL,
       folio(o),
-      assetLabel(o),
+      assetName(o),
       `${o.title}${o.machine_stopped ? ' (máquina parada)' : ''}`,
       o.status === 'EN_ESPERA' && o.hold_reason ? `En espera: ${o.hold_reason}` : STATUS_LABELS[o.status] ?? o.status,
       o.priority === 'URGENTE' ? 'Urgente' : o.priority === 'BAJO' ? 'Baja' : 'Normal',
       attendedBy(o),
       o.open_days !== null ? `${o.open_days} d` : '-',
     ]),
-    [22, 45, 78, 46, 20, 40, 22],
+    [30, 20, 36, 66, 42, 20, 38, 21],
   );
 
   if (report.parts && report.parts.length) {

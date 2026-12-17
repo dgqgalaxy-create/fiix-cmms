@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.152.1, 17 de diciembre de 2026: Informes vuelve a ser una sola opción del menú; Diario, Semanal, Mensual e Histórico se eligen con las pestañas. [Alcance y despliegue](releases/v1.152.1.md). **Canal estable.**
+v1.152.2, 17 de diciembre de 2026: Informe diario ordenado por zonas en pantalla, PDF, Excel y WhatsApp. [Alcance y despliegue](releases/v1.152.2.md). **Canal estable.**
 
 ## Versión estable vigente
 
