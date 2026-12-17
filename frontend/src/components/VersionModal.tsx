@@ -39,6 +39,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Corrección: en celular el menú lateral muestra Inventario completo (Conteos físicos, Revisión, Kits y Activos) y se desplaza de arriba abajo; la página de Inventario tiene accesos directos a esos módulos.",
     "Mejora: Activos e Inventario en celular con encabezado compacto, botón Filtros que abre una hoja inferior y tarjetas con menú «⋮» en lugar de iconos pequeños.",
     "Mejora: KPIs, Informe semanal, Carga de trabajo, Desempeño y Conteos muestran sus totales en mosaico 2×2 en celular; Carga de trabajo usa una tarjeta por técnico.",
     "Mejora: en celular, Configuración y Manual abren cada sección en su propia pantalla, con botón «‹ Secciones» o «‹ Temas» para regresar a la lista.",

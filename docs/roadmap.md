@@ -3,6 +3,12 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.151.1 (17 de diciembre de 2026) — Estable
+
+- **Accesos en celular:** el menú lateral muestra el grupo **Inventario** completo (Conteos físicos, Revisión, Kits, **Activos**) y se desplaza de arriba abajo; la página de Inventario tiene accesos directos a esos módulos.
+
+[Detalle de la versión](releases/v1.151.1.md).
+
 ### Novedades en v1.151.0 (16 de diciembre de 2026) — Estable
 
 - **Revisión móvil:** **Activos** e **Inventario** con encabezado compacto, botón **Filtros** en hoja inferior y tarjetas con menú **«⋮»**; **KPIs** e informes en mosaico 2×2 y **Carga de trabajo** con tarjeta por técnico; **Configuración** y **Manual** por pantallas; **Inicio** y **Nueva orden** compactos; espacio para el botón IA, botones pequeños más grandes y subtítulos ocultos en celular.

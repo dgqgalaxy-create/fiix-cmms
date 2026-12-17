@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, type MouseEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy, MoreVertical } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Package, ArrowRightLeft, Tags, MapPin, Building2, Plus, Search, Edit2, QrCode, AlertCircle, AlertTriangle, Ban, ShoppingCart, Printer, Loader2, X, Download, Filter, DollarSign, Trash2, Table2, LayoutGrid, Copy, MoreVertical, ClipboardList, ShieldCheck, Boxes, Wrench, ChevronRight } from 'lucide-react';
 import { 
   getItems, getItemsPage, getItemById, getTransactions, getTransactionsPage, getTransactionsSummary, getCategories, getLocations, getVendors, getInventorySummary, deleteItem, deleteTransaction, getInventoryShowDiscontinued
 } from '../api/inventory';
@@ -8,6 +8,7 @@ import type { Item, InventoryTransaction, ItemCategory, ItemLocation, Vendor, In
 import { formatCurrency } from '../utils/currency';
 import { LowStockDraftModal } from '../components/inventory/LowStockDraftModal';
 import { useAuth } from '../context/AuthContext';
+import { getFeatures, isFeatureEnabled } from '../api/features';
 import { ItemModal } from '../components/inventory/ItemModal';
 import { ItemsTable } from '../components/inventory/ItemsTable';
 import { DataTable } from '../components/common/DataTable';
@@ -70,7 +71,7 @@ function sortTransactions(
 
 export const InventoryPage = () => {
   const navigate = useNavigate();
-  const { hasPermission, canWriteOps } = useAuth();
+  const { user, hasPermission, canWriteOps } = useAuth();
   const canManage = hasPermission('MANAGE_INVENTORY');
   const canManagePurchases = hasPermission('MANAGE_PURCHASES');
   const [onOrder, setOnOrder] = useState<Record<string, OnOrderEntry>>({});
@@ -616,6 +617,23 @@ export const InventoryPage = () => {
     { id: 'locations', label: 'Ubicaciones', icon: <MapPin size={18} /> },
     { id: 'vendors', label: 'Proveedores', icon: <Building2 size={18} /> }
   ];
+
+  /** Características activas: los módulos desactivados no se ofrecen en los accesos rápidos. */
+  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    void getFeatures().then(setFeatures);
+  }, []);
+
+  /**
+   * En celular el menú lateral no siempre está a la mano: accesos a los demás módulos del
+   * grupo Inventario (mismos permisos que en el menú lateral).
+   */
+  const relatedModules = [
+    ...(user?.role !== 'OBSERVADOR' ? [{ to: '/inventory/counts', label: 'Conteos físicos', icon: <ClipboardList size={16} /> }] : []),
+    ...(canManage ? [{ to: '/inventory/review', label: 'Revisión', icon: <ShieldCheck size={16} /> }] : []),
+    { to: '/kits', label: 'Kits', icon: <Boxes size={16} /> },
+    { to: '/assets', label: 'Activos', icon: <Wrench size={16} /> },
+  ].filter((m) => isFeatureEnabled(features, m.to));
 
   /** Sección activa: ahora se navega desde el menú lateral, así que el título lo indica aquí. */
   const activeTabInfo = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
@@ -1998,24 +2016,39 @@ export const InventoryPage = () => {
           </p>
 
           {/* Selector de sección para móvil: la barra lateral está oculta */}
-          <div className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 pb-1 md:hidden">
+          <div className="mt-3 grid grid-cols-3 gap-1.5 md:hidden">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => changeTab(tab.id as 'items' | 'transactions' | 'categories' | 'locations' | 'vendors')}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-xs font-semibold transition-colors [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 ${
                   activeTab === tab.id
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                 }`}
               >
                 {tab.icon}
-                {tab.label}
+                <span className="truncate">{tab.label}</span>
               </button>
             ))}
           </div>
+          {relatedModules.length > 0 && (
+            <nav aria-label="Más de Inventario" className="mt-2 grid grid-cols-2 gap-1.5 md:hidden">
+              {relatedModules.map((m) => (
+                <Link
+                  key={m.to}
+                  to={m.to}
+                  className="flex min-h-[2.75rem] items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <span className="shrink-0 text-emerald-600 dark:text-emerald-400">{m.icon}</span>
+                  <span className="min-w-0 flex-1 truncate">{m.label}</span>
+                  <ChevronRight size={14} className="shrink-0 text-slate-400" />
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
 
         <div
@@ -2074,7 +2107,7 @@ export const InventoryPage = () => {
               onClick={() => handleOpenCatalogModal(activeTab === 'categories' ? 'category' : activeTab === 'vendors' ? 'vendor' : 'location')}
               className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm shadow-emerald-600/20 transition-colors hover:bg-emerald-700"
             >
-              <Plus size={16} className="shrink-0" /> Nueva {activeTab === 'vendors' ? 'Proveedor' : activeTab === 'categories' ? 'Categoría' : 'Ubicación'}
+              <Plus size={16} className="shrink-0" /> {activeTab === 'vendors' ? 'Nuevo proveedor' : activeTab === 'categories' ? 'Nueva categoría' : 'Nueva ubicación'}
             </button>
           )}
         </div>

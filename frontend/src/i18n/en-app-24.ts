@@ -153,4 +153,11 @@ export const enApp24: Record<string, string> = {
   "Mejora: en celular, Configuración y Manual abren cada sección en su propia pantalla, con botón «‹ Secciones» o «‹ Temas» para regresar a la lista.": "Improvement: on phones, Settings and Manual open each section on its own screen, with a «‹ Sections» or «‹ Topics» button to return to the list.",
   "Mejora: Inicio y Nueva orden más compactos en celular (botones cortos, filtro de periodo en dos columnas, tarjetas completas y pie en una sola fila).": "Improvement: Home and New order are more compact on phones (short buttons, two-column period filter, full-width cards and a one-row footer).",
   "Mejora: espacio libre al final de cada pantalla para que el botón del Asistente IA no tape contenido, botones pequeños más grandes y subtítulos ocultos en celular.": "Improvement: free space at the end of each screen so the AI Assistant button does not cover content, larger small buttons, and subtitles hidden on phones.",
+  "Nuevo proveedor": "New vendor",
+  "Nueva categoría": "New category",
+  "Nueva ubicación": "New location",
+  "Revisión": "Review",
+  "Kits": "Kits",
+  "Más de Inventario": "More in Inventory",
+  "Corrección: en celular el menú lateral muestra Inventario completo (Conteos físicos, Revisión, Kits y Activos) y se desplaza de arriba abajo; la página de Inventario tiene accesos directos a esos módulos.": "Fix: on phones the side menu shows the full Inventory group (Physical counts, Review, Kits and Assets) and scrolls top to bottom; the Inventory page has shortcuts to those modules.",
 };

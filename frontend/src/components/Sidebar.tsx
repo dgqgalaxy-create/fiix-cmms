@@ -289,12 +289,14 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
       availableItems.push({ name: t('nav.settings'), path: '/settings', icon: <Settings size={16} /> });
     }
 
-    // Con barra inferior móvil, no repetir atajos que ya están abajo.
+    // Con barra inferior móvil, no repetir atajos que ya están abajo. Los grupos con
+    // submódulos (Inventario: Conteos, Revisión, Kits, Activos…) sí se quedan: la barra
+    // inferior solo abre la página principal y sin el grupo esos accesos se perdían.
     const bottomNavPaths = new Set(['/home', '/dashboard', '/messages', '/inventory']);
     // Características desactivadas en Configuración → no se muestran.
     const featureItems = availableItems.filter((item) => isFeatureEnabled(features, item.path));
     const menuItems = isTechMobileShell
-      ? featureItems.filter((item) => !bottomNavPaths.has(item.path))
+      ? featureItems.filter((item) => !bottomNavPaths.has(item.path) || (item.children?.length ?? 0) > 0)
       : featureItems;
 
     // Apply saved order
@@ -323,7 +325,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     });
 
     setOrderedItems(ordered);
-  }, [user, hasPermission, notesBadge, chatBadge, isTechMobileShell]);
+  }, [user, hasPermission, notesBadge, chatBadge, isTechMobileShell, features]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -382,7 +384,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   return (
     <>
       <aside
-        className={`print:hidden w-64 bg-slate-900 dark:bg-slate-950 text-slate-300 flex flex-col h-screen max-h-dvh fixed top-0 left-0 z-50 transition-transform duration-300 ease-in-out md:translate-x-0 border-r border-transparent dark:border-slate-800 overflow-hidden ${
+        className={`print:hidden w-64 bg-slate-900 dark:bg-slate-950 text-slate-300 flex flex-col h-screen max-h-dvh fixed top-0 left-0 z-50 transition-transform duration-300 ease-in-out md:translate-x-0 border-r border-transparent dark:border-slate-800 overflow-y-auto overscroll-contain md:overflow-hidden ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -421,7 +423,8 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
           </button>
         </div>
 
-        <nav className="flex-1 px-2.5 pb-3 space-y-0.5 overflow-y-auto min-h-0">
+        {/* En celular todo el menú se desplaza junto (el pie ya no deja la lista en una franja). */}
+        <nav className="shrink-0 px-2.5 pb-3 space-y-0.5 md:flex-1 md:shrink md:overflow-y-auto md:min-h-0">
           <DndContext 
             sensors={sensors}
             collisionDetection={closestCenter}
@@ -486,7 +489,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         </nav>
 
         <div
-          className={`p-2.5 border-t border-slate-800 shrink-0 overflow-y-auto ${
+          className={`p-2.5 border-t border-slate-800 shrink-0 md:overflow-y-auto ${
             isTechMobileShell ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]' : ''
           }`}
         >

@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.151.0, 16 de diciembre de 2026: Revisión móvil: Activos e Inventario con filtros en hoja y menú ⋮, KPIs e informes en mosaico 2×2, Configuración y Manual por pantallas, Inicio y Nueva orden compactos. [Alcance y despliegue](releases/v1.151.0.md). **Canal estable.**
+v1.151.1, 17 de diciembre de 2026: Accesos en celular: el menú lateral muestra el grupo Inventario completo (Conteos, Revisión, Kits, Activos) y se desplaza de arriba abajo; accesos directos en Inventario. [Alcance y despliegue](releases/v1.151.1.md). **Canal estable.**
 
 ## Versión estable vigente
 
