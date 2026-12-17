@@ -122,7 +122,8 @@ export default function WeeklyReportPage() {
         <Link to="/dashboard" className={button}>Órdenes de Trabajo</Link>
       </div>
     </div>
-    <div className="flex gap-2" aria-label="Tipo de informe">
+    <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Tipo de informe">
+      <Link to="/daily-report" className={`${button} shrink-0`}>Diario</Link>
       {([['week', 'Semanal'], ['month', 'Mensual'], ['history', 'Histórico']] as const).map(([period, label]) => {
         const active = period === 'week' ? !monthly && !history : period === 'month' ? monthly : history;
         return <button key={period} type="button" aria-pressed={active} onClick={() => { setParams(period === 'week' ? {} : { period }); setExportError(''); }} className={`${button} ${active ? 'bg-emerald-600 text-white hover:bg-emerald-700' : ''}`}>{label}</button>;

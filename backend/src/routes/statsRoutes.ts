@@ -1,6 +1,7 @@
 ﻿import { Router } from 'express';
 import { getAging, getConsumption, getReliability, getCosts, getRequests } from '../controllers/statsController';
 import { getInventoryCompliance } from '../controllers/inventoryComplianceController';
+import { getOrdersOverview } from '../controllers/ordersOverviewController';
 import { authenticate, requireRole } from '../middlewares/authMiddleware';
 import { guardUuidParams } from '../middlewares/uuidParams';
 
@@ -11,6 +12,7 @@ router.use(authenticate);
 
 // Estadística: solo lectura de datos operativos, igual que KPIs.
 router.get('/aging', getAging);
+router.get('/orders-overview', getOrdersOverview);
 router.get('/consumption', getConsumption);
 router.get('/reliability', getReliability);
 router.get('/costs', getCosts);

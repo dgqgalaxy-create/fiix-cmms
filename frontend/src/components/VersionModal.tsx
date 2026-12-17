@@ -39,6 +39,8 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Nuevo: Informe diario (Informes → Informe diario) de ayer 7:00 a hoy 7:00, con turno de día y de noche: fallas, paros, lo atendido, pendientes, refacciones y notas del supervisor; botones Copiar para WhatsApp, PDF y Excel.",
+    "Mejora: Estadística → Órdenes de trabajo muestra creadas vs finalizadas, equipos con más fallas y su paro, fallas más frecuentes por problema o causa y tiempos de atención por prioridad y tipo; toca cualquier dato para ver las órdenes.",
     "Corrección: en celular el menú lateral muestra Inventario completo (Conteos físicos, Revisión, Kits y Activos) y se desplaza de arriba abajo; la página de Inventario tiene accesos directos a esos módulos.",
     "Mejora: Activos e Inventario en celular con encabezado compacto, botón Filtros que abre una hoja inferior y tarjetas con menú «⋮» en lugar de iconos pequeños.",
     "Mejora: KPIs, Informe semanal, Carga de trabajo, Desempeño y Conteos muestran sus totales en mosaico 2×2 en celular; Carga de trabajo usa una tarjeta por técnico.",

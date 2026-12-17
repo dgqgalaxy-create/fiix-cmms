@@ -15,6 +15,7 @@ import { Login } from './pages/Login';
 
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const WeeklyReportPage = lazy(() => import('./pages/WeeklyReportPage'));
+const DailyReportPage = lazy(() => import('./pages/DailyReportPage'));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const AssetsPage = lazy(() => import('./pages/AssetsPage').then((m) => ({ default: m.AssetsPage })));
 const MetersPage = lazy(() => import('./pages/MetersPage').then((m) => ({ default: m.MetersPage })));
@@ -111,6 +112,7 @@ function App() {
           <Suspense fallback={<PageFallback />}>
           <Routes>
           <Route path="/weekly-report" element={<ProtectedRoute><Layout><WeeklyReportPage /></Layout></ProtectedRoute>} />
+          <Route path="/daily-report" element={<ProtectedRoute><Layout><DailyReportPage /></Layout></ProtectedRoute>} />
           <Route path="/login" element={<Login />} />
           <Route path="/request" element={<RequestPortal />} />
           <Route path="/request/status" element={<RequestTrackingPortal />} />

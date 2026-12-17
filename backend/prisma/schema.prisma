@@ -875,7 +875,21 @@ model SystemSettings {
   field_config                Json?
   /// Inventario → Repuestos: mostrar también los descontinuados por defecto (si no, solo activos).
   inventory_show_discontinued Boolean  @default(false)
+  /// Informe diario: hora de corte (0–23) en hora de planta; el periodo va de esta hora de ayer a la de hoy.
+  daily_report_cutoff_hour    Int      @default(7)
   updated_at                  DateTime @updatedAt
+}
+
+/// Informe diario: notas del supervisor de cada día (lo que llegó por WhatsApp u otros medios sin OT).
+model DailyReportNote {
+  id              String   @id @default(uuid()) @db.Uuid
+  /// Día del informe (fecha civil de planta en que termina el periodo).
+  date            DateTime @unique @db.Date
+  notes           String
+  updated_by_id   String?  @db.Uuid
+  updated_by_name String?
+  updated_at      DateTime @updatedAt
+  created_at      DateTime @default(now())
 }
 
 enum SlaEventType {

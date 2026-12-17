@@ -184,6 +184,9 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     if (location.pathname.startsWith('/inventory') || location.pathname.startsWith('/assets')) {
       setExpandedGroups((prev) => (prev['/inventory'] ? prev : { ...prev, '/inventory': true }));
     }
+    if (location.pathname.startsWith('/daily-report') || location.pathname.startsWith('/weekly-report')) {
+      setExpandedGroups((prev) => (prev['/weekly-report'] ? prev : { ...prev, '/weekly-report': true }));
+    }
     if (location.pathname.startsWith('/stats')) {
       setExpandedGroups((prev) => (prev['/stats'] ? prev : { ...prev, '/stats': true }));
     }
@@ -222,7 +225,15 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
     const availableItems: NavItem[] = [
       { name: t('nav.home'), path: '/home', icon: <Home size={16} /> },
       { name: t('nav.work_orders'), path: '/dashboard', icon: <LayoutDashboard size={16} /> },
-      { name: t('nav.reports'), path: '/weekly-report', icon: <Calendar size={16} /> },
+      {
+        name: t('nav.reports'),
+        path: '/weekly-report',
+        icon: <Calendar size={16} />,
+        children: [
+          { name: 'Informe diario', to: '/daily-report' },
+          { name: 'Semanal, mensual e histórico', to: '/weekly-report' },
+        ],
+      },
       { name: t('nav.messages'), path: '/messages', icon: <MessageSquare size={16} />, badge: chatBadge },
       { name: t('nav.notes'), path: '/notes', icon: <StickyNote size={16} />, badge: notesBadge },
       {

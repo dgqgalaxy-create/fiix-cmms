@@ -9,8 +9,7 @@ import {
   type AgingResponse, type ConsumptionResponse, type ReliabilityResponse, type CostsResponse, type RequestsResponse,
 } from '../api/stats';
 import { formatCurrency } from '../utils/currency';
-import { formatDateTime } from '../utils/dateUtils';
-import { formatWorkOrderFolio } from '../utils/folio';
+import { OrdersStatsSection } from '../components/stats/OrdersStatsSection';
 
 type Section = 'orders' | 'assets' | 'parts' | 'requests' | 'costs';
 
@@ -40,6 +39,7 @@ export const StatsPage = () => {
   const [costs, setCosts] = useState<CostsResponse | null>(null);
   const [requests, setRequests] = useState<RequestsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -66,11 +66,6 @@ export const StatsPage = () => {
   }, [from, to]);
 
   useEffect(() => { void load(); }, [load]);
-
-  const agingChart = useMemo(
-    () => (aging?.buckets ?? []).map((bucket) => ({ name: bucket.label, cantidad: bucket.count })),
-    [aging]
-  );
 
   const availabilityChart = useMemo(
     () => (reliability?.assets ?? [])
@@ -113,7 +108,7 @@ export const StatsPage = () => {
             <BarChart3 className="text-emerald-600 dark:text-emerald-400" size={30} />
             Estadística
           </h1>
-          <p className="mt-2 text-slate-500 dark:text-slate-300">
+          <p className="mt-2 hidden text-slate-500 dark:text-slate-300 sm:block">
             Órdenes, activos, repuestos, solicitudes y costos, con gráficas y detalle por periodo.
           </p>
         </div>
@@ -140,7 +135,7 @@ export const StatsPage = () => {
           </div>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => { void load(); setReloadKey((k) => k + 1); }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             title="Actualizar"
           >
@@ -160,62 +155,7 @@ export const StatsPage = () => {
           <Loader2 className="mr-2 animate-spin" size={18} /> Cargando estadísticas…
         </div>
       ) : section === 'orders' ? (
-        <section className="space-y-4">
-          <div className="stagger grid gap-3 sm:grid-cols-3">
-            <Stat label="OT abiertas" value={String(aging?.total ?? 0)} />
-            <Stat
-              label="Más antigua"
-              value={`${Math.max(0, ...(aging?.orders ?? []).map((order) => order.days))} días`}
-              tone="rose"
-            />
-            <Stat label="Total de OT" value={String((costs?.totals.orders ?? 0))} hint="en el periodo" />
-          </div>
-
-          <ChartCard title="Antigüedad de las órdenes abiertas" subtitle="Cantidad de OT por tramo de días">
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={agingChart} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                <Tooltip {...chartTooltip} />
-                <Bar animationDuration={650} animationBegin={60} dataKey="cantidad" radius={[6, 6, 0, 0]} fill="#059669" />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-            <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Órdenes abiertas más antiguas</h2>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-                  <tr>
-                    <th className="px-4 py-2">OT</th>
-                    <th className="px-4 py-2">Equipo</th>
-                    <th className="px-4 py-2">Estado</th>
-                    <th className="px-4 py-2 text-center">Días</th>
-                    <th className="px-4 py-2">Creada</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(aging?.oldest ?? []).map((order) => (
-                    <tr key={order.id} className="border-t border-slate-100 dark:border-slate-800">
-                      <td className="px-4 py-2 font-semibold text-slate-800 dark:text-slate-100">{formatWorkOrderFolio(order.folio)}</td>
-                      <td className="px-4 py-2 text-slate-600 dark:text-slate-300">{order.asset?.name ?? '—'}</td>
-                      <td className="px-4 py-2 text-slate-500 dark:text-slate-400">{STATUS_LABELS[order.status] ?? order.status}</td>
-                      <td className="px-4 py-2 text-center font-bold text-rose-600 dark:text-rose-400">{order.days}</td>
-                      <td className="px-4 py-2 text-slate-500 dark:text-slate-400">{formatDateTime(order.created_at)}</td>
-                    </tr>
-                  ))}
-                  {(aging?.oldest ?? []).length === 0 && (
-                    <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">Sin órdenes abiertas.</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
+        <OrdersStatsSection from={from} to={to} aging={aging} reloadKey={reloadKey} />
       ) : section === 'assets' ? (
         <section className="space-y-4">
           <div className="stagger grid gap-3 sm:grid-cols-3">

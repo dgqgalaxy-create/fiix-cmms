@@ -43,7 +43,8 @@ if [ "${SKIP_DB_PUSH}" != "1" ]; then
       /app/backend/prisma/migrations/20261217000000_purchase_work_orders/migration.sql \
       /app/backend/prisma/migrations/20261218000000_orders_assets_package/migration.sql \
       /app/backend/prisma/migrations/20261219000000_planning_package/migration.sql \
-      /app/backend/prisma/migrations/20261220000000_improvements_m/migration.sql; do
+      /app/backend/prisma/migrations/20261220000000_improvements_m/migration.sql \
+      /app/backend/prisma/migrations/20261221000000_daily_report/migration.sql; do
       if [ -f "${_mig}" ]; then
         # psql tarda milisegundos; Prisma CLI, varios segundos por archivo. Si psql no
         # puede (p. ej. sin acceso), se usa Prisma como antes.

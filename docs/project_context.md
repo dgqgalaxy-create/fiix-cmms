@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.151.1, 17 de diciembre de 2026: Accesos en celular: el menú lateral muestra el grupo Inventario completo (Conteos, Revisión, Kits, Activos) y se desplaza de arriba abajo; accesos directos en Inventario. [Alcance y despliegue](releases/v1.151.1.md). **Canal estable.**
+v1.152.0, 17 de diciembre de 2026: Informe diario (7:00→7:00, turnos, WhatsApp/PDF/Excel) y Estadística de órdenes rediseñada. [Alcance y despliegue](releases/v1.152.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

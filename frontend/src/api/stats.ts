@@ -234,3 +234,68 @@ export const getInventoryCompliance = async (params: {
   to?: string;
 }): Promise<ComplianceReport> =>
   (await api.get('/stats/inventory-compliance', { params })).data;
+
+export interface OrdersOverviewOrder {
+  id: string;
+  folio: number;
+  title: string;
+  status: string;
+  priority: string;
+  maintenance_type: string;
+  machine_stopped: boolean;
+  asset: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface TimeStat {
+  count: number;
+  avg: number | null;
+  median: number | null;
+}
+
+export interface TimeRow {
+  count: number;
+  response: TimeStat;
+  repair: TimeStat;
+  total: TimeStat;
+}
+
+export interface FailureGroup {
+  rows: { id: string; name: string; count: number; order_ids: string[] }[];
+  uncoded: { count: number; order_ids: string[] };
+}
+
+export interface OrdersOverviewResponse {
+  from: string;
+  to: string;
+  days: number;
+  granularity: 'day' | 'week' | 'month';
+  totals: {
+    created: number;
+    completed: number;
+    balance: number;
+    open_now: number;
+    created_still_open: number;
+    failures: number;
+    created_by_type: Record<'CORRECTIVO' | 'PREVENTIVO' | 'SERVICIO', number>;
+    completed_by_type: Record<'CORRECTIVO' | 'PREVENTIVO' | 'SERVICIO', number>;
+  };
+  series: { key: string; created: number; completed: number; created_ids: string[]; completed_ids: string[] }[];
+  top_assets: { id: string; name: string; code: string; failures: number; downtime_minutes: number; order_ids: string[] }[];
+  problems: FailureGroup;
+  causes: FailureGroup;
+  times: {
+    all: TimeRow;
+    by_priority: (TimeRow & { key: string })[];
+    by_type: (TimeRow & { key: string })[];
+  };
+  created_ids: string[];
+  completed_ids: string[];
+  created_open_ids: string[];
+  orders: OrdersOverviewOrder[];
+}
+
+/** Estadística de órdenes del periodo (días de planta YYYY-MM-DD, ambos incluidos). */
+export const getStatsOrdersOverview = async (from: string, to: string): Promise<OrdersOverviewResponse> =>
+  (await api.get('/stats/orders-overview', { params: { from, to } })).data;

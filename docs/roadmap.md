@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.152.0 (17 de diciembre de 2026) — Estable
+
+- **Informe diario:** nuevo informe de ayer 7:00 a hoy 7:00 con turno de día y de noche (hora de corte configurable): fallas, paros, lo atendido, pendientes para el siguiente turno, refacciones usadas y notas del supervisor; salida **Copiar para WhatsApp**, PDF y Excel.
+- **Estadística → Órdenes de trabajo:** creadas vs finalizadas y balance, equipos con más fallas y tiempo de paro, fallas más frecuentes por problema o causa, tiempos de atención por prioridad y tipo, y antigüedad compacta; todo se puede tocar para ver las órdenes.
+
+[Detalle de la versión](releases/v1.152.0.md).
+
 ### Novedades en v1.151.1 (17 de diciembre de 2026) — Estable
 
 - **Accesos en celular:** el menú lateral muestra el grupo **Inventario** completo (Conteos físicos, Revisión, Kits, **Activos**) y se desplaza de arriba abajo; la página de Inventario tiene accesos directos a esos módulos.
