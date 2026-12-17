@@ -30,6 +30,7 @@ import { formatCurrency } from '../utils/currency';
 import { formatDate, formatDateTime } from '../utils/dateUtils';
 import { formatWorkOrderFolio } from '../utils/folio';
 import { localizePdf, localizeRows, tx } from '../i18n/exportText';
+import { useModuleEnabled } from '../hooks/useFeatures';
 
 const PERIODS = [
   { value: 7, label: '7 días' },
@@ -297,6 +298,7 @@ function RowDetail({ row }: { row: ComplianceRow }) {
 
 export function InventoryCompliancePage() {
   const { user } = useAuth();
+  const rosterOn = useModuleEnabled('roster');
   const isAdmin = user?.role === 'ADMINISTRADOR';
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -690,7 +692,7 @@ export function InventoryCompliancePage() {
       {report && report.data_quality.people_without_schedule > 0 && (
         <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2 text-[12px] text-sky-800 dark:border-sky-900/50 dark:bg-sky-950/30 dark:text-sky-300">
           {report.data_quality.people_without_schedule} persona(s) no tienen horario en el periodo: no se pueden distinguir sus vacaciones o
-          incapacidades. Captúralo en <Link to="/roster" className="font-bold underline">Horarios</Link>.
+          incapacidades.{rosterOn && <> Captúralo en <Link to="/roster" className="font-bold underline">Horarios</Link>.</>}
         </div>
       )}
       {suspicious.length > 0 && (

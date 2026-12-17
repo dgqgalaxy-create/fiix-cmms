@@ -20,6 +20,7 @@ import { ItemModal } from './inventory/ItemModal';
 import { getItemById, getCategories, getLocations, getVendors } from '../api/inventory';
 import type { Item, ItemCategory, ItemLocation, Vendor } from '../api/inventory';
 import { AssetMeters } from './assets/AssetMeters';
+import { useModuleEnabled } from '../hooks/useFeatures';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { AssetDowntimes } from './assets/AssetDowntimes';
 import { FilesPanel } from './common/FilesPanel';
@@ -64,6 +65,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
     assetFields.show(key) || (value !== null && value !== undefined && value !== '');
   const canManageItems = hasPermission('MANAGE_INVENTORY');
   const canSeeChanges = hasPermission('MANAGE_ASSETS');
+  const metersOn = useModuleEnabled('meters');
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab ?? 'info');
   const [metrics, setMetrics] = useState<AssetMetrics | null>(null);
   const [assetDetail, setAssetDetail] = useState<Asset | null>(null);
@@ -216,7 +218,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
             ['info', 'Información'],
             ['family', 'Jerarquía'],
             ['metrics', 'KPIs'],
-            ['meters', 'Medidores'],
+            ...(metersOn ? ([['meters', 'Medidores']] as const) : []),
             ['downtimes', 'Paros'],
             ['files', 'Archivos'],
             ['history', 'Historial'],
@@ -704,7 +706,7 @@ export const AssetDetailModal = ({ asset, isOpen, onClose, onEdit, canEdit, vari
           )}
 
           {/* TAB: MEDIDORES (mantenimiento por uso) */}
-          {activeTab === 'meters' && (
+          {activeTab === 'meters' && metersOn && (
             <AssetMeters
               assetId={asset.id}
               assetName={asset.name}

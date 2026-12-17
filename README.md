@@ -1,6 +1,6 @@
 # Manvik
 
-**Versión actual: v1.153.0 · 17 de diciembre de 2026.** [Notas de la versión](docs/releases/v1.153.0.md). **Canal estable.**
+**Versión actual: v1.154.0 · 17 de diciembre de 2026.** [Notas de la versión](docs/releases/v1.154.0.md). **Canal estable.**
 
 **Versión estable: v1.66.0 · 29 de septiembre de 2026.** [Mejoras y alcance de la entrega](docs/releases/v1.66.0.md).
 

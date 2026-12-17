@@ -14,6 +14,7 @@ import { BuiltInFieldsSettings } from '../components/settings/BuiltInFieldsSetti
 import { CompanyBrandingSettings } from '../components/settings/CompanyBrandingSettings';
 import { useAuth } from '../context/AuthContext';
 import { MODULE_FEATURES } from '../api/features';
+import { publishFeatureFlags } from '../hooks/useFeatures';
 import { savePortalConfig, PORTAL_FIELD_LABELS, PORTAL_OPTION_LABELS, type PortalConfig, type PortalFieldKey } from '../api/portal';
 import { setDateTimePreferences, formatDateTime, getDateTimePreferences, type DateFormat, type TimeFormat } from '../utils/dateUtils';
 import { useI18n } from '../i18n/I18nProvider';
@@ -393,6 +394,7 @@ export const SettingsPage = () => {
     try {
       setIsSaving(true);
       await api.patch('/settings', { features: next });
+      publishFeatureFlags(next);
     } catch (err) {
       console.error(err);
       setFeatures(features);
@@ -758,7 +760,7 @@ export const SettingsPage = () => {
             {isAdmin && navBtn('custom_fields', 'Campos personalizados', <ListPlus size={18} />)}
             {isAdmin && navBtn('datetime', 'Fecha y hora', <Clock size={18} />)}
             {isAdmin && navBtn('portal', 'Portal de solicitudes', <Globe size={18} />)}
-            {isAdmin && (
+            {isAdmin && features.stats !== false && (
               <Link
                 to="/stats/team?settings=1"
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium leading-snug transition-colors text-left text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -1630,7 +1632,7 @@ export const SettingsPage = () => {
               <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200">Características</h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                  Activa o desactiva módulos completos. Al desactivarlos, desaparecen del menú lateral para todos.
+                  Activa o desactiva módulos completos. Al desactivarlos, desaparecen del menú lateral para todos y también sus campos en órdenes, planes y fichas de equipo. Los datos guardados no se borran.
                 </p>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">

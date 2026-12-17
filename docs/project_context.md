@@ -2,7 +2,7 @@
 
 ## Versión actual (estable)
 
-v1.153.0, 17 de diciembre de 2026: Módulos ordenados: grupos Activos y Planeación, Árbol de fallas en Configuración, cifras alineadas (disponibilidad, repuestos, cierre de OT) y sin información repetida. [Alcance y despliegue](releases/v1.153.0.md). **Canal estable.**
+v1.154.0, 17 de diciembre de 2026: Módulos que se apagan de verdad: interruptor de Contratistas, páginas bloqueadas, accesos y tareas automáticas ocultos al desactivar; pestaña Avisos eliminada de Notas. [Alcance y despliegue](releases/v1.154.0.md). **Canal estable.**
 
 ## Versión estable vigente
 

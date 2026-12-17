@@ -427,7 +427,13 @@ const fmtQty = (n: number) => String(Math.round(n * 100) / 100);
  *  - de los repuestos que no alcanzan para los preventivos de los próximos 7 días.
  * Cada aviso se manda una sola vez (PlanningNotice).
  */
-export async function runPlanningChecks(now: Date = new Date()): Promise<{ coverage: number; parts: number }> {
+export async function runPlanningChecks(
+  now: Date = new Date(),
+  /** Avisos a revisar: turnos (módulo Horarios) y repuestos (módulo Inventario). */
+  checks: { coverage?: boolean; parts?: boolean } = {}
+): Promise<{ coverage: number; parts: number }> {
+  const checkCoverage = checks.coverage !== false;
+  const checkParts = checks.parts !== false;
   const todayKey = plantDayKey(now);
   const toKey = addDaysKey(todayKey, 6);
   const managers = await prisma.user.findMany({
@@ -440,7 +446,7 @@ export async function runPlanningChecks(now: Date = new Date()): Promise<{ cover
 
   const projected = await projectPlanOccurrences(todayKey, toKey, now);
   const days = await buildPlanningDays(todayKey, toKey, projected, now);
-  for (const day of days) {
+  for (const day of checkCoverage ? days : []) {
     if (day.coverage !== 'none' && day.coverage !== 'no_night' && day.coverage !== 'no_day') continue;
     if (!(await claimNotice(`coverage:${day.date}:${day.coverage}`))) continue;
     const what =
@@ -451,7 +457,7 @@ export async function runPlanningChecks(now: Date = new Date()): Promise<{ cover
     coverage += 1;
   }
 
-  const needs = await partsForecast(7, now);
+  const needs = checkParts ? await partsForecast(7, now) : [];
   for (const need of needs) {
     if (need.missing <= 0) continue;
     if (!(await claimNotice(`parts:${need.item_id}:${need.first_date}`))) continue;

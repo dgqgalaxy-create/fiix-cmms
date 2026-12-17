@@ -8,7 +8,8 @@ import type { Item, InventoryTransaction, ItemCategory, ItemLocation, Vendor, In
 import { formatCurrency } from '../utils/currency';
 import { LowStockDraftModal } from '../components/inventory/LowStockDraftModal';
 import { useAuth } from '../context/AuthContext';
-import { getFeatures, isFeatureEnabled } from '../api/features';
+import { isFeatureEnabled } from '../api/features';
+import { useFeatureFlags, useModuleEnabled } from '../hooks/useFeatures';
 import { ItemModal } from '../components/inventory/ItemModal';
 import { ItemsTable } from '../components/inventory/ItemsTable';
 import { DataTable } from '../components/common/DataTable';
@@ -73,7 +74,9 @@ export const InventoryPage = () => {
   const navigate = useNavigate();
   const { user, hasPermission, canWriteOps } = useAuth();
   const canManage = hasPermission('MANAGE_INVENTORY');
-  const canManagePurchases = hasPermission('MANAGE_PURCHASES');
+  // Con Compras apagado no se ofrecen borradores de OC.
+  const purchasesOn = useModuleEnabled('purchases');
+  const canManagePurchases = hasPermission('MANAGE_PURCHASES') && purchasesOn;
   const [onOrder, setOnOrder] = useState<Record<string, OnOrderEntry>>({});
   const canUseScanner = hasPermission('USE_QR_SCANNER');
   const canDeleteItems = hasPermission('DELETE_ITEMS');
@@ -619,10 +622,7 @@ export const InventoryPage = () => {
   ];
 
   /** Características activas: los módulos desactivados no se ofrecen en los accesos rápidos. */
-  const [features, setFeatures] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    void getFeatures().then(setFeatures);
-  }, []);
+  const { flags: features } = useFeatureFlags();
 
   /**
    * En celular el menú lateral no siempre está a la mano: accesos a los demás módulos del

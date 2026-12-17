@@ -30,7 +30,8 @@ export function WorkOrderPartsPicker({
   usedItems: UsedItem[];
   onUsedItemsChange: (next: UsedItem[]) => void;
   kitNotice: string | null;
-  onOpenKit: () => void;
+  /** Sin función (módulo Kits apagado): no se muestra «Consumir kit». */
+  onOpenKit?: () => void;
 }) {
   const [selectedItemToAdd, setSelectedItemToAdd] = useState<string>('');
   const [itemSearchText, setItemSearchText] = useState<string>('');
@@ -43,14 +44,14 @@ export function WorkOrderPartsPicker({
         <label className="flex items-center gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-300">
           <Package size={16} /> Repuestos a descontar del almacén
         </label>
-        <button
+        {onOpenKit && <button
           type="button"
           onClick={onOpenKit}
           className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
           title="Descuenta de una vez todos los repuestos de un kit y los liga a esta orden"
         >
           <Boxes size={14} /> Consumir kit
-        </button>
+        </button>}
       </div>
       {kitNotice && (
         <p className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">

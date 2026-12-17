@@ -35,6 +35,7 @@ import { WorkOrderCrewSection } from './workorders/WorkOrderCrewSection';
 import { WorkOrderTasksSection } from './workorders/WorkOrderTasksSection';
 import { WorkOrderPurchasesSection } from './workorders/WorkOrderPurchasesSection';
 import { WorkOrderContractorSection } from './workorders/WorkOrderContractorSection';
+import { useModuleEnabled } from '../hooks/useFeatures';
 import { CustomFieldsSection } from './common/CustomFieldsSection';
 import { WorkOrderApprovalSection } from './workorders/WorkOrderApprovalSection';
 import { FilesPanel } from './common/FilesPanel';
@@ -83,6 +84,11 @@ export const WorkOrderDetailModal = ({
 }: Props) => {
   const navigate = useNavigate();
   const { user, hasPermission, canWriteOps } = useAuth();
+  const contractorsOn = useModuleEnabled('contractors');
+  const crewsOn = useModuleEnabled('crews');
+  const notesOn = useModuleEnabled('notes');
+  const inventoryOn = useModuleEnabled('inventory');
+  const kitsOn = useModuleEnabled('kits') && inventoryOn;
   // Nombres y visibilidad configurados en «Campos de Manvik» (M-4).
   const fields = useFieldConfig('WORK_ORDER');
   const { canEdit, remoteEditorName } = useWorkOrderPresence(workOrder?.id, isOpen);
@@ -392,7 +398,7 @@ export const WorkOrderDetailModal = ({
 
   // Acciones secundarias del pie (menú «Más acciones»): no compiten con Guardar.
   const moreActions: Array<{ key: string; label: string; icon: React.ReactNode; run: () => void; title?: string; danger?: boolean; warning?: boolean; disabled?: boolean }> = [
-    ...(!isReadOnly && !isClosed && hasPermission('EDIT_WORK_ORDERS')
+    ...(kitsOn && !isReadOnly && !isClosed && hasPermission('EDIT_WORK_ORDERS')
       ? [{ key: 'kit', label: 'Consumir kit', icon: <Boxes size={15} />, title: 'Descuenta de una vez todos los repuestos de un kit y los liga a esta orden', run: () => { setKitNotice(null); setIsKitModalOpen(true); } }]
       : []),
     ...(canWriteOps && hasPermission('CREATE_WORK_ORDERS')
@@ -721,7 +727,7 @@ export const WorkOrderDetailModal = ({
                 </button>
               </>
             )}
-            {workOrder && (user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR') && (
+            {workOrder && notesOn && (user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR') && (
               <button
                 type="button"
                 title="Crear pendiente ligado a esta OT"
@@ -1040,7 +1046,7 @@ export const WorkOrderDetailModal = ({
                       />
                     )}
 
-                    {isClosed && workOrder.status === 'FINALIZADO' && (
+                    {isClosed && workOrder.status === 'FINALIZADO' && (inventoryOn || consumedParts.length > 0) && (
                       <div className="mt-4 p-4 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 rounded-xl">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                           <label className="text-sm font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
@@ -1081,17 +1087,17 @@ export const WorkOrderDetailModal = ({
                     {!isReadOnly && (
                       <div className="mt-4 space-y-6">
                         {/* SECCION DE REPUESTOS */}
-                        <WorkOrderPartsPicker
+                        {inventoryOn && <WorkOrderPartsPicker
                           key={workOrder.id}
                           inventoryItems={inventoryItems}
                           usedItems={usedItems}
                           onUsedItemsChange={setUsedItems}
                           kitNotice={kitNotice}
-                          onOpenKit={() => {
+                          onOpenKit={kitsOn ? () => {
                             setKitNotice(null);
                             setIsKitModalOpen(true);
-                          }}
-                        />
+                          } : undefined}
+                        />}
 
                         <div className="p-4 bg-emerald-100/50 border border-emerald-200 rounded-xl space-y-4">
                           <div>
@@ -1220,7 +1226,12 @@ export const WorkOrderDetailModal = ({
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">Relaciones, contratista, cuadrilla y costos</span>
+                    <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">
+                      {contractorsOn && crewsOn ? 'Relaciones, contratista, cuadrilla y costos'
+                        : contractorsOn ? 'Relaciones, contratista y costos'
+                          : crewsOn ? 'Relaciones, cuadrilla y costos'
+                            : 'Relaciones y costos'}
+                    </span>
                     <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                       {resourcesSummary.length === 0
                         ? <span>Sin datos todavía</span>
@@ -1239,16 +1250,20 @@ export const WorkOrderDetailModal = ({
                     onCount={setRelationsCount}
                   />
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <WorkOrderContractorSection
-                      workOrderId={workOrder.id}
-                      currentContractorId={workOrder.contractor?.id ?? null}
-                      canWrite={canWriteOps}
-                    />
-                    <WorkOrderCrewSection
-                      workOrderId={workOrder.id}
-                      currentCrewId={workOrder.crew?.id ?? null}
-                      canWrite={canWriteOps}
-                    />
+                    {contractorsOn && (
+                      <WorkOrderContractorSection
+                        workOrderId={workOrder.id}
+                        currentContractorId={workOrder.contractor?.id ?? null}
+                        canWrite={canWriteOps}
+                      />
+                    )}
+                    {crewsOn && (
+                      <WorkOrderCrewSection
+                        workOrderId={workOrder.id}
+                        currentCrewId={workOrder.crew?.id ?? null}
+                        canWrite={canWriteOps}
+                      />
+                    )}
                     <WorkOrderCostsSection
                       workOrderId={workOrder.id}
                       isOpen={isOpen}

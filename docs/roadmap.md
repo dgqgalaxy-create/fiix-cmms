@@ -3,6 +3,13 @@
 Este documento contiene la lista de módulos y características pendientes de desarrollar. **Se debe actualizar eliminando las tareas al completarlas** para mantenerlo siempre limpio y relevante.
 *(Última actualización: Diciembre de 2026)*
 
+### Novedades en v1.154.0 (17 de diciembre de 2026) — Estable
+
+- **Módulos que se apagan de verdad:** interruptor de Contratistas; al apagar un módulo su página queda bloqueada, se ocultan sus campos y accesos en órdenes, planes, fichas, Inicio, búsqueda y barra inferior, y se detienen sus tareas automáticas. Los datos no se borran.
+- **Notas** sin la pestaña Avisos (los comunicados van por Mensajes).
+
+[Detalle de la versión](releases/v1.154.0.md).
+
 ### Novedades en v1.153.0 (17 de diciembre de 2026) — Estable
 
 - **Menú ordenado:** grupos Activos (Equipos, Medidores, Zonas) y Planeación (Calendario, Planes, Carga de trabajo, Horarios); Registro de salidas en Inventario; Árbol de fallas en Configuración; «KPIs y metas» con un solo nombre.

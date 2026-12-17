@@ -39,6 +39,7 @@ export const VersionModal = ({ isOpen, onClose }: VersionModalProps) => {
     "Asistente GTZ AI (solo lectura)"
   ];
   const changelog = [
+    "Mejora: los módulos apagados en Configuración → Características se apagan por completo (página bloqueada, sin campos ni accesos en otras pantallas y sin avisos automáticos); nuevo interruptor de Contratistas y Notas sin la pestaña Avisos.",
     "Mejora: menú ordenado (grupos Activos y Planeación, Registro de salidas en Inventario, Árbol de fallas en Configuración), disponibilidad y gasto en repuestos que coinciden entre KPIs y Estadística, «Cierre de OT» con un solo significado y sin tablas repetidas en KPIs e Inicio.",
     "Mejora: el Informe diario agrupa paros, fallas, lo atendido y los pendientes por zona; el PDF y el Excel llevan la zona en la primera columna y el texto para WhatsApp separa cada zona.",
     "Mejora: Informes vuelve a ser una sola opción del menú; abre el informe diario y con las pestañas cambias a Semanal, Mensual o Histórico.",

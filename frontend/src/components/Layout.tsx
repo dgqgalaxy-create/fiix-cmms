@@ -17,6 +17,9 @@ import { useChatDeliveryAck } from '../hooks/useChatDeliveryAck';
 import { useMaintenance } from '../context/MaintenanceContext';
 import { useAuth } from '../context/AuthContext';
 import { warmOfflineReads } from '../utils/offlineWarmup';
+import { isFeatureEnabled, moduleForPath } from '../api/features';
+import { useFeatureFlags } from '../hooks/useFeatures';
+import { ModuleDisabledNotice } from './ModuleDisabledNotice';
 
 // Carga bajo demanda: el panel del asistente (react-markdown) y la ventana
 // de versión (historial de cambios) no se descargan en la primera carga.
@@ -33,6 +36,10 @@ export const Layout = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   useChatDeliveryAck();
   const { isMaintenance } = useMaintenance();
+  // Módulo apagado en Configuración → Características: su página no se abre ni por enlace directo.
+  const { flags: featureFlags, loaded: featuresLoaded } = useFeatureFlags();
+  const currentModule = moduleForPath(location.pathname);
+  const disabledModule = featuresLoaded && currentModule && !isFeatureEnabled(featureFlags, location.pathname) ? currentModule : null;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -196,13 +203,13 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           key={location.pathname}
           className={`page-enter ${isWidePage ? 'max-w-none' : 'max-w-6xl mx-auto'}`}
         >
-          {children}
+          {disabledModule ? <ModuleDisabledNotice label={disabledModule.label} /> : children}
         </div>
       </div>
 
       {isTechMobileShell && <TechnicianBottomNav />}
 
-      <ChatMessageToast />
+      {featureFlags.messages !== false && <ChatMessageToast />}
       {!isAIOpen && (
         <button
           type="button"

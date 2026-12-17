@@ -10,6 +10,7 @@ import type { Zone } from '../api/zones';
 import { formatDateOnly } from '../utils/dateUtils';
 import { asApiError } from '../utils/apiError';
 import { uiLanguage } from '../i18n/locale';
+import { useModuleEnabled } from '../hooks/useFeatures';
 
 const DAY_LABELS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const DAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -65,6 +66,7 @@ function CommitmentCell({ row }: { row: WorkloadRow }) {
 
 export function WorkloadPage() {
   const navigate = useNavigate();
+  const statsOn = useModuleEnabled('stats');
   const [data, setData] = useState<WorkloadResponse | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [zoneId, setZoneId] = useState('');
@@ -376,9 +378,11 @@ export function WorkloadPage() {
       </p>
 
       <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
-        <button type="button" onClick={() => navigate('/stats/team')} className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline dark:text-emerald-300">
-          Ver desempeño del equipo <ArrowUpRight size={12} />
-        </button>
+        {statsOn ? (
+          <button type="button" onClick={() => navigate('/stats/team')} className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline dark:text-emerald-300">
+            Ver desempeño del equipo <ArrowUpRight size={12} />
+          </button>
+        ) : <span />}
         <span className="inline-flex items-center gap-1 opacity-60">
           <ChevronLeft size={12} /> Periodo calculado hacia adelante desde hoy <ChevronRight size={12} />
         </span>
@@ -395,7 +399,7 @@ export function WorkloadPage() {
               .catch(() => setError('No se pudo abrir la orden.'))
               .finally(() => setLoadingOrderId(null));
           }}
-          onOpenPerformance={() => navigate('/stats/team?period=30')}
+          onOpenPerformance={statsOn ? () => navigate('/stats/team?period=30') : undefined}
         />
       )}
 

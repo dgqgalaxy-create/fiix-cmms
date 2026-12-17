@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, X, Database, Package, MapPin, ClipboardList, Loader2 } from 'lucide-react';
 import api from '../api/axios';
 import { formatWorkOrderFolio } from '../utils/folio';
+import { useFeatureFlags } from '../hooks/useFeatures';
 import { useExitAnimation } from '../hooks/useExitAnimation';
 
 interface SearchResults {
@@ -109,7 +110,13 @@ export const GlobalSearchModal = () => {
     return list;
   }, []);
 
-  const flatResults = flatten(results, query);
+  // Módulos apagados en Configuración → Características no aparecen en la búsqueda.
+  const { flags: features } = useFeatureFlags();
+  const flatResults = flatten(results, query).filter((result) =>
+    result.kind === 'asset' ? features.assets !== false
+      : result.kind === 'item' || result.kind === 'location' ? features.inventory !== false
+        : true
+  );
 
   useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {

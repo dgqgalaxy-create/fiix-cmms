@@ -2,9 +2,6 @@
   "src/components/AIAssistantDrawer.tsx": {
     "react-hooks/set-state-in-effect": 1
   },
-  "src/components/AnnouncementsPanel.tsx": {
-    "react-hooks/set-state-in-effect": 2
-  },
   "src/components/AssetDetailModal.tsx": {
     "react-hooks/set-state-in-effect": 2
   },

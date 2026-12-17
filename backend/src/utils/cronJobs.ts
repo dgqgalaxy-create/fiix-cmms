@@ -16,6 +16,7 @@ import { runLatePurchaseCheck } from './purchaseInsights';
 import { runWarrantyCheck } from './warrantyInsights';
 import { runPlanningChecks } from './planningForecast';
 import { runWeeklyInventoryReview, runWeeklyLowStockSummary } from './weeklyInventoryDigest';
+import { isFeatureEnabled } from './features';
 
 // This cron job will run every day at 00:01
 export const initCronJobs = () => {
@@ -28,6 +29,7 @@ export const initCronJobs = () => {
   // Autocierre: checklists no enviados del día anterior → Incumplimiento (00:05 MX)
   cron.schedule('5 0 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
+    if (!(await isFeatureEnabled('checklists'))) return;
     console.log('Running checklist non-compliance close...');
     try {
       const result = await runChecklistNonComplianceClose();
@@ -76,8 +78,10 @@ export const initCronJobs = () => {
   cron.schedule('30 8 * * 1', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     try {
+      // Módulos apagados en Configuración → Características: sin avisos de inventario ni de compras.
+      if (!(await isFeatureEnabled('inventory'))) return;
       const review = await runWeeklyInventoryReview();
-      const lowStock = await runWeeklyLowStockSummary();
+      const lowStock = (await isFeatureEnabled('purchases')) ? await runWeeklyLowStockSummary() : 0;
       if (review || lowStock) console.log(`Weekly inventory notices: review ${review}, low stock ${lowStock}`);
     } catch (error) {
       console.error('Error in weekly inventory digest:', error);
@@ -88,6 +92,7 @@ export const initCronJobs = () => {
   cron.schedule('40 8 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     try {
+      if (!(await isFeatureEnabled('purchases'))) return;
       const notified = await runLatePurchaseCheck();
       if (notified) console.log(`Late purchase orders notified: ${notified}`);
     } catch (error) {
@@ -99,6 +104,7 @@ export const initCronJobs = () => {
   cron.schedule('45 8 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     try {
+      if (!(await isFeatureEnabled('assets'))) return;
       const notified = await runWarrantyCheck();
       if (notified) console.log(`Warranty notices sent: ${notified}`);
     } catch (error) {
@@ -111,7 +117,10 @@ export const initCronJobs = () => {
   cron.schedule('50 8 * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     try {
-      const sent = await runPlanningChecks();
+      const sent = await runPlanningChecks(new Date(), {
+        coverage: await isFeatureEnabled('roster'),
+        parts: await isFeatureEnabled('inventory'),
+      });
       if (sent.coverage || sent.parts) console.log(`Planning notices: coverage ${sent.coverage}, parts ${sent.parts}`);
     } catch (error) {
       console.error('Error in planning check:', error);
@@ -142,6 +151,7 @@ export const initCronJobs = () => {
   cron.schedule('*/5 * * * *', async () => {
     if ((await getSharedMaintenanceState()).active) return;
     try {
+      if (!(await isFeatureEnabled('notes'))) return;
       const result = await runNotesReminders();
       if (result.notes > 0 || result.tasks > 0) {
         console.log(`Notes reminders: notes=${result.notes}, tasks=${result.tasks}`);
@@ -185,7 +195,8 @@ export const initCronJobs = () => {
   // Arranque: catch-up de incumplimientos si el server estuvo apagado a medianoche
   setTimeout(() => {
     console.log('Running checklist non-compliance catch-up on startup...');
-    runChecklistNonComplianceClose()
+    isFeatureEnabled('checklists')
+      .then((enabled) => (enabled ? runChecklistNonComplianceClose() : { closed: 0, createdMissing: false }))
       .then((result) => {
         console.log(
           `Checklist non-compliance catch-up: closed=${result.closed}, createdMissing=${result.createdMissing}`

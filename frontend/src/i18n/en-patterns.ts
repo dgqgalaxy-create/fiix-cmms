@@ -8,6 +8,7 @@
 import { enApp } from './en-app';
 
 const PATTERNS: Array<[string, string]> = [
+  ['El módulo «{0}» está desactivado', 'The «{0}» module is turned off'],
   ['Con OT {0} · sin OT {1}', 'With WO {0} · without WO {1}'],
   // Informe diario y estadística de órdenes
   ["Del {0} al {1}", "From {0} to {1}"],

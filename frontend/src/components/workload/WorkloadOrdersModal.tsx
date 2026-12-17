@@ -9,7 +9,8 @@ type Props = {
   row: WorkloadRow;
   onClose: () => void;
   onOpenOrder: (orderId: string, folio: number) => void;
-  onOpenPerformance: () => void;
+  /** Sin función (Estadística apagada): no se muestra el botón Desempeño. */
+  onOpenPerformance?: () => void;
   loadingOrderId?: string | null;
 };
 
@@ -85,14 +86,14 @@ export function WorkloadOrdersModal({ row, onClose, onOpenOrder, onOpenPerforman
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button
+            {onOpenPerformance && <button
               type="button"
               onClick={onOpenPerformance}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               title="Abrir la ficha de desempeño del técnico"
             >
               <Trophy size={13} /> Desempeño
-            </button>
+            </button>}
             <button
               type="button"
               onClick={onClose}

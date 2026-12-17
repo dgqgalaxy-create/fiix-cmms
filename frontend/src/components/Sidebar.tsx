@@ -1,7 +1,8 @@
 import { LayoutDashboard, LogOut, Users, X, Package, CalendarClock, ShoppingCart, Info, Settings, Calendar, ClipboardCheck, Moon, Sun, GripVertical, Settings2, KeyRound, Check, Home, Smartphone, StickyNote, MessageSquare, ChevronDown, FolderOpen, BarChart3, Languages, Factory } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nProvider';
-import { getFeatures, isFeatureEnabled } from '../api/features';
+import { isFeatureEnabled } from '../api/features';
+import { useFeatureFlags } from '../hooks/useFeatures';
 import { useTheme } from '../context/ThemeContext';
 import { APP_VERSION } from '../version';
 import { PlantClock } from './PlantClock';
@@ -174,13 +175,10 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const [notesBadge, setNotesBadge] = useState(0);
   const [chatBadge, setChatBadge] = useState(0);
   /** Grupos desplegables de la barra lateral (por ruta del módulo padre). */
-  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  // Características activas: los módulos desactivados no aparecen en el menú.
+  const { flags: features } = useFeatureFlags();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
 
-  // Características activas: los módulos desactivados no aparecen en el menú.
-  useEffect(() => {
-    void getFeatures().then(setFeatures);
-  }, []);
 
   const toggleGroup = (path: string) =>
     setExpandedGroups((prev) => ({ ...prev, [path]: !prev[path] }));
@@ -203,7 +201,7 @@ export const Sidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
   const refreshNotesBadge = useCallback(async () => {
     try {
       const s = await getNotesSummary();
-      setNotesBadge(s.open_tasks_assigned + s.open_notes + (s.unread_announcements || 0));
+      setNotesBadge(s.open_tasks_assigned + s.open_notes);
     } catch {
       /* ignore */
     }

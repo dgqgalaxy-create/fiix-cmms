@@ -44,6 +44,7 @@ import { MyDayPanel } from '../components/home/MyDayPanel';
 import { asApiError } from '../utils/apiError';
 import { getHomeOverview, type HomeOverview } from '../api/home';
 import { appLocale } from '../i18n/locale';
+import { useFeatureFlags } from '../hooks/useFeatures';
 
 const isOpenWo = (wo: WorkOrder) => wo.status !== 'FINALIZADO' && wo.status !== 'ANULADO';
 const PRODUCTION_LINES: ProductionLine[] = ['L1', 'L2', 'L3', 'L4', 'L5'];
@@ -86,6 +87,9 @@ function pickMessage(list: string[], seed = Date.now()): string {
 
 export const HomePage = () => {
   const navigate = useNavigate();
+  // Módulos apagados en Configuración → Características: sin avisos ni accesos a ellos.
+  const { flags: features } = useFeatureFlags();
+  const moduleOn = (key: string) => features[key] !== false;
   const [summaryFilter, setSummaryFilter] = useState<SummaryOrdersFilter | null>(null);
   const { user, slaEnabled, hasPermission } = useAuth();
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
@@ -370,7 +374,7 @@ export const HomePage = () => {
   if (overview && overview.pm_due_today > 0) {
     attention.push({ key: 'pm-today', label: 'Preventivos vencen hoy', count: overview.pm_due_today, tone: 'amber', icon: <CalendarClock size={16} />, onClick: () => navigate('/maintenance-plans') });
   }
-  if (overview?.checklist_today && (!overview.checklist_today.exists || overview.checklist_today.status === 'DRAFT')) {
+  if (moduleOn('checklists') && overview?.checklist_today && (!overview.checklist_today.exists || overview.checklist_today.status === 'DRAFT')) {
     attention.push({
       key: 'checklist',
       label: overview.checklist_today.exists ? 'Checklist de hoy sin enviar' : 'Checklist de hoy sin iniciar',
@@ -379,16 +383,16 @@ export const HomePage = () => {
       onClick: () => navigate('/checklists'),
     });
   }
-  if (overview?.low_stock) {
+  if (moduleOn('inventory') && overview?.low_stock) {
     attention.push({ key: 'low-stock', label: 'Repuestos bajo mínimo', count: overview.low_stock, tone: 'orange', icon: <Package size={16} />, onClick: () => navigate('/inventory?lowStock=1') });
   }
-  if (overview?.late_purchases && hasPermission('MANAGE_PURCHASES')) {
+  if (moduleOn('purchases') && overview?.late_purchases && hasPermission('MANAGE_PURCHASES')) {
     attention.push({ key: 'late-purchases', label: 'Compras atrasadas', count: overview.late_purchases, tone: 'rose', icon: <Truck size={16} />, onClick: () => navigate('/purchase-orders?late=1') });
   }
-  if (overview?.pm_parts_short) {
+  if (moduleOn('inventory') && overview?.pm_parts_short) {
     attention.push({ key: 'pm-parts', label: 'Repuestos para preventivos', count: overview.pm_parts_short, tone: 'orange', icon: <Package size={16} />, onClick: () => navigate('/maintenance-plans?parts=1') });
   }
-  if (overview?.coverage_gaps && (isControlRoomRole || hasPermission('MANAGE_SHIFTS'))) {
+  if (moduleOn('roster') && overview?.coverage_gaps && (isControlRoomRole || hasPermission('MANAGE_SHIFTS'))) {
     attention.push({ key: 'coverage', label: 'Días sin técnico (7 días)', count: overview.coverage_gaps, tone: 'rose', icon: <CalendarX size={16} />, onClick: () => navigate('/roster') });
   }
   if ((isControlRoomRole || canApprove) && overview && overview.approvals_pending > 0) {
@@ -436,7 +440,7 @@ export const HomePage = () => {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          {moduleOn('stats') && <Link
             to="/stats/team"
             className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
             title="Abrir el tablero de desempeño por técnico"
@@ -444,7 +448,7 @@ export const HomePage = () => {
             <Gauge size={16} />
             <span className="sm:hidden">Desempeño</span>
             <span className="hidden sm:inline">Desempeño del equipo</span>
-          </Link>
+          </Link>}
           {isControlRoomRole && (
             <button
               type="button"
@@ -790,8 +794,8 @@ export const HomePage = () => {
         <CalendarClock size={14} aria-hidden className="shrink-0" />
         <span>Totales de un periodo:</span>
         <Link to="/daily-report" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Informes</Link>
-        <span aria-hidden>·</span>
-        <Link to="/stats/orders" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Estadística · Órdenes de trabajo</Link>
+        {moduleOn('stats') && <span aria-hidden>·</span>}
+        {moduleOn('stats') && <Link to="/stats/orders" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Estadística · Órdenes de trabajo</Link>}
       </p>
 
       {/* Próximos mantenimientos preventivos */}

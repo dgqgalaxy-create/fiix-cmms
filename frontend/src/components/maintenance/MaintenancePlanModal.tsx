@@ -9,6 +9,7 @@ import { SearchableSelect } from '../ui/SearchableSelect';
 import { confirmAction } from '../../utils/feedback';
 import { asApiError } from '../../utils/apiError';
 import { PlanResponsibleAndTasks } from './PlanResponsibleAndTasks';
+import { useModuleEnabled } from '../../hooks/useFeatures';
 
 interface Props {
   isOpen: boolean;
@@ -20,6 +21,8 @@ interface Props {
 }
 
 export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, items }: Props) => {
+  // Con Inventario apagado el plan no pide repuestos.
+  const inventoryOn = useModuleEnabled('inventory');
   const [formData, setFormData] = useState<Partial<MaintenancePlan>>({
     title: '',
     description: '',
@@ -392,7 +395,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
                 />
               </div>
 
-              <div className="mt-6">
+              {inventoryOn && <div className="mt-6">
                 <h3 className="font-semibold text-slate-800 dark:text-slate-100 border-b pb-2 mb-4">Repuestos Requeridos (Opcional)</h3>
                 
                 <div className="flex gap-2 items-end mb-4 relative">
@@ -489,7 +492,7 @@ export const MaintenancePlanModal = ({ isOpen, onClose, onSaved, plan, assets, i
                   )}
                 </div>
 
-              </div>
+              </div>}
             </div>
           </div>
 

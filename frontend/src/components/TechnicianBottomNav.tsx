@@ -7,6 +7,7 @@ import { getMineOpenCount } from '../api/workOrders';
 import { useSocketRefresh } from '../hooks/useSocketRefresh';
 import { useAuth } from '../context/AuthContext';
 import { notify } from '../utils/feedback';
+import { useFeatureFlags } from '../hooks/useFeatures';
 
 // Carga bajo demanda: la librería del escáner QR (html5-qrcode, ~650 KB)
 // solo se descarga cuando el usuario toca «Escanear», no en la primera carga.
@@ -36,6 +37,11 @@ const BadgeIcon = ({ count, children }: { count: number; children: ReactNode }) 
  */
 export const TechnicianBottomNav = () => {
   const navigate = useNavigate();
+  // Módulos apagados en Configuración → Características no se ofrecen en la barra.
+  const { flags } = useFeatureFlags();
+  const messagesOn = flags.messages !== false;
+  const inventoryOn = flags.inventory !== false;
+  const scanOn = inventoryOn || flags.assets !== false;
   const location = useLocation();
   const { user } = useAuth();
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -116,14 +122,14 @@ export const TechnicianBottomNav = () => {
             OT's
           </NavLink>
 
-          <NavLink to="/messages" className={tabClass(onMessages)}>
+          {messagesOn && <NavLink to="/messages" className={tabClass(onMessages)}>
             <BadgeIcon count={chatBadge}>
               <MessageSquare size={20} />
             </BadgeIcon>
             Mensajes
-          </NavLink>
+          </NavLink>}
 
-          <button
+          {scanOn && <button
             type="button"
             onClick={() => setScannerOpen(true)}
             className="flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-bold tracking-wide text-slate-400 transition-colors hover:text-white"
@@ -132,12 +138,12 @@ export const TechnicianBottomNav = () => {
               <QrCode size={20} />
             </span>
             Escanear
-          </button>
+          </button>}
 
-          <NavLink to="/inventory" className={tabClass(onInventory)}>
+          {inventoryOn && <NavLink to="/inventory" className={tabClass(onInventory)}>
             <Package size={20} />
             Inventario
-          </NavLink>
+          </NavLink>}
 
           <NavLink to="/home" className={tabClass(onHome)}>
             <Home size={20} />

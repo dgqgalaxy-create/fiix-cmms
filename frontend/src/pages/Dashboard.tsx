@@ -34,6 +34,7 @@ import { SearchableSelect } from '../components/ui/SearchableSelect';
 import { notify } from '../utils/feedback';
 import { asApiError } from '../utils/apiError';
 import { useBranding } from '../context/BrandingContext';
+import { useModuleEnabled } from '../hooks/useFeatures';
 
 const TONE_BLUE =
   'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200';
@@ -444,7 +445,8 @@ export const Dashboard = () => {
 
   const canQuickActions =
     user?.role === 'ADMINISTRADOR' || user?.role === 'GESTIONADOR';
-  const canQuickSchedule = canQuickActions && hasPermission('MANAGE_CALENDAR');
+  const calendarOn = useModuleEnabled('calendar');
+  const canQuickSchedule = canQuickActions && hasPermission('MANAGE_CALENDAR') && calendarOn;
 
   const handleAssignClick = (wo: WorkOrder) => {
     openWorkOrderDetail(wo, { initialFocus: 'assign' });

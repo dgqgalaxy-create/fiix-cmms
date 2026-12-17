@@ -5,6 +5,7 @@ import type { MaintenancePlan } from '../api/maintenance';
 import { getMaintenancePlans, updateMaintenancePlan, deleteMaintenancePlan, generatePlanNow, getPartsForecast } from '../api/maintenance';
 import type { PartsNeed } from '../api/maintenance';
 import { PlanPartsPanel } from '../components/maintenance/PlanPartsPanel';
+import { useModuleEnabled } from '../hooks/useFeatures';
 import { PlanHistoryModal } from '../components/maintenance/PlanHistoryModal';
 import { formatWorkOrderFolio } from '../utils/folio';
 import type { Asset } from '../api/assets';
@@ -57,6 +58,7 @@ export const MaintenancePlansPage = () => {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const showParts = searchParams.get('parts') === '1';
+  const inventoryOn = useModuleEnabled('inventory');
   const [parts, setParts] = useState<PartsNeed[]>([]);
   const [partsLoading, setPartsLoading] = useState(true);
   const today = plantDay(now);
@@ -275,7 +277,7 @@ export const MaintenancePlansPage = () => {
       </div>
 
       {plans.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        <div className={`grid grid-cols-2 gap-2 sm:gap-3 ${inventoryOn ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
           <div className="rounded-xl border border-slate-200 bg-white p-2.5 sm:p-3 dark:border-slate-700 dark:bg-slate-900" title="Órdenes de preventivo cerradas a más tardar en su fecha límite">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumplimiento de preventivos</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${globalPct === null ? 'text-slate-400' : globalPct >= 90 ? 'text-emerald-600' : globalPct >= 70 ? 'text-amber-600' : 'text-rose-600'}`}>{globalPct === null ? '—' : `${globalPct}%`}</p>
@@ -288,7 +290,7 @@ export const MaintenancePlansPage = () => {
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Sin responsable</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${withoutOwner ? 'text-amber-600' : 'text-slate-800 dark:text-slate-100'}`}>{withoutOwner}</p>
           </div>
-          <button
+          {inventoryOn && <button
             type="button"
             onClick={() => toggleParts(!showParts)}
             aria-expanded={showParts}
@@ -297,11 +299,11 @@ export const MaintenancePlansPage = () => {
           >
             <p className="flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400"><Package size={12} />Repuestos 7 días</p>
             <p className={`mt-1 text-xl sm:text-2xl font-black leading-none tabular-nums ${partsShort ? 'text-rose-600' : 'text-slate-800 dark:text-slate-100'}`}>{partsLoading ? '…' : partsShort ? `${partsShort} faltan` : 'OK'}</p>
-          </button>
+          </button>}
         </div>
       )}
 
-      {showParts && <PlanPartsPanel items={parts} loading={partsLoading} onClose={() => toggleParts(false)} />}
+      {inventoryOn && showParts && <PlanPartsPanel items={parts} loading={partsLoading} onClose={() => toggleParts(false)} />}
 
       <div className="bg-white dark:bg-slate-900 rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div className="p-2.5 sm:p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">

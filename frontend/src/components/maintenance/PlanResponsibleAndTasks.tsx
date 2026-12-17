@@ -3,6 +3,7 @@ import Select from 'react-select';
 import { ArrowDown, ArrowUp, ListChecks, Plus, Trash2, Users } from 'lucide-react';
 import { getUsers, type User } from '../../api/users';
 import { getCrews, type Crew } from '../../api/crews';
+import { useModuleEnabled } from '../../hooks/useFeatures';
 import { SearchableSelect } from '../ui/SearchableSelect';
 
 const MAX_TASKS = 50;
@@ -25,6 +26,7 @@ export function PlanResponsibleAndTasks({
 }) {
   const [users, setUsers] = useState<User[]>([]);
   const [crews, setCrews] = useState<Crew[]>([]);
+  const crewsOn = useModuleEnabled('crews');
   const [draft, setDraft] = useState('');
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function PlanResponsibleAndTasks({
         if (!cancelled) setUsers(list.filter((user) => user.is_active && user.role !== 'OBSERVADOR'));
       })
       .catch(() => undefined);
-    getCrews()
+    if (crewsOn) getCrews()
       .then((list) => {
         if (!cancelled) setCrews(list.filter((crew) => crew.is_active));
       })
@@ -42,7 +44,7 @@ export function PlanResponsibleAndTasks({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [crewsOn]);
 
   const userOptions = users
     .map((user) => ({ value: user.id, label: user.name }))
@@ -103,7 +105,7 @@ export function PlanResponsibleAndTasks({
             styles={{ menuPortal: (base) => ({ ...base, zIndex: 70 }) }}
           />
         </div>
-        <div>
+        {crewsOn && <div>
           <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">Cuadrilla <span className="text-xs font-normal text-slate-400">(opcional)</span></label>
           <SearchableSelect
             value={crewId ?? ''}
@@ -114,7 +116,7 @@ export function PlanResponsibleAndTasks({
             placeholder="Sin cuadrilla"
             inputClassName="w-full px-4 py-2 pr-10 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none"
           />
-        </div>
+        </div>}
       </div>
 
       <div className="space-y-3">
